@@ -1,0 +1,282 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\inner}[2]{\langle #1, #2 \rangle}
+
+\title{Improved Kissing-Number Upper Bounds in Dimensions $12$ through $18$\\
+via Certified Bachoc--Vallentin Three-Point Semidefinite Programming}
+\author{Chance Kremer \\ Calistra Labs \\ \texttt{contact@calistra.org}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present seven exact dyadic rational certificates improving the best publicly
+tabulated upper bounds on the Euclidean kissing number $\tau(d)$ in every
+dimension $d \in \{12, 13, 14, 15, 16, 17, 18\}$:
+$\tau(12) \le 1354$ ($-1$), $\tau(13) \le 2063$ ($-1$), $\tau(14) \le 3173$ ($-1$),
+$\tau(15) \le 4852$ ($-1$), $\tau(16) \le 7316$ ($-3$), $\tau(17) \le 10966$ ($-12$),
+and $\tau(18) \le 16393$ ($-13$), for a combined upper-bound reduction of $32$
+against Henry Cohn's public table of kissing-number bounds.
+Each certificate satisfies Theorem~4.2 of Bachoc and Vallentin (\emph{J.\ Amer.\
+Math.\ Soc.}\ 21, 2008) at degree $d_{\mathrm{BV}} = 23$ ($d=12$) or
+$d_{\mathrm{BV}} = 22$ ($d=13,\dots,18$), with all coefficients encoded losslessly
+as dyadic rationals in $\Z[1/2]$.
+All seven certificates are verified from scratch by a zero-dependency strict ISO~C11
+checker (\texttt{verify\_bv3.c}) compiled under both GCC and Clang with
+\texttt{-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror}, combining exact
+arbitrary-precision rational $L D L^\top$ positive-definiteness proofs with
+256-bit fixed-point monomial-to-Bernstein reconstruction and outward-rounded
+de~Casteljau branch-and-bound over the full three-point Gram-determinant domain.
+External peer review is pending; all certificates, the standalone verifier, and
+exact SHA-256 digests are released at
+\texttt{https://github.com/calistra-labs/calistra-math-proofs}.
+\end{abstract}
+
+\section{Introduction}
+
+The \emph{kissing number} $\tau(d)$ is the maximum number of pairwise interior-disjoint
+unit spheres in $\R^d$ that can simultaneously touch a central unit sphere, equivalently
+the maximum cardinality of a spherical code $C \subset S^{d-1}$ with
+$\inner{x}{y} \le 1/2$ for all distinct $x, y \in C$.
+Exact values of $\tau(d)$ are known only in dimensions $d \in \{1, 2, 3, 4, 8, 24\}$
+\cite{SchutteVanDerWaerden1953,OdlyzkoSloane1979,Levenshtein1979,Musin2008}.
+
+In all other dimensions $d \ge 5$, the sharpest general upper bounds come from
+harmonic-analytic semidefinite programming hierarchies initiated by Bachoc and
+Vallentin~\cite{BachocVallentin2008}, who extended Delsarte's two-point linear
+programming bound to an $O(d-1)$-invariant three-point semidefinite program.
+Higher-degree computations and exact certification refinements by Mittelmann and
+Vallentin~\cite{MittelmannVallentin2010}, Machado and de Oliveira Filho~\cite{MachadoOliveira2018},
+Dostert, de Laat, and Moustrou~\cite{DostertDeLaatMoustrou2021}, and
+Nyam-Osor~\cite{NyamOsor2026} progressively tightened the upper bounds tracked in
+Henry Cohn's maintained public table~\cite{CohnTable}, which lists the standing
+upper bounds for $d = 12,\dots,18$ as $1355, 2064, 3174, 4853, 7319, 10978,$ and $16406$.
+
+\begin{theorem}[Seven Improved Kissing-Number Upper Bounds]\label{thm:main}
+The Euclidean kissing numbers in dimensions $12$ through $18$ satisfy
+\[
+  \tau(12) \le 1354,\quad
+  \tau(13) \le 2063,\quad
+  \tau(14) \le 3173,\quad
+  \tau(15) \le 4852,\quad
+  \tau(16) \le 7316,\quad
+  \tau(17) \le 10966,\quad
+  \tau(18) \le 16393.
+\]
+\end{theorem}
+
+Table~\ref{tab:upper} compares all seven certified bounds against Henry Cohn's
+public table~\cite{CohnTable} and lists the exact lossless upper bounds derived by
+our standalone ISO~C11 checker.
+
+\begin{table}[t]
+\centering
+\caption{Certified Bachoc--Vallentin three-point kissing-number upper bounds for
+$d = 12,\dots,18$ compared against Henry Cohn's public table~\cite{CohnTable}.
+Known lower bounds include Takhanov et al.~\cite{TakhanovD12} for $d=12$.
+All real upper bounds are derived directly from exact dyadic certificates by
+\texttt{verify\_bv3.c} with $e_1 = 0$ on every dimension.}
+\label{tab:upper}
+\setlength{\tabcolsep}{4.5pt}
+\footnotesize
+\begin{tabular}{@{}rrrrrrrl@{}}
+\toprule
+$d$ & $d_{\mathrm{BV}}$ & Lower & Prior Upper~\cite{CohnTable} & Certified Real Upper & \textbf{Int Upper} & $\Delta$ & Certificate File \\
+\midrule
+12 & 23 &   841 &  1,355 & $1354.911537$ & \textbf{1,354} & $-1$  & \texttt{kissing\_d12.cert.json} \\
+13 & 22 & 1,154 &  2,064 & $2063.548447$ & \textbf{2,063} & $-1$  & \texttt{kissing\_d13.cert.json} \\
+14 & 22 & 1,932 &  3,174 & $3173.570676$ & \textbf{3,173} & $-1$  & \texttt{kissing\_d14.cert.json} \\
+15 & 22 & 2,564 &  4,853 & $4852.962653$ & \textbf{4,852} & $-1$  & \texttt{kissing\_d15.cert.json} \\
+16 & 22 & 4,320 &  7,319 & $7316.564870$ & \textbf{7,316} & $-3$  & \texttt{kissing\_d16.cert.json} \\
+17 & 22 & 5,730 & 10,978 & $10966.325542$ & \textbf{10,966} & $-12$ & \texttt{kissing\_d17.cert.json} \\
+18 & 22 & 8,358 & 16,406 & $16393.516869$ & \textbf{16,393} & $-13$ & \texttt{kissing\_d18.cert.json} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Mathematical Specification (Bachoc--Vallentin Theorem~4.2)}
+
+Fix dimension $n = d \ge 3$, degree $d_{\mathrm{BV}} \ge 1$, and $s_0 = 1/2$.
+Let each certificate specify exact dyadic rationals in $\Z[1/2]$ (lossless C99
+hexadecimal floating-point pairs \texttt{[hi, lo]} denoting $\mathrm{hi} + \mathrm{lo}$):
+a symmetric $2 \times 2$ matrix
+$b = \bigl(\begin{smallmatrix} b_{00} & b_{01} \\ b_{01} & b_{11} \end{smallmatrix}\bigr)$,
+scalars $a_1, \dots, a_{2d_{\mathrm{BV}}} \ge 0$, and symmetric matrices
+$G_k \in \R^{(d_{\mathrm{BV}} - k + 1) \times (d_{\mathrm{BV}} - k + 1)}$ for
+$k = 0, \dots, d_{\mathrm{BV}}$.
+Define the Gegenbauer-weighted zonal kernels
+\[
+  H_k(u,v,t) = (1-u^2)^{k/2}(1-v^2)^{k/2}\,
+    \frac{C_k^{(n-3)/2}\!\left(\frac{t - uv}{\sqrt{(1-u^2)(1-v^2)}}\right)}{C_k^{(n-3)/2}(1)},
+\]
+form the symmetric matrices $(Y_k^n(u,v,t))_{i,j} = u^i v^j H_k(u,v,t)$ for
+$0 \le i,j \le d_{\mathrm{BV}} - k$, and average over the symmetric group $S_3$ to
+obtain $S_k^n(u,v,t) = \frac{1}{6}\sum_{\pi \in S_3} Y_k^n(\pi(u,v,t))$.
+Define the univariate and trivariate polynomials
+\begin{align}
+  g(u) &:= \sum_{r=1}^{2d_{\mathrm{BV}}} a_r \frac{C_r^{(n-2)/2}(u)}{C_r^{(n-2)/2}(1)}
+           + \sum_{k=0}^{d_{\mathrm{BV}}} \inner{G_k}{S_k^n(u,u,1)} + b_{01} + b_{11},
+           \label{eq:g-def} \\
+  T(u,v,t) &:= b_{11} + \sum_{k=0}^{d_{\mathrm{BV}}} \inner{G_k}{S_k^n(u,v,t)}.
+           \label{eq:T-def}
+\end{align}
+Let $D = \{(u,v,t) \in [-1, s_0]^3 : \Delta(u,v,t) := 1 + 2uvt - u^2 - v^2 - t^2 \ge 0\}$
+denote the Gram-determinant domain of pairwise inner products of three distinct unit
+vectors on $S^{n-1}$.
+By Theorem~4.2 of Bachoc and Vallentin~\cite{BachocVallentin2008}, if
+\begin{enumerate}
+  \item[(i)] $b \succeq 0$, $G_k \succeq 0$ for all $k = 0, \dots, d_{\mathrm{BV}}$, and $a_r \ge 0$ for all $r = 1, \dots, 2d_{\mathrm{BV}}$;
+  \item[(ii)] $T(u,v,t) \le 0$ for all $(u,v,t) \in D$; and
+  \item[(iii)] $g(u) + 1 \le e_1$ for all $u \in [-1, s_0]$ with $0 \le e_1 < 1$,
+\end{enumerate}
+then every kissing configuration $C \subset S^{n-1}$ satisfies
+\begin{equation}\label{eq:bv-bound}
+  |C| \le 1 + \frac{\sum_{r=1}^{2d_{\mathrm{BV}}} a_r + b_{00} + 2 b_{01} + b_{11}
+          + \sum_{k=0}^{d_{\mathrm{BV}}} \inner{G_k}{S_k^n(1,1,1)}}{1 - e_1}.
+\end{equation}
+
+\section{Certificate Construction and Independent ISO~C11 Verification}
+
+The seven certificates were computed using a 106-bit double-double clustered low-rank
+$S_3$-invariant sum-of-squares interior-point solver on $L^2$-orthogonal $S_3$ Chebyshev
+approximate Fekete points, then rounded to exact dyadic rationals in $\Z[1/2]$ with
+strict interior feasibility margins so that $b \succ 0$, $G_k \succ 0$, $T(u,v,t) < 0$
+on $D$, and $g(u) + 1 < -9 \times 10^{-9}$ across $[-1, 1/2]$ (yielding $e_1 = 0$ on
+every dimension).
+
+Because certificate generation is untrusted, proof validity rests exclusively on the
+standalone ISO~C11 verifier \texttt{verify\_bv3.c} (zero external dependencies beyond
+standard C11 headers and \texttt{-lm}, zero \texttt{\_\_int128}, zero POSIX extensions).
+For each JSON certificate, \texttt{verify\_bv3.c} performs four independent checks:
+\begin{enumerate}
+  \item \emph{Exact ASCII dyadic parsing and rational $L D L^\top$ PD proof:}
+        Converts each \texttt{[hi, lo]} pair directly to exact arbitrary-precision integers
+        without \texttt{strtod}, checks $a_r \ge 0$, computes an exact fraction-free Bareiss
+        $L D L^\top$ factorization of $b$ and every $G_k$, verifying strictly positive pivots $p_{k+1} > 0$ and
+        the per-entry exact integer Schur-complement identity $p_k M^{(k+1)}_{ij} + M^{(k)}_{ki} M^{(k)}_{kj} = M^{(k)}_{kk} M^{(k)}_{ij}$ for all entries.
+  \item \emph{256-bit fixed-point tensor reconstruction:}
+        Evaluates all Gegenbauer recurrence coefficients and converts $T(u,v,t)$ into the
+        root 3D Bernstein tensor on $[-1, 1/2]^3$ in exact 256-bit fixed-point interval
+        arithmetic ($2^{-256}$ quantum).
+  \item \emph{Full-domain 3D branch-and-bound proof on $D$:}
+        Splits $[-1, 1/2]^3$ recursively via rigorous IEEE-754 centered-error outward
+        3D de~Casteljau subdivision until every sub-box is closed either by
+        $\max B_{ijk}^{\mathrm{hi}} \le 0$, strict infeasibility ($\max \Delta < 0$),
+        a strictly positive multiplier certificate, or $S_3$ symmetry ($u \le v \le t$).
+  \item \emph{1D Bernstein proof and Theorem~4.2 deduction:}
+        Converts $g(u)+1$ to 1D Bernstein form on $[-1, 1/2]$ in 256-bit fixed-point
+        arithmetic, certifies $g(u)+1 \le 0$ ($e_1 = 0$) by 1D de~Casteljau subdivision,
+        and evaluates~\eqref{eq:bv-bound} with outward rounding to derive the integer bound.
+\end{enumerate}
+
+Table~\ref{tab:receipts} records the exact verification statistics and SHA-256 digests
+for all seven certificates, compiled and executed under both GCC~15.2 and Clang~21.1
+with \texttt{-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror}.
+Active tamper tests mutating $a_r$, $G_0$, $b_{00}$, $b_{11}$, and the 1D/3D feasibility
+margins are rejected $6/6$ times under both compilers.
+
+\begin{table}[t]
+\centering
+\caption{Independent ISO~C11 verification receipts (\texttt{verify\_bv3.c}) and
+SHA-256 digests for all seven certificates in \texttt{calistra-math-proofs}.}
+\label{tab:receipts}
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\begin{tabular}{@{}rrrrll@{}}
+\toprule
+$d$ & Matrices & 3D Boxes & Max $g(u){+}1$ & Hex Upper Bound & SHA-256 Digest \\
+\midrule
+12 & 25 & 66,937 & $-9.09\times 10^{-9}$ & \texttt{0x1.52ba56a0d6177p+10} & \texttt{54087a07c03bb92a7b57b1d21419806bcf0caa48c1e9f23420c38bc3ce4c1f06} \\
+13 & 24 & 31,245 & $-9.15\times 10^{-9}$ & \texttt{0x1.01f18ce02b12fp+11} & \texttt{3ae9b682d2c1d5c6ffdae0a636a4f298f9f5e110bab04323cbac1cc94a9a3668} \\
+14 & 24 & 35,713 & $-9.07\times 10^{-9}$ & \texttt{0x1.8cb242fad681p+11}  & \texttt{59ca478b84fa423a4e423eee15a2b37e2ac7b33d6486e339841cfc70a524f038} \\
+15 & 24 & 30,119 & $-9.03\times 10^{-9}$ & \texttt{0x1.2f4f6706d882fp+12} & \texttt{2542e9640b906a7f3daeea69cc4c20ba2e499f4d284cb52f3536513871461f2d} \\
+16 & 24 & 33,273 & $-9.03\times 10^{-9}$ & \texttt{0x1.c94909b4a5d3dp+12} & \texttt{b738501d0576dfb7cb9eceda7f9af6f220924082c87d6ec567b457ae1fe06950} \\
+17 & 24 & 24,667 & $-9.02\times 10^{-9}$ & \texttt{0x1.56b29ab59be9ap+13} & \texttt{5b3f8f7ce188de3c7bab1b3847439b9025e5102f0a856e5355c3b6ff4d85757e} \\
+18 & 24 & 25,365 & $-9.00\times 10^{-9}$ & \texttt{0x1.0026114633534p+14} & \texttt{5e485e3189d702fbb67d80139d0c7b7569a905ec8d123b44168c7f8e5c92725f} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Adjacent Open Dimensions]
+Our cutting-plane three-point SDP certificates in dimensions $9$ ($363.345 \implies 363$)
+and $10$ ($552.971 \implies 552$) match, without improving, the standing bounds of
+Machado--de Oliveira Filho~\cite{MachadoOliveira2018} and Nyam-Osor~\cite{NyamOsor2026}.
+In dimension $5$ ($40 \le \tau(5) \le 43$), a full-domain five-point fixed-cardinality
+$Q_{43}$ Putinar SOS computation with degree-minimal Weyl two-row $O(4)$ zonal blocks at
+$\delta_5 = 14$ ($19{,}009$ constraints, $255$ double-double-certified PSD blocks)
+converged to primal bound $B = 43.000284$ and dual objective $43.000674 > 43$,
+demonstrating by strong duality that excluding $N = 43$ requires higher contact-slice
+degree ($\delta_5 \ge 24$) or six-point (Lasserre level~3) constraints.
+\end{remark}
+
+\begin{thebibliography}{99}
+
+\bibitem{BachocVallentin2008}
+C.~Bachoc and F.~Vallentin,
+\emph{New upper bounds for kissing numbers from semidefinite programming},
+J.~Amer.~Math.~Soc.\ \textbf{21} (2008), no.~3, 909--924.
+
+\bibitem{CohnTable}
+H.~Cohn,
+\emph{Table of kissing-number bounds},
+\url{https://cohn.mit.edu/kissing-numbers/}, accessed December 2026.
+
+\bibitem{DostertDeLaatMoustrou2021}
+M.~Dostert, D.~de~Laat, and P.~Moustrou,
+\emph{Exact semidefinite programming bounds for packing problems},
+SIAM J.~Optim.\ \textbf{31} (2021), no.~2, 1433--1458.
+
+\bibitem{Levenshtein1979}
+V.~I.~Levenshtein,
+\emph{On bounds for packings in $n$-dimensional Euclidean space},
+Soviet Math.~Dokl.\ \textbf{20} (1979), 417--421.
+
+\bibitem{MachadoOliveira2018}
+F.~C.~Machado and F.~M.~de~Oliveira~Filho,
+\emph{Improving the semidefinite programming bound for the kissing number by exploiting polynomial symmetry},
+Exp.~Math.\ \textbf{27} (2018), no.~3, 362--369.
+
+\bibitem{MittelmannVallentin2010}
+H.~D.~Mittelmann and F.~Vallentin,
+\emph{High-accuracy semidefinite programming bounds for kissing numbers},
+Exp.~Math.\ \textbf{19} (2010), no.~2, 175--179.
+
+\bibitem{Musin2008}
+O.~R.~Musin,
+\emph{The kissing number in four dimensions},
+Ann.~of Math.~(2) \textbf{168} (2008), no.~1, 1--32.
+
+\bibitem{NyamOsor2026}
+U.~Nyam-Osor,
+\emph{The kissing number in dimension ten is at most 552},
+preprint (Zenodo), 2026.
+
+\bibitem{OdlyzkoSloane1979}
+A.~M.~Odlyzko and N.~J.~A.~Sloane,
+\emph{New bounds on the number of unit spheres that can touch a unit sphere in $n$ dimensions},
+J.~Combin.~Theory Ser.~A \textbf{26} (1979), no.~2, 210--214.
+
+\bibitem{SchutteVanDerWaerden1953}
+K.~Sch\"utte and B.~L.~van~der~Waerden,
+\emph{Das Problem der dreizehn Kugeln},
+Math.~Ann.\ \textbf{125} (1953), 325--334.
+
+\bibitem{TakhanovD12}
+R.~Takhanov et al.,
+\emph{A new lower bound of $841$ for the kissing number in dimension $12$},
+arXiv:2606.18984, 2026.
+
+\end{thebibliography}
+\end{document}

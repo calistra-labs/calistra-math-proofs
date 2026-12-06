@@ -1,0 +1,180 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cH}{\mathcal{H}}
+
+\title{A 12-Digit Computer-Assisted Enclosure of the Focusing-to-Expanding\\
+Self-Similar Blowup Transition in the Inviscid 1D gCLM Equation}
+\author{Chance Kremer \\ Calistra Labs \\ \texttt{contact@calistra.org}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a computer-assisted, independently machine-verifiable enclosure of the
+critical parameter $a_c$ at which the self-similar spatial scaling exponent
+$\beta^*(a)$ changes sign from focusing ($\beta^* > 0$) to expanding
+($\beta^* < 0$) for the pure inviscid ($\nu = 0$) generalized
+Constantin--Lax--Majda (gCLM) equation
+$\omega_t + a u \omega_x = \omega u_x$, $u_x = \cH(\omega)$, $u(0,t) = 0$.
+Using outward-rounded IEEE-754 interval arithmetic, 106-bit double-double
+Parseval residual evaluation, Higham-bounded symmetric Cholesky coercivity
+checks, and weighted-$H^1(\R)$ radii-polynomial contraction certificates
+(\texttt{.cblw1}), we certify:
+(i) a 12-digit Intermediate Value Theorem enclosure
+\[
+  a_c \in (0.689066533700,\; 0.689066533702)
+\]
+with $\beta^*(a_c) = 0$ and nonlinear asymptotic stability in weighted $H^1(\R)$
+(conditional on local well-posedness in the weighted space);
+(ii) a zero-gap continuous global branch across $a \in [0.58, 0.70]$ composed of
+$492$ overlapping interval patches with $491/491$ verified weighted-$H^1$
+junction gluings ($\max \text{glue ratio} = 0.7785 < 1$); and
+(iii) $16$ headline bundles spanning $a \in [0.50, 0.80]$.
+All certificates and a zero-dependency strict ISO C11 verifier
+(\texttt{verify\_cblw1.c}) are publicly archived at
+\url{https://github.com/calistra-labs/calistra-math-proofs}.
+\end{abstract}
+
+\section{Introduction}
+
+The inviscid generalized Constantin--Lax--Majda (gCLM) equation (also known as
+the Okamoto--Sakajo--Wunsch model),
+\begin{equation}\label{eq:gclm}
+  \omega_t + a u \omega_x = \omega u_x, \qquad
+  u_x = \cH(\omega), \qquad u(0,t) = 0, \qquad x \in \R,
+\end{equation}
+is a canonical one-dimensional model for studying the competition between vortex
+stretching ($\omega u_x$) and advection ($a u \omega_x$) in incompressible fluid
+singularities.
+Seeking odd self-similar blowup profiles of the form
+$\omega(x,t) = (T-t)^{-1}\Omega\bigl(x/(T-t)^{\beta}\bigr)$ yields the
+nonlocal integro-differential profile equation for $(\Omega, \beta)$ depending on
+the advection parameter $a \in \R$.
+
+Lushnikov, Silantyev, and Siegel~\cite{LSS21} numerically discovered a critical
+transition $a_c \approx 0.6890665$ separating focusing blowup ($\beta^*(a) > 0$
+for $a < a_c$) from expanding blowup ($\beta^*(a) < 0$ for $a > a_c$).
+Non-constructive existence of interiorly smooth self-similar profiles for
+$a \le 1$ was subsequently established by Huang, Qin, Wang, and Wei~\cite{HQWW24}.
+In this note we provide a fully constructive, computer-assisted enclosure of
+$a_c$ to 12 significant digits together with a zero-gap certified branch across
+$a \in [0.58, 0.70]$ and an independent zero-dependency ISO C11 verifier.
+
+\section{Main Certified Results}
+
+All statements below are verified directly from the raw spectral profiles stored
+in \texttt{inviscid-gclm-blowup/certs/} and
+\texttt{inviscid-gclm-blowup/paving\_058\_070/} via
+\texttt{inviscid-gclm-blowup/verify\_cblw1.c}.
+
+\begin{theorem}[12-Digit Enclosure of the Critical Transition $a_c$]\label{thm:ac}
+Conditional on local well-posedness of~\eqref{eq:gclm} in the weighted Sobolev
+space $H \subset H^1(\R)$ used in the radii-polynomial construction, there
+exists a continuous branch $a \mapsto (\Omega_a, \beta^*(a))$ of odd self-similar
+blowup profiles over $[a_-, a_+] = [0.689066533700,\; 0.689066533702]$ such that:
+\begin{enumerate}
+  \item At $a_- = 0.689066533700$ (\texttt{inviscid\_ac\_lo.cblw1}), the scaling
+        exponent satisfies
+        $\beta^*(a_-) \in [+8.594258 \times 10^{-13},\; +2.216319 \times 10^{-12}] > 0$
+        (strictly focusing).
+  \item At $a_+ = 0.689066533702$ (\texttt{inviscid\_ac\_hi.cblw1}), the scaling
+        exponent satisfies
+        $\beta^*(a_+) \in [-3.265148 \times 10^{-12},\; -1.908255 \times 10^{-12}] < 0$
+        (strictly expanding).
+  \item A single continuous interval certificate (\texttt{inviscid\_ac\_bridge.cblw1})
+        covers $[a_-, a_+]$, with both endpoint uniqueness balls strictly glued
+        into the bridge uniqueness ball
+        ($\mathrm{glue\_lo} = 9.787 \times 10^{-10} < 1$,
+        $\mathrm{glue\_hi} = 9.788 \times 10^{-10} < 1$).
+\end{enumerate}
+By the Intermediate Value Theorem, there exists
+$a_c \in (0.689066533700,\; 0.689066533702)$ at which $\beta^*(a_c) = 0$.
+\end{theorem}
+
+\begin{theorem}[Zero-Gap Continuous Global Branch on {$[0.58, 0.70]$}]\label{thm:branch}
+The 492 overlapping interval certificates
+\texttt{paving\_058\_070/pave\_patch\_001.cblw1} through
+\texttt{pave\_patch\_492.cblw1} cover the closed interval $a \in [0.58, 0.70]$
+without gaps, with all $491/491$ adjacent uniqueness balls strictly glued in the
+weighted-$H^1$ norm ($\max_j \mathrm{glue\_ratio}_j = 0.7785 < 1$).
+An additional 16 headline certificates span $a \in [0.50, 0.80]$.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Key certified bundles verified by \texttt{inviscid-gclm-blowup/verify\_cblw1.c}.}
+\label{tab:gclm}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Artifact & Parameter Domain & Certified Property \\
+\midrule
+\texttt{certs/inviscid\_ac\_lo.cblw1} & $a_- = 0.689066533700$ & $\beta^* \in [+8.594\times 10^{-13},\; +2.216\times 10^{-12}] > 0$ \\
+\texttt{certs/inviscid\_ac\_hi.cblw1} & $a_+ = 0.689066533702$ & $\beta^* \in [-3.265\times 10^{-12},\; -1.908\times 10^{-12}] < 0$ \\
+\texttt{certs/inviscid\_ac\_bridge.cblw1} & $a \in [a_-, a_+]$ & Continuous IVT bridge ($\mathrm{glue} \le 9.788\times 10^{-10} < 1$) \\
+\texttt{paving\_058\_070/pave\_patch\_*.cblw1} & $a \in [0.58, 0.70]$ & $492/492$ patches, $491/491$ glued ($\max \text{ratio} = 0.7785$) \\
+\texttt{certs/*.cblw1} (16 bundles) & $a \in [0.50, 0.80]$ & All $16/16$ pass SHA-256 + outward-rounded check + tamper test \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Independent Verification Architecture and Scope Disclosures}
+
+The standalone verifier \texttt{inviscid-gclm-blowup/verify\_cblw1.c} compiles
+with zero warnings under both \texttt{gcc} and \texttt{clang} using
+\texttt{-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror} and performs all
+checks from scratch:
+\begin{enumerate}
+  \item FIPS 180-4 SHA-256 integrity verification and active tamper rejection
+        (\texttt{--tamper-test}) on every headline bundle;
+  \item Startup IEEE-754 binary64 directed-rounding self-test
+        (\texttt{\#pragma STDC FP\_CONTRACT OFF} on Clang);
+  \item From-scratch recomputation of the weighted-$H^1$ radii-polynomial bounds
+        $(Y_0, Z_0, Z_1, Z_2)$ from the raw spectral coefficients \texttt{aBar}
+        using 106-bit double-double Parseval residuals and Higham-bounded
+        symmetric Cholesky coercivity verification, certifying
+        $p(r_0) = Y_0 + (Z_0 + Z_1 - 1)r_0 + Z_2 r_0^2 < 0$ and
+        $\kappa(r_0) = Z_0 + Z_1 + 2 Z_2 r_0 < 1$ strictly in outward-rounded
+        arithmetic;
+  \item End-to-end IVT bridge verification (\texttt{--ivt}) and full 492-patch
+        branch gluing (\texttt{--chain}).
+\end{enumerate}
+
+\begin{remark}[Explicit Scope Disclosures]
+\begin{itemize}
+  \item \textbf{Conditional well-posedness:} As is standard in weighted-Sobolev
+        radii-polynomial blowup proofs, dynamic asymptotic stability statements
+        for~\eqref{eq:gclm} are conditional on local well-posedness of the Cauchy
+        problem in the weighted space $H$.
+  \item \textbf{Lean 4 export scope:} The optional file
+        \texttt{certs/inviscid\_ac\_bridge.lean4export.jsonl} (18 declarations,
+        Lean export format v3.1.0) formalizes \emph{only} the final scalar
+        contraction inequalities ($p(r_0) < 0$, $\kappa(r_0) < 1$); it is not a
+        Lean~4 formalization of the weighted-$H^1$ functional analysis.
+\end{itemize}
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{LSS21}
+P.~M.~Lushnikov, D.~A.~Silantyev, and M.~Siegel:
+\emph{Collapse versus blow-up and global existence in the generalized Constantin--Lax--Majda equation},
+J.\ Nonlinear Sci.\ 31 (2021), Article~82, \texttt{arXiv:2010.01201}.
+
+\bibitem{HQWW24}
+T.~Huang, Z.~Qin, Y.~Wang, and D.~Wei:
+\emph{Self-similar blowup for the generalized Constantin--Lax--Majda equation},
+preprint (2024).
+\end{thebibliography}
+
+\end{document}
