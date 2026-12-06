@@ -1,19 +1,12 @@
 # Forensic Audit Summary — Inclusion & Exclusion Ledger
 
-This pack includes **strictly literature-improving** or **open-problem-closing**
-mathematical certificates verified from scratch by standalone, zero-dependency ISO C11
-verifiers. Results that tie prior literature, fall below live published records, or serve
-as solver-speed benchmarks without improving a published mathematical bound were
-explicitly excluded.
+The pack contains seven exact kissing-number certificates and conditional gCLM certificates. The comparisons below use public results available on December 6, 2026.
 
 ## 1. Sphere Packing & Kissing Numbers
 
-### Included (7 Strict Literature Improvements)
-- **Upper bounds (`d = 12, 13, 14, 15, 16, 17, 18`):** All seven Bachoc–Vallentin 3-point
-  certificates (`bv3_exact_certificate_v1`) strictly improve Henry Cohn's public table
-  (`https://cohn.mit.edu/kissing-numbers/`):
-  `1355 -> 1354`, `2064 -> 2063`, `3174 -> 3173`, `4853 -> 4852`, `7319 -> 7316`,
-  `10978 -> 10966`, and `16406 -> 16393` (combined reduction: **32**).
+### Seven certified bounds
+
+The certificates match the listed upper bounds in dimensions 12, 13 and 14 (1,354, 2,063 and 3,173). They lower the entries for dimensions 15–18 from 4,853 to 4,852, 7,319 to 7,316, 10,974 to 10,966 and 16,406 to 16,393. The four reductions total 25. [MIT table](https://cohn.mit.edu/kissing-numbers/) · [Cai et al.](https://github.com/jyyskywalker/Kissing_Number_Numeric_Upper_Bound/tree/521f79881183fc4852e0b096de0bebd6321d596d) · [Hashimoto](https://doi.org/10.5281/zenodo.24815979)
 
 ### Audited & Excluded from This Pack
 - **Upper bounds `d = 9, 10, 11`:**
@@ -45,7 +38,9 @@ explicitly excluded.
 
 ## 2. Self-Similar Inviscid PDE Blowup (1D gCLM)
 
-### Included (Open Quantitative Problem Closure)
+### Conditional IVT enclosure
+
+Assuming local well-posedness in the weighted space, the IVT proves at least one zero on the continuous branch. Uniqueness of the transition parameter remains open.
 - 12-digit rigorous IVT enclosure $a_c \in (0.689066533700,\; 0.689066533702)$ of the
   pure-inviscid ($\nu = 0$) focusing-to-expanding transition $\beta^*(a_c) = 0$ discovered
   numerically by Lushnikov, Silantyev, and Siegel (2021), plus the zero-gap continuous

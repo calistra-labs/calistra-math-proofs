@@ -1,7 +1,6 @@
 # Calistra Labs — Independently Verified Mathematical Proof Certificates
 
-Standalone, zero-dependency proof certificates for **strictly literature-improving**
-and **open-problem-closing** mathematical results, accompanied by strict ISO C11
+Seven exact kissing-number certificates and a computer-assisted study of the inviscid 1D gCLM equation are accompanied by strict ISO C11
 verifiers compiled under both `gcc` and `clang` with
 `-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror`.
 
@@ -11,28 +10,16 @@ library, or internal codebase.
 
 ---
 
-## Included Strictly Literature-Improving & Open-Problem-Closing Results
+## Results
 
 1. **Kissing-Number Upper Bounds in Seven Dimensions (`kissing-upper-bounds/`)** —
    Seven exact lossless dyadic Bachoc–Vallentin 3-point SDP certificates
    (`bv3_exact_certificate_v1`, Theorem 4.2 of Bachoc & Vallentin, *J. Amer. Math. Soc.*
-   21, 2008) strictly improving Henry Cohn's public kissing-number table
-   (`https://cohn.mit.edu/kissing-numbers/`) across $d \in \{12, 13, 14, 15, 16, 17, 18\}$
-   for a combined upper-bound reduction of **32**:
-   $\tau(12) \le \mathbf{1354}$ ($-1$), $\tau(13) \le \mathbf{2063}$ ($-1$),
-   $\tau(14) \le \mathbf{3173}$ ($-1$), $\tau(15) \le \mathbf{4852}$ ($-1$),
-   $\tau(16) \le \mathbf{7316}$ ($-3$), $\tau(17) \le \mathbf{10966}$ ($-12$),
-   and $\tau(18) \le \mathbf{16393}$ ($-13$).
+   21, 2008) give integer upper bounds of 1,354, 2,063, 3,173, 4,852, 7,316, 10,966 and 16,393 for dimensions 12 through 18. The first three match Henry Cohn’s December 6, 2026 table. The last four lower its entries by 1, 3, 8 and 13, a combined reduction of **25**. [MIT table](https://cohn.mit.edu/kissing-numbers/) · [Cai et al. certificates](https://github.com/jyyskywalker/Kissing_Number_Numeric_Upper_Bound/tree/521f79881183fc4852e0b096de0bebd6321d596d) · [Hashimoto certificates](https://doi.org/10.5281/zenodo.24815979)
 2. **Pure-Inviscid 1D gCLM Self-Similar PDE Blowup & Critical Transition (`inviscid-gclm-blowup/`)** —
    Outward-rounded weighted-$H^1$ radii-polynomial proof bundles (`.cblw1`) for the pure
    inviscid ($\nu = 0$) generalized Constantin–Lax–Majda equation
-   $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, closing the
-   quantitative focusing-to-expanding critical transition discovered numerically by
-   Lushnikov, Silantyev, and Siegel (2021) via a 12-digit Intermediate Value Theorem
-   enclosure $a_c \in (0.689066533700,\; 0.689066533702)$ ($\beta^*(a_c) = 0$, width
-   $2.0 \times 10^{-12}$), a zero-gap continuous globally stable branch on
-   $a \in [0.58, 0.70]$ (`492` certified patches, `491/491` glued junctions), and
-   `16` headline certificates across $a \in [0.50, 0.80]$.
+   $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$. Assuming local well-posedness in the weighted space, the endpoint signs and continuous bridge enclose at least one zero of $\beta^*$ in $(0.689066533700,\,0.689066533702)$. The verifier checks 492 patches and 491 junctions on $[0.58,0.70]$. The Lean export covers the final scalar contraction inequalities.
 
 ---
 
@@ -56,14 +43,14 @@ Bachoc–Vallentin 2008, Mittelmann–Vallentin 2010, Machado–de Oliveira Filh
 Dostert–de Laat–Moustrou 2021, and Nyam-Osor 2026). Lower bounds shown for context
 include Takhanov et al. (`arXiv:2606.18984`) for $d=12$.
 
-| Dim $d$ | Degree $d_{\mathrm{BV}}$ | Known Lower | Prior Listed Upper | Certified Upper (Real) | **Certified Int Upper** | Delta | Certificate File |
+| Dim $d$ | Degree $d_{\mathrm{BV}}$ | Known Lower | MIT Upper (2026-12-06) | Certified Upper (Real) | **Certified Int Upper** | Delta | Certificate File |
 |---:|---:|---:|---:|---:|---:|---:|---|
-| 12 | 23 | 841 | 1,355 | `1354.911537` (`0x1.52ba56a0d6177p+10`) | **1,354** | **-1** | `certs/kissing_d12.cert.json` |
-| 13 | 22 | 1,154 | 2,064 | `2063.548447` (`0x1.01f18ce02b12fp+11`) | **2,063** | **-1** | `certs/kissing_d13.cert.json` |
-| 14 | 22 | 1,932 | 3,174 | `3173.570676` (`0x1.8cb242fad681p+11`) | **3,173** | **-1** | `certs/kissing_d14.cert.json` |
+| 12 | 23 | 841 | 1,354 | `1354.911537` (`0x1.52ba56a0d6177p+10`) | **1,354** | **0** | `certs/kissing_d12.cert.json` |
+| 13 | 22 | 1,154 | 2,063 | `2063.548447` (`0x1.01f18ce02b12fp+11`) | **2,063** | **0** | `certs/kissing_d13.cert.json` |
+| 14 | 22 | 1,932 | 3,173 | `3173.570676` (`0x1.8cb242fad681p+11`) | **3,173** | **0** | `certs/kissing_d14.cert.json` |
 | 15 | 22 | 2,564 | 4,853 | `4852.962653` (`0x1.2f4f6706d882fp+12`) | **4,852** | **-1** | `certs/kissing_d15.cert.json` |
 | 16 | 22 | 4,320 | 7,319 | `7316.564870` (`0x1.c94909b4a5d3dp+12`) | **7,316** | **-3** | `certs/kissing_d16.cert.json` |
-| 17 | 22 | 5,730 | 10,978 | `10966.325542` (`0x1.56b29ab59be9ap+13`) | **10,966** | **-12** | `certs/kissing_d17.cert.json` |
+| 17 | 22 | 5,730 | 10,974 | `10966.325542` (`0x1.56b29ab59be9ap+13`) | **10,966** | **-8** | `certs/kissing_d17.cert.json` |
 | 18 | 22 | 8,358 | 16,406 | `16393.516869` (`0x1.0026114633534p+14`) | **16,393** | **-13** | `certs/kissing_d18.cert.json` |
 
 **Independent C11 verification (`kissing-upper-bounds/verify_bv3.c`):**
@@ -80,10 +67,10 @@ include Takhanov et al. (`arXiv:2606.18984`) for $d=12$.
 For the pure inviscid ($\nu = 0$) generalized Constantin–Lax–Majda equation
 $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, $u(0,t) = 0$:
 
-- **12-Digit Rigorous IVT Enclosure of the Critical Transition $a_c$:**
+- **IVT enclosure assuming weighted-space local well-posedness**
   - `certs/inviscid_ac_lo.cblw1` ($a_- = 0.689066533700$): $\beta^*(a_-) \in [+8.594258 \times 10^{-13},\; +2.216319 \times 10^{-12}] > 0$ (strictly focusing).
   - `certs/inviscid_ac_hi.cblw1` ($a_+ = 0.689066533702$): $\beta^*(a_+) \in [-3.265148 \times 10^{-12},\; -1.908255 \times 10^{-12}] < 0$ (strictly expanding).
-  - `certs/inviscid_ac_bridge.cblw1`: single continuous interval certificate covering $[a_-, a_+]$ with both outer profiles glued onto the bridge uniqueness ball (`glue_lo = 9.787e-10 < 1`, `glue_hi = 9.788e-10 < 1`), rigorously proving existence of $a_c \in (0.689066533700,\; 0.689066533702)$ with $\beta^*(a_c) = 0$ and nonlinear asymptotic stability in weighted $H^1(\mathbb{R})$.
+  - `certs/inviscid_ac_bridge.cblw1`: single continuous interval certificate covering $[a_-, a_+]$ with both outer profiles glued onto the bridge uniqueness ball (`glue_lo = 9.787e-10 < 1`, `glue_hi = 9.788e-10 < 1`), enclosing at least one $a_c \in (0.689066533700,\; 0.689066533702)$ with $\beta^*(a_c) = 0$ and supporting, under the stated local well-posedness assumption, nonlinear asymptotic stability in weighted $H^1(\mathbb{R})$.
 - **Zero-Gap Continuous Global Branch (`paving_058_070/`):** `492/492` certified interval patches covering $a \in [0.58, 0.70]$ with `491/491` verified weighted-$H^1$ junction gluings (`max_glue_ratio = 0.7785 < 1`).
 - **Extended Frontier (`certs/`):** `16` headline bundles spanning $a \in [0.50, 0.80]$, verified with FIPS 180-4 SHA-256 and active `--tamper-test` rejection by `verify_cblw1.c`.
 - **Lean 4 Export Scope Disclosure:** `certs/inviscid_ac_bridge.lean4export.jsonl` (18 declarations, Lean export format v3.1.0) encodes ONLY the final scalar contraction inequality ($p(r_0) < 0$, $\kappa(r_0) < 1$); it is NOT a Lean 4 formalization of the weighted-$H^1$ functional analysis. Every PDE existence and stability statement is conditional on local well-posedness in the weighted space $H$, and existence of interiorly smooth self-similar profiles for $a \le 1$ was previously established non-constructively by Huang, Qin, Wang, and Wei (2024).
@@ -92,6 +79,6 @@ $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, $u(0,t) = 0
 
 ## 3. Paper & Forensic Audit Documentation
 
-- `paper/calistra-kissing-upper-bounds-7d.tex` — arXiv-ready (`math.MG`) LaTeX note documenting all 7 strictly-improving kissing-number upper bounds across $d \in \{12, 13, 14, 15, 16, 17, 18\}$ against Henry Cohn's MIT table (`https://cohn.mit.edu/kissing-numbers/`).
+- `paper/calistra-kissing-upper-bounds-7d.tex` documents seven certificates and their comparison with the December 6, 2026 MIT table.
 - `paper/calistra-inviscid-gclm-ac.tex` — arXiv-ready (`math.AP`) LaTeX note documenting the 12-digit inviscid 1D gCLM critical-transition enclosure $a_c \in (0.689066533700, 0.689066533702)$ and 492-patch continuous global branch.
 - `AUDIT_SUMMARY.md` — Complete forensic audit across all four mathematical discovery domains (sphere packing / kissing numbers, conformal bootstrap / 2-RDM SDP, PDE blowup, and extremal combinatorics), documenting every strict inclusion, the focused $d=5$ $\tau(5) \le 42$ $Q_{43}$ frontier run, and every excluded non-record result (including why the Leech $d = 25, 27, 28, 29$ extensions were excluded against late-2026 live MIT table records).

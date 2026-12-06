@@ -13,7 +13,7 @@
 \newcommand{\Z}{\mathbb{Z}}
 \newcommand{\inner}[2]{\langle #1, #2 \rangle}
 
-\title{Improved Kissing-Number Upper Bounds in Dimensions $12$ through $18$\\
+\title{Certified Kissing-Number Upper Bounds in Dimensions $12$ through $18$\\
 via Certified Bachoc--Vallentin Three-Point Semidefinite Programming}
 \author{Chance Kremer \\ Calistra Labs \\ \texttt{contact@calistra.org}}
 \date{December 2026}
@@ -22,13 +22,10 @@ via Certified Bachoc--Vallentin Three-Point Semidefinite Programming}
 \maketitle
 
 \begin{abstract}
-We present seven exact dyadic rational certificates improving the best publicly
-tabulated upper bounds on the Euclidean kissing number $\tau(d)$ in every
-dimension $d \in \{12, 13, 14, 15, 16, 17, 18\}$:
-$\tau(12) \le 1354$ ($-1$), $\tau(13) \le 2063$ ($-1$), $\tau(14) \le 3173$ ($-1$),
-$\tau(15) \le 4852$ ($-1$), $\tau(16) \le 7316$ ($-3$), $\tau(17) \le 10966$ ($-12$),
-and $\tau(18) \le 16393$ ($-13$), for a combined upper-bound reduction of $32$
-against Henry Cohn's public table of kissing-number bounds.
+We give seven exact dyadic certificates for the Euclidean kissing number. In dimensions
+$12,13,14$ the integer bounds $1354,2063,3173$ match the December 6, 2026 MIT table.
+In dimensions $15,16,17,18$ the certificates give $4852,7316,10966,16393$,
+lowering the listed bounds by $1,3,8,13$, respectively, for a combined reduction of $25$.
 Each certificate satisfies Theorem~4.2 of Bachoc and Vallentin (\emph{J.\ Amer.\
 Math.\ Soc.}\ 21, 2008) at degree $d_{\mathrm{BV}} = 23$ ($d=12$) or
 $d_{\mathrm{BV}} = 22$ ($d=13,\dots,18$), with all coefficients encoded losslessly
@@ -61,10 +58,11 @@ Higher-degree computations and exact certification refinements by Mittelmann and
 Vallentin~\cite{MittelmannVallentin2010}, Machado and de Oliveira Filho~\cite{MachadoOliveira2018},
 Dostert, de Laat, and Moustrou~\cite{DostertDeLaatMoustrou2021}, and
 Nyam-Osor~\cite{NyamOsor2026} progressively tightened the upper bounds tracked in
-Henry Cohn's maintained public table~\cite{CohnTable}, which lists the standing
-upper bounds for $d = 12,\dots,18$ as $1355, 2064, 3174, 4853, 7319, 10978,$ and $16406$.
+Henry Cohn's maintained public table~\cite{CohnTable}. On December 6, 2026 it listed
+$1354,2063,3173,4853,7319,10974,16406$ for $d=12,\ldots,18$.
+Earlier certificates include Cai et al.\ for $d=12,14$ and Hashimoto for $d=13,17$~\cite{CaiCert,HashimotoCert}.
 
-\begin{theorem}[Seven Improved Kissing-Number Upper Bounds]\label{thm:main}
+\begin{theorem}[Certified kissing-number upper bounds]\label{thm:main}
 The Euclidean kissing numbers in dimensions $12$ through $18$ satisfy
 \[
   \tau(12) \le 1354,\quad
@@ -93,14 +91,14 @@ All real upper bounds are derived directly from exact dyadic certificates by
 \footnotesize
 \begin{tabular}{@{}rrrrrrrl@{}}
 \toprule
-$d$ & $d_{\mathrm{BV}}$ & Lower & Prior Upper~\cite{CohnTable} & Certified Real Upper & \textbf{Int Upper} & $\Delta$ & Certificate File \\
+$d$ & $d_{\mathrm{BV}}$ & Lower & MIT Upper~\cite{CohnTable} & Certified Real Upper & \textbf{Int Upper} & $\Delta$ & Certificate File \\
 \midrule
-12 & 23 &   841 &  1,355 & $1354.911537$ & \textbf{1,354} & $-1$  & \texttt{kissing\_d12.cert.json} \\
-13 & 22 & 1,154 &  2,064 & $2063.548447$ & \textbf{2,063} & $-1$  & \texttt{kissing\_d13.cert.json} \\
-14 & 22 & 1,932 &  3,174 & $3173.570676$ & \textbf{3,173} & $-1$  & \texttt{kissing\_d14.cert.json} \\
+12 & 23 &   841 &  1,354 & $1354.911537$ & \textbf{1,354} & $0$  & \texttt{kissing\_d12.cert.json} \\
+13 & 22 & 1,154 &  2,063 & $2063.548447$ & \textbf{2,063} & $0$  & \texttt{kissing\_d13.cert.json} \\
+14 & 22 & 1,932 &  3,173 & $3173.570676$ & \textbf{3,173} & $0$  & \texttt{kissing\_d14.cert.json} \\
 15 & 22 & 2,564 &  4,853 & $4852.962653$ & \textbf{4,852} & $-1$  & \texttt{kissing\_d15.cert.json} \\
 16 & 22 & 4,320 &  7,319 & $7316.564870$ & \textbf{7,316} & $-3$  & \texttt{kissing\_d16.cert.json} \\
-17 & 22 & 5,730 & 10,978 & $10966.325542$ & \textbf{10,966} & $-12$ & \texttt{kissing\_d17.cert.json} \\
+17 & 22 & 5,730 & 10,974 & $10966.325542$ & \textbf{10,966} & $-8$ & \texttt{kissing\_d17.cert.json} \\
 18 & 22 & 8,358 & 16,406 & $16393.516869$ & \textbf{16,393} & $-13$ & \texttt{kissing\_d18.cert.json} \\
 \bottomrule
 \end{tabular}
@@ -228,6 +226,10 @@ C.~Bachoc and F.~Vallentin,
 \emph{New upper bounds for kissing numbers from semidefinite programming},
 J.~Amer.~Math.~Soc.\ \textbf{21} (2008), no.~3, 909--924.
 
+\bibitem{CaiCert} Cai et al., archived certificate files,
+\url{https://github.com/jyyskywalker/Kissing_Number_Numeric_Upper_Bound/tree/521f79881183fc4852e0b096de0bebd6321d596d}.
+\bibitem{HashimotoCert} Hashimoto, kissing-number certificates,
+\url{https://doi.org/10.5281/zenodo.24815979}.
 \bibitem{CohnTable}
 H.~Cohn,
 \emph{Table of kissing-number bounds},

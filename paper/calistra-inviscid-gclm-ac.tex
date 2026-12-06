@@ -44,6 +44,8 @@ junction gluings ($\max \text{glue ratio} = 0.7785 < 1$); and
 All certificates and a zero-dependency strict ISO C11 verifier
 (\texttt{verify\_cblw1.c}) are publicly archived at
 \url{https://github.com/calistra-labs/calistra-math-proofs}.
+The enclosure establishes existence. Uniqueness of the zero remains open.
+The Lean export covers the final scalar contraction inequalities.
 \end{abstract}
 
 \section{Introduction}
@@ -98,7 +100,7 @@ blowup profiles over $[a_-, a_+] = [0.689066533700,\; 0.689066533702]$ such that
         ($\mathrm{glue\_lo} = 9.787 \times 10^{-10} < 1$,
         $\mathrm{glue\_hi} = 9.788 \times 10^{-10} < 1$).
 \end{enumerate}
-By the Intermediate Value Theorem, there exists
+By the Intermediate Value Theorem there is at least one parameter
 $a_c \in (0.689066533700,\; 0.689066533702)$ at which $\beta^*(a_c) = 0$.
 \end{theorem}
 
