@@ -9,8 +9,10 @@ baselines cited in `README.md`, `AUDIT_SUMMARY.md`, and `paper/`:
 1. **Kissing-Number Upper-Bound Baselines (`kissing-upper-bounds/`)**
    - Henry Cohn, *Table of Kissing Numbers*, MIT (`https://cohn.mit.edu/kissing-numbers/`),
      tabulating the best known lower and upper bounds on $\tau(d)$ (referenced as
-     of December 6, 2026: $\tau(12) \le 1355$, $\tau(13) \le 2064$, $\tau(14) \le 3174$,
-     $\tau(15) \le 4853$, $\tau(16) \le 7319$, $\tau(17) \le 10978$, $\tau(18) \le 16406$).
+     of December 6, 2026: $\tau(12) \le 1354$, $\tau(13) \le 2063$, $\tau(14) \le 3173$,
+     $\tau(15) \le 4853$, $\tau(16) \le 7319$, $\tau(17) \le 10974$, $\tau(18) \le 16406$).
+   - J.-F. Cai, Y. Jiang, J. Luo and W.-H. Yu provide earlier certificates for dimensions 12 and 14. [Certificate archive](https://github.com/jyyskywalker/Kissing_Number_Numeric_Upper_Bound/tree/521f79881183fc4852e0b096de0bebd6321d596d)
+   - K. Hashimoto provides earlier certificates for dimensions 13 and 17. [Zenodo record](https://doi.org/10.5281/zenodo.24815979)
    - C. Bachoc and F. Vallentin, *New upper bounds for kissing numbers from semidefinite
      programming*, J. Amer. Math. Soc. **21** (2008), 909–924 (`arXiv:math/0608426`).
    - H. D. Mittelmann and F. Vallentin, *High-accuracy semidefinite programming bounds

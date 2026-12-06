@@ -4,7 +4,9 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{adjustbox,xurl}
 \usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{remark}[theorem]{Remark}
@@ -76,9 +78,9 @@ $a \in [0.58, 0.70]$ and an independent zero-dependency ISO C11 verifier.
 \section{Main Certified Results}
 
 All statements below are verified directly from the raw spectral profiles stored
-in \texttt{inviscid-gclm-blowup/certs/} and
-\texttt{inviscid-gclm-blowup/paving\_058\_070/} via
-\texttt{inviscid-gclm-blowup/verify\_cblw1.c}.
+in \texttt{inviscid-\allowbreak{}gclm-\allowbreak{}blowup/\allowbreak{}certs/\allowbreak{}} and
+\texttt{inviscid-\allowbreak{}gclm-\allowbreak{}blowup/\allowbreak{}paving\_\allowbreak{}058\_\allowbreak{}070/\allowbreak{}} via
+\texttt{inviscid-\allowbreak{}gclm-\allowbreak{}blowup/\allowbreak{}verify\_\allowbreak{}cblw1.c}.
 
 \begin{theorem}[12-Digit Enclosure of the Critical Transition $a_c$]\label{thm:ac}
 Conditional on local well-posedness of~\eqref{eq:gclm} in the weighted Sobolev
@@ -86,28 +88,30 @@ space $H \subset H^1(\R)$ used in the radii-polynomial construction, there
 exists a continuous branch $a \mapsto (\Omega_a, \beta^*(a))$ of odd self-similar
 blowup profiles over $[a_-, a_+] = [0.689066533700,\; 0.689066533702]$ such that:
 \begin{enumerate}
-  \item At $a_- = 0.689066533700$ (\texttt{inviscid\_ac\_lo.cblw1}), the scaling
+  \item At $a_- = 0.689066533700$ (\texttt{inviscid\_\allowbreak{}ac\_\allowbreak{}lo.cblw1}), the scaling
         exponent satisfies
         $\beta^*(a_-) \in [+8.594258 \times 10^{-13},\; +2.216319 \times 10^{-12}] > 0$
         (strictly focusing).
-  \item At $a_+ = 0.689066533702$ (\texttt{inviscid\_ac\_hi.cblw1}), the scaling
+  \item At $a_+ = 0.689066533702$ (\texttt{inviscid\_\allowbreak{}ac\_\allowbreak{}hi.cblw1}), the scaling
         exponent satisfies
         $\beta^*(a_+) \in [-3.265148 \times 10^{-12},\; -1.908255 \times 10^{-12}] < 0$
         (strictly expanding).
-  \item A single continuous interval certificate (\texttt{inviscid\_ac\_bridge.cblw1})
+  \item A single continuous interval certificate (\texttt{inviscid\_\allowbreak{}ac\_\allowbreak{}bridge.cblw1})
         covers $[a_-, a_+]$, with both endpoint uniqueness balls strictly glued
         into the bridge uniqueness ball
         ($\mathrm{glue\_lo} = 9.787 \times 10^{-10} < 1$,
         $\mathrm{glue\_hi} = 9.788 \times 10^{-10} < 1$).
 \end{enumerate}
-By the Intermediate Value Theorem there is at least one parameter
-$a_c \in (0.689066533700,\; 0.689066533702)$ at which $\beta^*(a_c) = 0$.
+By the Intermediate Value Theorem at least one zero lies in the stated interval:
+\[
+a_c\in(0.689066533700,\,0.689066533702), \qquad \beta^*(a_c)=0 .
+\]
 \end{theorem}
 
 \begin{theorem}[Zero-Gap Continuous Global Branch on {$[0.58, 0.70]$}]\label{thm:branch}
 The 492 overlapping interval certificates
-\texttt{paving\_058\_070/pave\_patch\_001.cblw1} through
-\texttt{pave\_patch\_492.cblw1} cover the closed interval $a \in [0.58, 0.70]$
+\texttt{paving\_\allowbreak{}058\_\allowbreak{}070/\allowbreak{}pave\_\allowbreak{}patch\_\allowbreak{}001.cblw1} through
+\texttt{pave\_\allowbreak{}patch\_\allowbreak{}492.cblw1} cover the closed interval $a \in [0.58, 0.70]$
 without gaps, with all $491/491$ adjacent uniqueness balls strictly glued in the
 weighted-$H^1$ norm ($\max_j \mathrm{glue\_ratio}_j = 0.7785 < 1$).
 An additional 16 headline certificates span $a \in [0.50, 0.80]$.
@@ -115,25 +119,27 @@ An additional 16 headline certificates span $a \in [0.50, 0.80]$.
 
 \begin{table}[t]
 \centering
-\caption{Key certified bundles verified by \texttt{inviscid-gclm-blowup/verify\_cblw1.c}.}
+\caption{Key certified bundles verified by \texttt{inviscid-\allowbreak{}gclm-\allowbreak{}blowup/\allowbreak{}verify\_\allowbreak{}cblw1.c}.}
 \label{tab:gclm}
 \footnotesize
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lll@{}}
 \toprule
 Artifact & Parameter Domain & Certified Property \\
 \midrule
-\texttt{certs/inviscid\_ac\_lo.cblw1} & $a_- = 0.689066533700$ & $\beta^* \in [+8.594\times 10^{-13},\; +2.216\times 10^{-12}] > 0$ \\
-\texttt{certs/inviscid\_ac\_hi.cblw1} & $a_+ = 0.689066533702$ & $\beta^* \in [-3.265\times 10^{-12},\; -1.908\times 10^{-12}] < 0$ \\
-\texttt{certs/inviscid\_ac\_bridge.cblw1} & $a \in [a_-, a_+]$ & Continuous IVT bridge ($\mathrm{glue} \le 9.788\times 10^{-10} < 1$) \\
+\texttt{certs/\allowbreak{}inviscid\_\allowbreak{}ac\_\allowbreak{}lo.cblw1} & $a_- = 0.689066533700$ & $\beta^* \in [+8.594\times 10^{-13},\; +2.216\times 10^{-12}] > 0$ \\
+\texttt{certs/\allowbreak{}inviscid\_\allowbreak{}ac\_\allowbreak{}hi.cblw1} & $a_+ = 0.689066533702$ & $\beta^* \in [-3.265\times 10^{-12},\; -1.908\times 10^{-12}] < 0$ \\
+\texttt{certs/\allowbreak{}inviscid\_\allowbreak{}ac\_\allowbreak{}bridge.cblw1} & $a \in [a_-, a_+]$ & Continuous IVT bridge ($\mathrm{glue} \le 9.788\times 10^{-10} < 1$) \\
 \texttt{paving\_058\_070/pave\_patch\_*.cblw1} & $a \in [0.58, 0.70]$ & $492/492$ patches, $491/491$ glued ($\max \text{ratio} = 0.7785$) \\
 \texttt{certs/*.cblw1} (16 bundles) & $a \in [0.50, 0.80]$ & All $16/16$ pass SHA-256 + outward-rounded check + tamper test \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Independent Verification Architecture and Scope Disclosures}
 
-The standalone verifier \texttt{inviscid-gclm-blowup/verify\_cblw1.c} compiles
+The standalone verifier \texttt{inviscid-\allowbreak{}gclm-\allowbreak{}blowup/\allowbreak{}verify\_\allowbreak{}cblw1.c} compiles
 with zero warnings under both \texttt{gcc} and \texttt{clang} using
 \texttt{-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror} and performs all
 checks from scratch:
@@ -160,7 +166,7 @@ checks from scratch:
         for~\eqref{eq:gclm} are conditional on local well-posedness of the Cauchy
         problem in the weighted space $H$.
   \item \textbf{Lean 4 export scope:} The optional file
-        \texttt{certs/inviscid\_ac\_bridge.lean4export.jsonl} (18 declarations,
+        \texttt{certs/\allowbreak{}inviscid\_\allowbreak{}ac\_\allowbreak{}bridge.lean4export.jsonl} (18 declarations,
         Lean export format v3.1.0) formalizes \emph{only} the final scalar
         contraction inequalities ($p(r_0) < 0$, $\kappa(r_0) < 1$); it is not a
         Lean~4 formalization of the weighted-$H^1$ functional analysis.

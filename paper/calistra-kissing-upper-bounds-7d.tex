@@ -4,7 +4,9 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{adjustbox,xurl}
 \usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{remark}[theorem]{Remark}
@@ -38,7 +40,7 @@ arbitrary-precision rational $L D L^\top$ positive-definiteness proofs with
 de~Casteljau branch-and-bound over the full three-point Gram-determinant domain.
 External peer review is pending; all certificates, the standalone verifier, and
 exact SHA-256 digests are released at
-\texttt{https://github.com/calistra-labs/calistra-math-proofs}.
+\url{https://github.com/calistra-labs/calistra-math-proofs}.
 \end{abstract}
 
 \section{Introduction}
@@ -65,13 +67,11 @@ Earlier certificates include Cai et al.\ for $d=12,14$ and Hashimoto for $d=13,1
 \begin{theorem}[Certified kissing-number upper bounds]\label{thm:main}
 The Euclidean kissing numbers in dimensions $12$ through $18$ satisfy
 \[
-  \tau(12) \le 1354,\quad
-  \tau(13) \le 2063,\quad
-  \tau(14) \le 3173,\quad
-  \tau(15) \le 4852,\quad
-  \tau(16) \le 7316,\quad
-  \tau(17) \le 10966,\quad
-  \tau(18) \le 16393.
+\begin{aligned}
+  \tau(12)&\le 1354, & \tau(13)&\le 2063, & \tau(14)&\le 3173,\\
+  \tau(15)&\le 4852, & \tau(16)&\le 7316, & \tau(17)&\le 10966,\\
+  \tau(18)&\le 16393.
+\end{aligned}
 \]
 \end{theorem}
 
@@ -89,19 +89,21 @@ All real upper bounds are derived directly from exact dyadic certificates by
 \label{tab:upper}
 \setlength{\tabcolsep}{4.5pt}
 \footnotesize
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}rrrrrrrl@{}}
 \toprule
 $d$ & $d_{\mathrm{BV}}$ & Lower & MIT Upper~\cite{CohnTable} & Certified Real Upper & \textbf{Int Upper} & $\Delta$ & Certificate File \\
 \midrule
-12 & 23 &   841 &  1,354 & $1354.911537$ & \textbf{1,354} & $0$  & \texttt{kissing\_d12.cert.json} \\
-13 & 22 & 1,154 &  2,063 & $2063.548447$ & \textbf{2,063} & $0$  & \texttt{kissing\_d13.cert.json} \\
-14 & 22 & 1,932 &  3,173 & $3173.570676$ & \textbf{3,173} & $0$  & \texttt{kissing\_d14.cert.json} \\
-15 & 22 & 2,564 &  4,853 & $4852.962653$ & \textbf{4,852} & $-1$  & \texttt{kissing\_d15.cert.json} \\
-16 & 22 & 4,320 &  7,319 & $7316.564870$ & \textbf{7,316} & $-3$  & \texttt{kissing\_d16.cert.json} \\
-17 & 22 & 5,730 & 10,974 & $10966.325542$ & \textbf{10,966} & $-8$ & \texttt{kissing\_d17.cert.json} \\
-18 & 22 & 8,358 & 16,406 & $16393.516869$ & \textbf{16,393} & $-13$ & \texttt{kissing\_d18.cert.json} \\
+12 & 23 &   841 &  1,354 & $1354.911537$ & \textbf{1,354} & $0$  & \texttt{kissing\_\allowbreak{}d12.cert.json} \\
+13 & 22 & 1,154 &  2,063 & $2063.548447$ & \textbf{2,063} & $0$  & \texttt{kissing\_\allowbreak{}d13.cert.json} \\
+14 & 22 & 1,932 &  3,173 & $3173.570676$ & \textbf{3,173} & $0$  & \texttt{kissing\_\allowbreak{}d14.cert.json} \\
+15 & 22 & 2,564 &  4,853 & $4852.962653$ & \textbf{4,852} & $-1$  & \texttt{kissing\_\allowbreak{}d15.cert.json} \\
+16 & 22 & 4,320 &  7,319 & $7316.564870$ & \textbf{7,316} & $-3$  & \texttt{kissing\_\allowbreak{}d16.cert.json} \\
+17 & 22 & 5,730 & 10,974 & $10966.325542$ & \textbf{10,966} & $-8$ & \texttt{kissing\_\allowbreak{}d17.cert.json} \\
+18 & 22 & 8,358 & 16,406 & $16393.516869$ & \textbf{16,393} & $-13$ & \texttt{kissing\_\allowbreak{}d18.cert.json} \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Mathematical Specification (Bachoc--Vallentin Theorem~4.2)}
@@ -188,10 +190,11 @@ margins are rejected $6/6$ times under both compilers.
 \begin{table}[t]
 \centering
 \caption{Independent ISO~C11 verification receipts (\texttt{verify\_bv3.c}) and
-SHA-256 digests for all seven certificates in \texttt{calistra-math-proofs}.}
+SHA-256 digests for all seven certificates in \texttt{calistra-\allowbreak{}math-\allowbreak{}proofs}.}
 \label{tab:receipts}
 \setlength{\tabcolsep}{3.5pt}
 \footnotesize
+\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}rrrrll@{}}
 \toprule
 $d$ & Matrices & 3D Boxes & Max $g(u){+}1$ & Hex Upper Bound & SHA-256 Digest \\
@@ -205,6 +208,7 @@ $d$ & Matrices & 3D Boxes & Max $g(u){+}1$ & Hex Upper Bound & SHA-256 Digest \\
 18 & 24 & 25,365 & $-9.00\times 10^{-9}$ & \texttt{0x1.0026114633534p+14} & \texttt{5e485e3189d702fbb67d80139d0c7b7569a905ec8d123b44168c7f8e5c92725f} \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{remark}[Adjacent Open Dimensions]

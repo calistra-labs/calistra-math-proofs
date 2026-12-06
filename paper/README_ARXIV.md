@@ -1,22 +1,14 @@
-# arXiv Submission Packages
+# arXiv manuscript drafts
 
-Two self-contained single-file LaTeX manuscripts (zero external `.sty` or `.bib`
-dependencies; standard `article`, `fontenc`, `geometry`, `amsmath`, `amssymb`,
-`amsthm`, `booktabs`, `array`, `hyperref` packages only):
+| Source | Scope | Suggested primary category |
+|---|---|---|
+| `calistra-kissing-upper-bounds-7d.tex` | Seven certified bounds. Four lower the December 6 MIT table by a combined 25 in dimensions 15–18 and three reproduce listed bounds. | math.MG |
+| `calistra-inviscid-gclm-ac.tex` | Under weighted-space local well-posedness, the IVT encloses at least one zero in (0.689066533700, 0.689066533702). | math.AP |
 
-1. **`calistra-kissing-upper-bounds-7d.tex`** — 7-dimension Euclidean kissing-number
-   upper-bound improvements ($d = 12 \dots 18$, combined $-32$ over Henry Cohn's MIT table).
-   - Recommended arXiv categories: primary `math.MG` (Metric Geometry); cross-list `math.OC`, `math.CO`.
-2. **`calistra-inviscid-gclm-ac.tex`** — 12-digit rigorous IVT enclosure of the
-   inviscid 1D gCLM focusing-to-expanding transition $a_c \in (0.689066533700, 0.689066533702)$
-   and 492-patch continuous branch on $[0.58, 0.70]$.
-   - Recommended arXiv categories: primary `math.AP` (Analysis of PDEs); cross-list `math.NA`.
-
-## Compiling to PDF
+Compile each manuscript twice for references.
 
 ```sh
-pdflatex calistra-kissing-upper-bounds-7d.tex
-pdflatex calistra-kissing-upper-bounds-7d.tex
-pdflatex calistra-inviscid-gclm-ac.tex
-pdflatex calistra-inviscid-gclm-ac.tex
+for paper in *.tex; do
+    pdflatex -halt-on-error "$paper" && pdflatex -halt-on-error "$paper" || exit 1
+done
 ```

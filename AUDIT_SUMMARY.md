@@ -20,8 +20,8 @@ The certificates match the listed upper bounds in dimensions 12, 13 and 14 (1,35
     `200,046`, `204,522`, `209,497`), **but fall below the subsequent late-2026 live
     MIT kissing-number table entries by A. Kravatskiy and R. Takhanov**
     (`cohn.mit.edu/kissing-numbers/`: `d = 25: 197,586`, `d = 27: 210,108`,
-    `d = 28: 223,528`, `d = 29: 232,248`; as well as `d = 26: 198,552`, `d = 30: 220,442`,
-    `d = 31: 238,354`). Strictly excluded under our live-table record bar.
+    `d = 28: 223,528`, `d = 29: 232,272`; as well as `d = 26: 201,214`, `d = 30: 248,508`,
+    `d = 31: 251,536`). Strictly excluded under our live-table record bar.
 - **Active `d = 5` frontier push ($\tau(5) \le 42$ / $41$, current published upper bound `43`):**
   - Executed a focused full-domain 5-point fixed-cardinality $Q_{43}$ Putinar SOS push
     with degree-minimal Weyl two-row $O(4)$ zonal blocks ($K_4(14,14) + K_5^{\mathrm{Weyl2R}}(\delta_5=14, d_H=2)$,
