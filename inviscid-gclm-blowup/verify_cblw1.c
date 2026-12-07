@@ -1,6 +1,6 @@
 /* ============================================================================
  * Calistra Standalone Zero-Dependency ISO C11 Radii-Polynomial Verifier
- * (Standalone ISO C11 `verify_cblw1.c`)
+ * Public pack source: inviscid-gclm-blowup/verify_cblw1.c
  * ============================================================================
  * Build cleanly with ANY standard C11 compiler (ZERO C++, ZERO external libs):
  *   cc -O2 -std=c11 -ffp-contract=off cblw1_verify.c -lm -o cblw1_verify
@@ -41,7 +41,7 @@
 #include <time.h>
 
 /* ============================================================================
- * 1. Standalone FIPS 180-4 SHA-256 (Pure ISO C11 Reference Implementation)
+ * 1. Standalone FIPS 180-4 SHA-256
  * ============================================================================ */
 
 typedef struct {
@@ -265,13 +265,6 @@ static inline Iv iv_mul_pos(Iv a, Iv b) {
 static inline Iv iv_mul_pos_any(Iv pos, Iv x) {
     double lo = dn_mul((x.lo >= 0.0) ? pos.lo : pos.hi, x.lo);
     double hi = up_mul((x.hi >= 0.0) ? pos.hi : pos.lo, x.hi);
-    Iv r = { lo, hi };
-    return r;
-}
-/* Multiply non-positive interval neg (neg.hi <= 0) by arbitrary interval x (only 2 muls!). */
-static inline Iv iv_mul_neg_any(Iv neg, Iv x) {
-    double lo = dn_mul((x.hi > 0.0) ? neg.lo : neg.hi, x.hi);
-    double hi = up_mul((x.lo < 0.0) ? neg.lo : neg.hi, x.lo);
     Iv r = { lo, hi };
     return r;
 }
@@ -1350,7 +1343,7 @@ typedef struct {
     double m2Bound;
 } TrigPolyC11;
 
-static void trig_finalize_c11(TrigPolyC11* p) {
+static void trig_finalize_with_mid_c11(TrigPolyC11* p, const double* midSrc, double midSign) {
     double m1 = 0.0, m2 = 0.0, sa = 0.0, sr = 0.0, skr = 0.0;
     p->cMid  = (double*)calloc((size_t)(p->N + 1), sizeof(double));
     p->kcMid = (double*)calloc((size_t)(p->N + 1), sizeof(double));
@@ -1358,7 +1351,7 @@ static void trig_finalize_c11(TrigPolyC11* p) {
         double lo = p->coeff[k].lo, hi = p->coeff[k].hi;
         double ak = iv_mag(p->coeff[k]);
         double kd = (double)k;
-        double mid = 0.5 * lo + 0.5 * hi;
+        double mid = midSrc ? (midSign * midSrc[k]) : (0.5 * lo + 0.5 * hi);
         double rl = up_sub(mid, lo), rh = up_sub(hi, mid);
         double rad = (rl > rh) ? rl : rh;
         if (p->cMid)  p->cMid[k] = mid;
@@ -1374,6 +1367,10 @@ static void trig_finalize_c11(TrigPolyC11* p) {
     p->sumKRad = skr;
     p->m1Bound = m1;
     p->m2Bound = m2;
+}
+
+static void trig_finalize_c11(TrigPolyC11* p) {
+    trig_finalize_with_mid_c11(p, NULL, 1.0);
 }
 
 static void trig_free_c11(TrigPolyC11* p) {
@@ -1422,37 +1419,50 @@ static int fill_trig_table_c11(int N, double thMid, double* restrict ck, double*
     return 1;
 }
 
-static inline Iv trig_finish_iv_c11(const TrigPolyC11* p, double fM, double dfM, double rad,
-                                    double trigErr, double gammaN) {
+typedef struct {
+    double c0m;
+    double fErr;
+    double dfErr;
+    double m1Bound;
+    double halfM2;
+} TrigFinishCtx;
+
+static inline TrigFinishCtx trig_make_finish_ctx_c11(const TrigPolyC11* p, double trigErr, double gammaN) {
+    TrigFinishCtx ctx;
     double c0Rad = 0.0;
+    ctx.c0m = 0.0;
     if (!p->isSin) {
-        double c0m = 0.5 * p->c0.lo + 0.5 * p->c0.hi;
-        fM += c0m;
-        double rl = up_sub(c0m, p->c0.lo), rh = up_sub(p->c0.hi, c0m);
+        ctx.c0m = 0.5 * p->c0.lo + 0.5 * p->c0.hi;
+        double rl = up_sub(ctx.c0m, p->c0.lo), rh = up_sub(p->c0.hi, ctx.c0m);
         c0Rad = (rl > rh) ? rl : rh;
     }
     int n = p->N;
     double errScale = up_add(trigErr, gammaN);
-    double fErr  = up_add(up_add(c0Rad, p->sumRad),
-                          up_add(up_mul(errScale, p->sumAbs), up_mul((double)(2 * n + 4), DBL_MIN)));
-    double dfErr = up_add(p->sumKRad,
-                          up_add(up_mul(errScale, p->m1Bound), up_mul((double)(2 * n + 4), DBL_MIN)));
-    double dfMag = up_add(fabs(dfM), dfErr);
+    ctx.fErr  = up_add(up_add(c0Rad, p->sumRad),
+                       up_add(up_mul(errScale, p->sumAbs), up_mul((double)(2 * n + 4), DBL_MIN)));
+    ctx.dfErr = up_add(p->sumKRad,
+                       up_add(up_mul(errScale, p->m1Bound), up_mul((double)(2 * n + 4), DBL_MIN)));
+    ctx.m1Bound = p->m1Bound;
+    ctx.halfM2  = up_mul(0.5, p->m2Bound);
+    return ctx;
+}
+
+static inline Iv trig_finish_fast_c11(const TrigFinishCtx* ctx, double fM, double dfM,
+                                      double rad, double radSq) {
+    double fV = fM + ctx->c0m;
+    double dfMag = up_add(fabs(dfM), ctx->dfErr);
     double err1 = up_mul(dfMag, rad);
-    double err2 = up_mul(0.5, up_mul(p->m2Bound, up_mul(rad, rad)));
+    double err2 = up_mul(ctx->halfM2, radSq);
     double tot2 = up_add(err1, err2);
-    double tot1 = up_mul(p->m1Bound, rad);
-    double tot  = up_add(fErr, (tot1 < tot2) ? tot1 : tot2);
-    Iv r = {dn_sub(fM, tot), up_add(fM, tot)};
+    double tot1 = up_mul(ctx->m1Bound, rad);
+    double tot  = up_add(ctx->fErr, (tot1 < tot2) ? tot1 : tot2);
+    Iv r = {dn_sub(fV, tot), up_add(fV, tot)};
     return r;
 }
 
-static Iv trig_eval_table_c11(const TrigPolyC11* p, double thLo, double thHi,
-                              const double* restrict ck, const double* restrict sk,
-                              double trigErr, double gammaN) {
-    double thMid = 0.5 * (thLo + thHi);
-    double radHi = up_sub(thHi, thMid), radLo = up_sub(thMid, thLo);
-    double rad = (radHi > radLo) ? radHi : radLo;
+static Iv trig_eval_table_ctx_c11(const TrigPolyC11* p, const TrigFinishCtx* ctx,
+                                  double rad, double radSq,
+                                  const double* restrict ck, const double* restrict sk) {
     const double* restrict cm = p->cMid;
     const double* restrict kcm = p->kcMid;
     int n = p->N;
@@ -1468,7 +1478,7 @@ static Iv trig_eval_table_c11(const TrigPolyC11* p, double thLo, double thHi,
         }
         double fM = (f0 + f1) + (f2 + f3), dfM = (d0 + d1) + (d2 + d3);
         for (; k <= n; ++k) { fM += cm[k] * sk[k]; dfM += kcm[k] * ck[k]; }
-        return trig_finish_iv_c11(p, fM, dfM, rad, trigErr, gammaN);
+        return trig_finish_fast_c11(ctx, fM, dfM, rad, radSq);
     } else {
         for (; k + 3 <= n; k += 4) {
             f0 += cm[k + 0] * ck[k + 0]; d0 -= kcm[k + 0] * sk[k + 0];
@@ -1478,51 +1488,94 @@ static Iv trig_eval_table_c11(const TrigPolyC11* p, double thLo, double thHi,
         }
         double fM = (f0 + f1) + (f2 + f3), dfM = (d0 + d1) + (d2 + d3);
         for (; k <= n; ++k) { fM += cm[k] * ck[k]; dfM -= kcm[k] * sk[k]; }
-        return trig_finish_iv_c11(p, fM, dfM, rad, trigErr, gammaN);
+        return trig_finish_fast_c11(ctx, fM, dfM, rad, radSq);
     }
 }
 
-/* Fused single-pass evaluation of 6 trig polynomials (pQ, pQT, pQTT, pW, pUp, pUpT)
- * sharing one load of ck[k] and sk[k] per mode (6x less trig table traffic in scan loop!). */
-static void trig_eval_scan6_c11(const TrigPolyC11* pQ, const TrigPolyC11* pQT, const TrigPolyC11* pQTT,
-                                const TrigPolyC11* pW, const TrigPolyC11* pUp, const TrigPolyC11* pUpT,
-                                double thLo, double thHi,
-                                const double* restrict ck, const double* restrict sk,
-                                double trigErr, double gammaN,
-                                Iv* outQ, Iv* outQT, Iv* outQTT, Iv* outW, Iv* outUp, Iv* outUpT) {
+static Iv trig_eval_table_c11(const TrigPolyC11* p, double thLo, double thHi,
+                              const double* restrict ck, const double* restrict sk,
+                              double trigErr, double gammaN) {
     double thMid = 0.5 * (thLo + thHi);
     double radHi = up_sub(thHi, thMid), radLo = up_sub(thMid, thLo);
     double rad = (radHi > radLo) ? radHi : radLo;
+    TrigFinishCtx ctx = trig_make_finish_ctx_c11(p, trigErr, gammaN);
+    return trig_eval_table_ctx_c11(p, &ctx, rad, up_mul(rad, rad), ck, sk);
+}
+
+/* Shuffle-free 4-way k-unrolled fused 6-polynomial evaluator over unit-stride ck[k]/sk[k]:
+ * Pass 1 (5 accumulators = 5 YMM / 10 XMM) + Pass 2 (4 accumulators = 4 YMM / 8 XMM)
+ * -> ZERO vunpcklpd shuffles, ZERO spills on both AVX2 GCC and SSE2 Clang, plus hoisted TrigFinishCtx! */
+static void trig_eval_scan6_ctx_c11(const TrigPolyC11* pQ, const TrigPolyC11* pQTT,
+                                    const TrigPolyC11* pW, const TrigPolyC11* pUp, const TrigPolyC11* pUpT,
+                                    const TrigFinishCtx* ctxQ, const TrigFinishCtx* ctxQT,
+                                    const TrigFinishCtx* ctxQTT, const TrigFinishCtx* ctxW,
+                                    const TrigFinishCtx* ctxUp, const TrigFinishCtx* ctxUpT,
+                                    double rad, double radSq,
+                                    const double* restrict ck, const double* restrict sk,
+                                    Iv* outQ, Iv* outQT, Iv* outQTT, Iv* outW, Iv* outUp, Iv* outUpT) {
     int nQ = pQ->N, nUp = pUp->N;
-    const double* restrict qC  = pQ->cMid;   const double* restrict qK  = pQ->kcMid;
-    const double* restrict qtC = pQT->cMid;  const double* restrict qtK = pQT->kcMid;
-    const double* restrict qttC= pQTT->cMid; const double* restrict qttK= pQTT->kcMid;
-    const double* restrict wC  = pW->cMid;   const double* restrict wK  = pW->kcMid;
-    const double* restrict uC  = pUp->cMid;  const double* restrict uK  = pUp->kcMid;
-    const double* restrict utC = pUpT->cMid; const double* restrict utK = pUpT->kcMid;
-    double fq = 0.0, dq = 0.0, fqt = 0.0, dqt = 0.0, fqtt = 0.0, dqtt = 0.0;
-    double fw = 0.0, dw = 0.0, fu = 0.0, du = 0.0, fut = 0.0, dut = 0.0;
-    /* pQ, pQTT, pW, pUp are cosine series (isSin=0); pQT, pUpT are sine series (isSin=1). */
-    for (int k = 1; k <= nQ; ++k) {
+    const double* restrict qC   = pQ->cMid;   const double* restrict qK   = pQ->kcMid;
+    const double* restrict qttC = pQTT->cMid; const double* restrict qttK = pQTT->kcMid;
+    const double* restrict wC   = pW->cMid;   const double* restrict wK   = pW->kcMid;
+    const double* restrict uC   = pUp->cMid;  const double* restrict uK   = pUp->kcMid;
+    const double* restrict utK  = pUpT->kcMid;
+    double fq0 = 0.0, fq1 = 0.0, fq2 = 0.0, fq3 = 0.0;
+    double dq0 = 0.0, dq1 = 0.0, dq2 = 0.0, dq3 = 0.0;
+    double fqtt0 = 0.0, fqtt1 = 0.0, fqtt2 = 0.0, fqtt3 = 0.0;
+    double dqtt0 = 0.0, dqtt1 = 0.0, dqtt2 = 0.0, dqtt3 = 0.0;
+    double fw0 = 0.0, fw1 = 0.0, fw2 = 0.0, fw3 = 0.0;
+    int k = 1;
+    for (; k + 3 <= nQ; k += 4) {
+        double c0 = ck[k + 0], c1 = ck[k + 1], c2 = ck[k + 2], c3 = ck[k + 3];
+        double s0 = sk[k + 0], s1 = sk[k + 1], s2 = sk[k + 2], s3 = sk[k + 3];
+        fq0   += qC[k + 0]   * c0; fq1   += qC[k + 1]   * c1; fq2   += qC[k + 2]   * c2; fq3   += qC[k + 3]   * c3;
+        dq0   -= qK[k + 0]   * s0; dq1   -= qK[k + 1]   * s1; dq2   -= qK[k + 2]   * s2; dq3   -= qK[k + 3]   * s3;
+        fqtt0 += qttC[k + 0] * c0; fqtt1 += qttC[k + 1] * c1; fqtt2 += qttC[k + 2] * c2; fqtt3 += qttC[k + 3] * c3;
+        dqtt0 -= qttK[k + 0] * s0; dqtt1 -= qttK[k + 1] * s1; dqtt2 -= qttK[k + 2] * s2; dqtt3 -= qttK[k + 3] * s3;
+        fw0   += wC[k + 0]   * c0; fw1   += wC[k + 1]   * c1; fw2   += wC[k + 2]   * c2; fw3   += wC[k + 3]   * c3;
+    }
+    double fq   = (fq0 + fq1) + (fq2 + fq3);
+    double dq   = (dq0 + dq1) + (dq2 + dq3);
+    double fqtt = (fqtt0 + fqtt1) + (fqtt2 + fqtt3);
+    double dqtt = (dqtt0 + dqtt1) + (dqtt2 + dqtt3);
+    double fw   = (fw0 + fw1) + (fw2 + fw3);
+    for (; k <= nQ; ++k) {
         double c = ck[k], s = sk[k];
-        fq   += qC[k]   * c; dq   -= qK[k]   * s;
-        fqt  += qtC[k]  * s; dqt  += qtK[k]  * c;
+        fq += qC[k] * c; dq -= qK[k] * s;
         fqtt += qttC[k] * c; dqtt -= qttK[k] * s;
-        fw   += wC[k]   * c; dw   -= wK[k]   * s;
-        fu   += uC[k]   * c; du   -= uK[k]   * s;
-        fut  += utC[k]  * s; dut  += utK[k]  * c;
+        fw += wC[k] * c;
     }
-    for (int k = nQ + 1; k <= nUp; ++k) {
+    double dw0 = 0.0, dw1 = 0.0, dw2 = 0.0, dw3 = 0.0;
+    double fu0 = 0.0, fu1 = 0.0, fu2 = 0.0, fu3 = 0.0;
+    double du0 = 0.0, du1 = 0.0, du2 = 0.0, du3 = 0.0;
+    double dut0 = 0.0, dut1 = 0.0, dut2 = 0.0, dut3 = 0.0;
+    k = 1;
+    for (; k + 3 <= nQ; k += 4) {
+        double c0 = ck[k + 0], c1 = ck[k + 1], c2 = ck[k + 2], c3 = ck[k + 3];
+        double s0 = sk[k + 0], s1 = sk[k + 1], s2 = sk[k + 2], s3 = sk[k + 3];
+        dw0  -= wK[k + 0]  * s0; dw1  -= wK[k + 1]  * s1; dw2  -= wK[k + 2]  * s2; dw3  -= wK[k + 3]  * s3;
+        fu0  += uC[k + 0]  * c0; fu1  += uC[k + 1]  * c1; fu2  += uC[k + 2]  * c2; fu3  += uC[k + 3]  * c3;
+        du0  -= uK[k + 0]  * s0; du1  -= uK[k + 1]  * s1; du2  -= uK[k + 2]  * s2; du3  -= uK[k + 3]  * s3;
+        dut0 += utK[k + 0] * c0; dut1 += utK[k + 1] * c1; dut2 += utK[k + 2] * c2; dut3 += utK[k + 3] * c3;
+    }
+    double dw  = (dw0 + dw1) + (dw2 + dw3);
+    double fu  = (fu0 + fu1) + (fu2 + fu3);
+    double du  = (du0 + du1) + (du2 + du3);
+    double dut = (dut0 + dut1) + (dut2 + dut3);
+    for (; k <= nQ; ++k) {
         double c = ck[k], s = sk[k];
-        fu  += uC[k]  * c; du  -= uK[k]  * s;
-        fut += utC[k] * s; dut += utK[k] * c;
+        dw -= wK[k] * s; fu += uC[k] * c; du -= uK[k] * s; dut += utK[k] * c;
     }
-    *outQ   = trig_finish_iv_c11(pQ,   fq,   dq,   rad, trigErr, gammaN);
-    *outQT  = trig_finish_iv_c11(pQT,  fqt,  dqt,  rad, trigErr, gammaN);
-    *outQTT = trig_finish_iv_c11(pQTT, fqtt, dqtt, rad, trigErr, gammaN);
-    *outW   = trig_finish_iv_c11(pW,   fw,   dw,   rad, trigErr, gammaN);
-    *outUp  = trig_finish_iv_c11(pUp,  fu,   du,   rad, trigErr, gammaN);
-    *outUpT = trig_finish_iv_c11(pUpT, fut,  dut,  rad, trigErr, gammaN);
+    for (int kt = nQ + 1; kt <= nUp; ++kt) {
+        double c = ck[kt], s = sk[kt];
+        fu += uC[kt] * c; du -= uK[kt] * s; dut += utK[kt] * c;
+    }
+    *outQ   = trig_finish_fast_c11(ctxQ,   fq,   dq,   rad, radSq);
+    *outQT  = trig_finish_fast_c11(ctxQT,  dq,   fqtt, rad, radSq);
+    *outQTT = trig_finish_fast_c11(ctxQTT, fqtt, dqtt, rad, radSq);
+    *outW   = trig_finish_fast_c11(ctxW,   fw,   dw,   rad, radSq);
+    *outUp  = trig_finish_fast_c11(ctxUp,  fu,   du,   rad, radSq);
+    *outUpT = trig_finish_fast_c11(ctxUpT, du,   dut,  rad, radSq);
 }
 
 static Iv trig_eval_iv_c11(const TrigPolyC11* p, double thLo, double thHi) {
@@ -1565,18 +1618,49 @@ static Iv trig_eval_iv_c11(const TrigPolyC11* p, double thLo, double thHi) {
     return r;
 }
 
-/* Right-looking NB=32 blocked Cholesky with 4x4 register-blocked SYRK trailing update.
- * Reduces L2/L3 traffic 4x on M=512 while remaining 100% untrusted (certified below by
- * Cauchy-Schwarz 4x4 blocked Higham residual ||(S - shift*I) - L*L^T||_inf). */
+/* BLIS-style 4x4 register-accumulated transposed-panel SYRK microkernel:
+ * Accumulates 4 rows x 4 contiguous cols in 4 YMM / 8 XMM registers across all pb=32 kk steps
+ * (32x fewer L writes, ZERO spills on both AVX2 GCC and SSE2 Clang, unit-stride pk[0..3]). */
+static inline void syrk_4x4_tile_c11(int pb, int ld,
+                                     const double* restrict PT, int rj,
+                                     const double* restrict a0p, const double* restrict a1p,
+                                     const double* restrict a2p, const double* restrict a3p,
+                                     double* restrict dst0, double* restrict dst1,
+                                     double* restrict dst2, double* restrict dst3) {
+    double c00 = 0.0, c01 = 0.0, c02 = 0.0, c03 = 0.0;
+    double c10 = 0.0, c11 = 0.0, c12 = 0.0, c13 = 0.0;
+    double c20 = 0.0, c21 = 0.0, c22 = 0.0, c23 = 0.0;
+    double c30 = 0.0, c31 = 0.0, c32 = 0.0, c33 = 0.0;
+    for (int kk = 0; kk < pb; ++kk) {
+        const double* b = PT + (size_t)kk * (size_t)ld + (size_t)rj;
+        double b0 = b[0], b1 = b[1], b2 = b[2], b3 = b[3];
+        double a0 = a0p[kk], a1 = a1p[kk], a2 = a2p[kk], a3 = a3p[kk];
+        c00 += a0 * b0; c01 += a0 * b1; c02 += a0 * b2; c03 += a0 * b3;
+        c10 += a1 * b0; c11 += a1 * b1; c12 += a1 * b2; c13 += a1 * b3;
+        c20 += a2 * b0; c21 += a2 * b1; c22 += a2 * b2; c23 += a2 * b3;
+        c30 += a3 * b0; c31 += a3 * b1; c32 += a3 * b2; c33 += a3 * b3;
+    }
+    dst0[0] -= c00; dst0[1] -= c01; dst0[2] -= c02; dst0[3] -= c03;
+    dst1[0] -= c10; dst1[1] -= c11; dst1[2] -= c12; dst1[3] -= c13;
+    dst2[0] -= c20; dst2[1] -= c21; dst2[2] -= c22; dst2[3] -= c23;
+    dst3[0] -= c30; dst3[1] -= c31; dst3[2] -= c32; dst3[3] -= c33;
+}
+
+/* Right-looking NB=32 blocked Cholesky with BLIS 4x4 register-tiled transposed-panel SIMD SYRK
+ * (certified below by exact O(M^2) Rump 2006 / Higham Thm. 10.3 backward error). */
 static int try_cholesky_c11(int M, int ld, const double* restrict S, double shift,
                             double* restrict L, double* restrict invDiag) {
+    const int NB = 32;
+    double ptStack[32 * 520];
+    double* ptHeap = (ld > 520) ? (double*)malloc((size_t)NB * (size_t)ld * sizeof(double)) : NULL;
+    double* restrict PT = (ld > 520) ? ptHeap : ptStack;
+    if (!PT) return 0;
     for (int i = 0; i < M; ++i) {
         const double* Si = S + (size_t)i * (size_t)ld;
         double* Li = L + (size_t)i * (size_t)ld;
         memcpy(Li, Si, (size_t)(i + 1) * sizeof(double));
         Li[i] -= shift;
     }
-    const int NB = 32;
     for (int p = 0; p < M; p += NB) {
         int pe = (p + NB < M) ? (p + NB) : M;
         /* 1. Factor pb x pb diagonal panel in-place (L1d-resident) */
@@ -1590,7 +1674,7 @@ static int try_cholesky_c11(int M, int ld, const double* restrict S, double shif
             }
             double diag = Li[i];
             for (int k = p; k < i; ++k) diag -= Li[k] * Li[k];
-            if (!(diag > 0.0) || !isfinite(diag)) return 0;
+            if (!(diag > 0.0) || !isfinite(diag)) { free(ptHeap); return 0; }
             double d = sqrt(diag);
             Li[i] = d;
             invDiag[i] = 1.0 / d;
@@ -1628,31 +1712,37 @@ static int try_cholesky_c11(int M, int ld, const double* restrict S, double shif
                 Li[j] = s * invDiag[j];
             }
         }
-        /* 3. Zero-spill 2x4 register-blocked SYRK trailing update (14 XMM regs, padded ld avoids 4KB L1d aliasing) */
-        int ri = pe;
-        for (; ri + 2 <= M; ri += 2) {
-            double* A0 = L + (size_t)(ri + 0) * (size_t)ld;
-            double* A1 = L + (size_t)(ri + 1) * (size_t)ld;
-            int rj = pe;
-            for (; rj + 4 <= ri; rj += 4) {
-                const double* B0 = L + (size_t)(rj + 0) * (size_t)ld;
-                const double* B1 = L + (size_t)(rj + 1) * (size_t)ld;
-                const double* B2 = L + (size_t)(rj + 2) * (size_t)ld;
-                const double* B3 = L + (size_t)(rj + 3) * (size_t)ld;
-                double c00 = 0.0, c01 = 0.0, c02 = 0.0, c03 = 0.0;
-                double c10 = 0.0, c11 = 0.0, c12 = 0.0, c13 = 0.0;
-                for (int k = p; k < pe; ++k) {
-                    double a0 = A0[k], a1 = A1[k];
-                    double b0 = B0[k], b1 = B1[k], b2 = B2[k], b3 = B3[k];
-                    c00 += a0 * b0; c01 += a0 * b1; c02 += a0 * b2; c03 += a0 * b3;
-                    c10 += a1 * b0; c11 += a1 * b1; c12 += a1 * b2; c13 += a1 * b3;
-                }
-                A0[rj + 0] -= c00; A0[rj + 1] -= c01; A0[rj + 2] -= c02; A0[rj + 3] -= c03;
-                A1[rj + 0] -= c10; A1[rj + 1] -= c11; A1[rj + 2] -= c12; A1[rj + 3] -= c13;
+        /* 3. BLIS 4x4 register-tiled transposed-panel SIMD SYRK trailing update */
+        if (pe < M) {
+            int pb = pe - p;
+            for (int j = pe; j < M; ++j) {
+                const double* Lj = L + (size_t)j * (size_t)ld + (size_t)p;
+                for (int kk = 0; kk < pb; ++kk) PT[(size_t)kk * (size_t)ld + (size_t)j] = Lj[kk];
             }
-            for (int r = 0; r < 2; ++r) {
-                double* Ar = L + (size_t)(ri + r) * (size_t)ld;
-                for (int j = rj; j <= ri + r; ++j) {
+            int ri = pe;
+            for (; ri + 4 <= M; ri += 4) {
+                double* A0 = L + (size_t)(ri + 0) * (size_t)ld;
+                double* A1 = L + (size_t)(ri + 1) * (size_t)ld;
+                double* A2 = L + (size_t)(ri + 2) * (size_t)ld;
+                double* A3 = L + (size_t)(ri + 3) * (size_t)ld;
+                int rj = pe;
+                for (; rj + 4 <= ri; rj += 4) {
+                    syrk_4x4_tile_c11(pb, ld, PT, rj, A0 + p, A1 + p, A2 + p, A3 + p,
+                                      A0 + rj, A1 + rj, A2 + rj, A3 + rj);
+                }
+                for (int r = 0; r < 4; ++r) {
+                    double* Ar = L + (size_t)(ri + r) * (size_t)ld;
+                    for (int j = rj; j <= ri + r; ++j) {
+                        const double* Bj = L + (size_t)j * (size_t)ld;
+                        double s = 0.0;
+                        for (int k = p; k < pe; ++k) s += Ar[k] * Bj[k];
+                        Ar[j] -= s;
+                    }
+                }
+            }
+            for (; ri < M; ++ri) {
+                double* Ar = L + (size_t)ri * (size_t)ld;
+                for (int j = pe; j <= ri; ++j) {
                     const double* Bj = L + (size_t)j * (size_t)ld;
                     double s = 0.0;
                     for (int k = p; k < pe; ++k) s += Ar[k] * Bj[k];
@@ -1660,16 +1750,8 @@ static int try_cholesky_c11(int M, int ld, const double* restrict S, double shif
                 }
             }
         }
-        for (; ri < M; ++ri) {
-            double* Ar = L + (size_t)ri * (size_t)ld;
-            for (int j = pe; j <= ri; ++j) {
-                const double* Bj = L + (size_t)j * (size_t)ld;
-                double s = 0.0;
-                for (int k = p; k < pe; ++k) s += Ar[k] * Bj[k];
-                Ar[j] -= s;
-            }
-        }
     }
+    free(ptHeap);
     return 1;
 }
 
@@ -1830,34 +1912,65 @@ static double estimate_min_eig_lanczos_c11(int M, int ld, const double* restrict
 /* Zero-trust Cholesky certification (padded stride ld breaks 4 KiB L1d set aliasing):
  * Uses 1-matvec Rayleigh gate to immediately certify targetCap - 2e-6 in 1 Cholesky
  * (zero Lanczos!) whenever feasible, or reuses w0 = S*q0 directly into warm-started Lanczos,
- * then certifies lambda_min(S) via exact 2x4 blocked Higham residual ||(S - shift*I) - L*L^T||_inf. */
+ * then certifies lambda_min(S) via exact O(M^2) Rump (2006) / Higham Thm. 10.3 backward error. */
 static int certify_min_eig_cholesky_c11(int M, int ld, const double* restrict S, double targetCap,
                                         double* warmVec, int* hasWarm,
                                         double* outMinEigLo, double* outErrUp) {
     if (M <= 0 || M > 16384 || ld < M) return 0;
-    double gLo = 1e300, rHi = 1e300;
-    for (int i = 0; i < M; ++i) {
-        const double* Si = S + (size_t)i * (size_t)ld;
-        double diag = Si[i];
-        if (diag < rHi) rHi = diag;
-        double off = 0.0;
-        for (int j = 0; j < i; ++j) off += fabs(Si[j]);
-        for (int j = i + 1; j < M; ++j) {
-            if (Si[j] != S[(size_t)j * (size_t)ld + i]) return 0; /* exact symmetry */
-            off += fabs(Si[j]);
+    double gLo = 1e300, rHi = 1e300, maxAbsDiag = 0.0;
+    /* 16x16 cache-tiled exact symmetry check + Gershgorin row sums (eliminates column stride misses!) */
+    double rowOffStack[512];
+    double* rowOffHeap = (M > 512) ? (double*)calloc((size_t)M, sizeof(double)) : NULL;
+    double* rowOff = (M > 512) ? rowOffHeap : rowOffStack;
+    if (!rowOff) return 0;
+    if (M <= 512) memset(rowOff, 0, (size_t)M * sizeof(double));
+    for (int ii = 0; ii < M; ii += 16) {
+        int ie = (ii + 16 < M) ? (ii + 16) : M;
+        for (int i = ii; i < ie; ++i) {
+            const double* Si = S + (size_t)i * (size_t)ld;
+            double diag = Si[i];
+            if (!isfinite(diag)) { free(rowOffHeap); return 0; }
+            double ad = fabs(diag);
+            if (ad > maxAbsDiag) maxAbsDiag = ad;
+            if (diag < rHi) rHi = diag;
+            double off = rowOff[i];
+            for (int j = i + 1; j < ie; ++j) {
+                double v = Si[j];
+                if (v != S[(size_t)j * (size_t)ld + (size_t)i]) { free(rowOffHeap); return 0; }
+                double av = fabs(v);
+                off += av;
+                rowOff[j] += av;
+            }
+            rowOff[i] = off;
         }
-        double gi = diag - off;
+        for (int jj = ii + 16; jj < M; jj += 16) {
+            int je = (jj + 16 < M) ? (jj + 16) : M;
+            for (int i = ii; i < ie; ++i) {
+                const double* Si = S + (size_t)i * (size_t)ld;
+                double off = rowOff[i];
+                for (int j = jj; j < je; ++j) {
+                    double v = Si[j];
+                    if (v != S[(size_t)j * (size_t)ld + (size_t)i]) { free(rowOffHeap); return 0; }
+                    double av = fabs(v);
+                    off += av;
+                    rowOff[j] += av;
+                }
+                rowOff[i] = off;
+            }
+        }
+    }
+    for (int i = 0; i < M; ++i) {
+        if (!isfinite(rowOff[i])) { free(rowOffHeap); return 0; }
+        double gi = S[(size_t)i * (size_t)ld + (size_t)i] - rowOff[i];
         if (gi < gLo) gLo = gi;
     }
+    free(rowOffHeap);
     double* L = (double*)malloc((size_t)M * (size_t)ld * sizeof(double));
     double* invDiag = (double*)malloc((size_t)M * sizeof(double));
-    double* normL = (double*)malloc((size_t)M * sizeof(double));
-    double* rowErr = (double*)calloc((size_t)M, sizeof(double));
-    double* gammaSafe = (double*)malloc((size_t)(M + 1) * sizeof(double));
     double* q0 = (double*)malloc((size_t)M * sizeof(double));
     double* w0 = (double*)malloc((size_t)M * sizeof(double));
-    if (!L || !invDiag || !normL || !rowErr || !gammaSafe || !q0 || !w0) {
-        free(L); free(invDiag); free(normL); free(rowErr); free(gammaSafe); free(q0); free(w0);
+    if (!L || !invDiag || !q0 || !w0) {
+        free(L); free(invDiag); free(q0); free(w0);
         return 0;
     }
 
@@ -1887,6 +2000,41 @@ static int certify_min_eig_cholesky_c11(int M, int ld, const double* restrict S,
         chosenShift = cap - 2e-6;
         gotChol = try_cholesky_c11(M, ld, S, chosenShift, L, invDiag);
     }
+    if (!gotChol && useWarm && isfinite(rq0) && rq0 > gLo) {
+        double res2 = 0.0;
+        for (int r = 0; r < M; ++r) {
+            double d = w0[r] - rq0 * q0[r];
+            res2 += d * d;
+        }
+        if (res2 < 1e-4) {
+            double margin = (res2 < 1e-7) ? 2e-6 : 2e-5;
+            chosenShift = rq0 - margin;
+            gotChol = try_cholesky_c11(M, ld, S, chosenShift, L, invDiag);
+            if (gotChol && warmVec && hasWarm) {
+                /* 1-step shifted inverse iteration using L keeps warmVec locked onto
+                 * the moving minimal eigenvector across all chain patches (zero Lanczos!). */
+                for (int r = 0; r < M; ++r) {
+                    const double* Lr = L + (size_t)r * (size_t)ld;
+                    double s = q0[r];
+                    for (int k = 0; k < r; ++k) s -= Lr[k] * w0[k];
+                    w0[r] = s * invDiag[r];
+                }
+                for (int r = M - 1; r >= 0; --r) {
+                    double s = w0[r] * invDiag[r];
+                    w0[r] = s;
+                    const double* Lr = L + (size_t)r * (size_t)ld;
+                    for (int k = 0; k < r; ++k) w0[k] -= Lr[k] * s;
+                }
+                double zn2 = 0.0;
+                for (int r = 0; r < M; ++r) zn2 += w0[r] * w0[r];
+                if (zn2 > 0.0 && isfinite(zn2)) {
+                    double iz = 1.0 / sqrt(zn2);
+                    for (int r = 0; r < M; ++r) warmVec[r] = w0[r] * iz;
+                    *hasWarm = 1;
+                }
+            }
+        }
+    }
     if (!gotChol) {
         int lancConv = 0;
         double lamEst = estimate_min_eig_lanczos_c11(M, ld, S, gLo, rHi, q0, w0, useWarm, warmVec, hasWarm, &lancConv);
@@ -1907,7 +2055,7 @@ static int certify_min_eig_cholesky_c11(int M, int ld, const double* restrict S,
             if (!try_cholesky_c11(M, ld, S, lo, L, invDiag)) {
                 lo = gLo - 1.0;
                 if (!try_cholesky_c11(M, ld, S, lo, L, invDiag)) {
-                    free(L); free(invDiag); free(normL); free(rowErr); free(gammaSafe); free(q0); free(w0);
+                    free(L); free(invDiag); free(q0); free(w0);
                     return 0;
                 }
             }
@@ -1969,7 +2117,7 @@ static int certify_min_eig_cholesky_c11(int M, int ld, const double* restrict S,
                 if (!try_cholesky_c11(M, ld, S, chosenShift, L, invDiag)) {
                     chosenShift = lo - 1e-4;
                     if (!try_cholesky_c11(M, ld, S, chosenShift, L, invDiag)) {
-                        free(L); free(invDiag); free(normL); free(rowErr); free(gammaSafe); free(q0); free(w0);
+                        free(L); free(invDiag); free(q0); free(w0);
                         return 0;
                     }
                 }
@@ -1978,111 +2126,45 @@ static int certify_min_eig_cholesky_c11(int M, int ld, const double* restrict S,
     }
     free(q0); free(w0);
 
-    for (int n = 0; n <= M; ++n) {
-        gammaSafe[n] = up_div(up_mul((double)(n + 1), 0x1p-53),
-                              dn_sub(1.0, up_mul((double)(2 * n + 2), 0x1p-53)));
-    }
+    /* Exact O(M^2) Rump (2006, BIT 46 Thm. 2.3) / Higham Thm. 10.3 backward-error certificate
+     * for blocked NB=32 Cholesky factorization of A_tilde = fl(S - chosenShift*I):
+     *   Each entry (i,j) undergoes b = floor(j/32) SYRK updates (32-term dot + 1 sub),
+     *   r = j % 32 panel subtractions, and 1 reciprocal-mul (or sqrt on diagonal), giving
+     *   at most max(j + 2, b + 32) <= M + 33 rounding factors per product L[i,k]*L[j,k].
+     *   Provided every L[i,k] is finite and 1e-150 < L[i,i] < 1e150 (so invDiag = fl(1/L[i,i])
+     *   neither overflows nor underflows), |L*L^T - (S - shift*I)| <= gamma_{M+33}*|L|*|L|^T + D_shift + U_tiny,
+     *   where ||(|L|*|L|^T)||_2 <= ||L||_F^2 = sum_{i>=k} L[i,k]^2, ||D_shift||_2 <= u*(max|S_ii|+|shift|),
+     *   and ||U_tiny||_2 <= M * DBL_MIN * (M + max_r L[r,r]). By Weyl's inequality,
+     *   lambda_min(S) >= chosenShift - errUp rigorously in O(M^2) time (~200x faster than O(M^3)). */
+    double frobSqUp = 0.0;
+    double maxDiagL = 0.0;
     for (int i = 0; i < M; ++i) {
         const double* Li = L + (size_t)i * (size_t)ld;
-        double n2 = 0.0;
-        for (int k = 0; k <= i; ++k) n2 += Li[k] * Li[k];
-        double n2Up = up_add(up_mul(n2, up_add(1.0, gammaSafe[i + 1])), up_mul((double)(2 * (i + 1)), DBL_MIN));
-        normL[i] = up_sqrt(n2Up);
-    }
-
-    /* Zero-spill 2x4 register-blocked symmetric lower-triangle residual check (padded stride ld!) */
-    int i = 0;
-    for (; i + 2 <= M; i += 2) {
-        const double* Li0 = L + (size_t)(i + 0) * (size_t)ld;
-        const double* Li1 = L + (size_t)(i + 1) * (size_t)ld;
-        const double* Si0 = S + (size_t)(i + 0) * (size_t)ld;
-        const double* Si1 = S + (size_t)(i + 1) * (size_t)ld;
-        double ni0 = normL[i + 0], ni1 = normL[i + 1];
-        double re0 = rowErr[i + 0], re1 = rowErr[i + 1];
-
-        int j = 0;
-        for (; j + 4 <= i; j += 4) {
-            const double* Lj0 = L + (size_t)(j + 0) * (size_t)ld;
-            const double* Lj1 = L + (size_t)(j + 1) * (size_t)ld;
-            const double* Lj2 = L + (size_t)(j + 2) * (size_t)ld;
-            const double* Lj3 = L + (size_t)(j + 3) * (size_t)ld;
-            double s00 = 0.0, s01 = 0.0, s02 = 0.0, s03 = 0.0;
-            double s10 = 0.0, s11 = 0.0, s12 = 0.0, s13 = 0.0;
-            for (int k = 0; k <= j; ++k) {
-                double a0 = Li0[k], a1 = Li1[k];
-                double b0 = Lj0[k], b1 = Lj1[k], b2 = Lj2[k], b3 = Lj3[k];
-                s00 += a0 * b0; s01 += a0 * b1; s02 += a0 * b2; s03 += a0 * b3;
-                s10 += a1 * b0; s11 += a1 * b1; s12 += a1 * b2; s13 += a1 * b3;
-            }
-            {
-                double b11 = Lj1[j + 1], b21 = Lj2[j + 1], b22 = Lj2[j + 2];
-                double b31 = Lj3[j + 1], b32 = Lj3[j + 2], b33 = Lj3[j + 3];
-                s01 += Li0[j + 1] * b11;
-                s02 += Li0[j + 1] * b21 + Li0[j + 2] * b22;
-                s03 += Li0[j + 1] * b31 + Li0[j + 2] * b32 + Li0[j + 3] * b33;
-                s11 += Li1[j + 1] * b11;
-                s12 += Li1[j + 1] * b21 + Li1[j + 2] * b22;
-                s13 += Li1[j + 1] * b31 + Li1[j + 2] * b32 + Li1[j + 3] * b33;
-            }
-            double ss[2][4] = {{s00, s01, s02, s03}, {s10, s11, s12, s13}};
-            for (int c = 0; c < 4; ++c) {
-                int jc = j + c;
-                double baseTiny = up_mul((double)(2 * (jc + 1)), DBL_MIN);
-                double gnj = up_mul(gammaSafe[jc + 1], normL[jc]);
-                double e0 = fp_up_fast(fp_up_fast(fabs(Si0[jc] - ss[0][c])) + up_add(up_mul(gnj, ni0), baseTiny));
-                double e1 = fp_up_fast(fp_up_fast(fabs(Si1[jc] - ss[1][c])) + up_add(up_mul(gnj, ni1), baseTiny));
-                re0 += e0; re1 += e1;
-                rowErr[jc] += e0 + e1;
-            }
+        double lii = Li[i];
+        if (!(lii > 1e-150) || !(lii < 1e150) || !isfinite(lii)) {
+            free(L); free(invDiag);
+            return 0;
         }
-        rowErr[i + 0] = re0; rowErr[i + 1] = re1;
-        for (int r = 0; r < 2; ++r) {
-            int ir = i + r;
-            const double* Lir = L + (size_t)ir * (size_t)ld;
-            const double* Sir = S + (size_t)ir * (size_t)ld;
-            double nir = normL[ir];
-            for (int jc = j; jc <= ir; ++jc) {
-                const double* Ljc = L + (size_t)jc * (size_t)ld;
-                double s = 0.0;
-                for (int k = 0; k <= jc; ++k) s += Lir[k] * Ljc[k];
-                double dotErr = up_add(up_mul(gammaSafe[jc + 1], up_mul(nir, normL[jc])),
-                                       up_mul((double)(2 * (jc + 1)), DBL_MIN));
-                Iv dot = { dn_sub(s, dotErr), up_add(s, dotErr) };
-                Iv target = (ir == jc) ? iv_sub(iv_exact(Sir[ir]), iv_exact(chosenShift)) : iv_exact(Sir[jc]);
-                double e = iv_mag(iv_sub(target, dot));
-                rowErr[ir] += e;
-                if (jc < ir) rowErr[jc] += e;
-            }
+        if (lii > maxDiagL) maxDiagL = lii;
+        double r2 = 0.0;
+        for (int k = 0; k <= i; ++k) r2 += Li[k] * Li[k];
+        if (!isfinite(r2)) {
+            free(L); free(invDiag);
+            return 0;
         }
+        double r2Up = up_add(up_div(r2, dn_sub(1.0, up_mul((double)(i + 2), 0x1p-52))),
+                             up_mul((double)(i + 1), DBL_MIN));
+        frobSqUp = up_add(frobSqUp, r2Up);
     }
-    for (; i < M; ++i) {
-        const double* Li = L + (size_t)i * (size_t)ld;
-        const double* Si = S + (size_t)i * (size_t)ld;
-        double ni = normL[i];
-        for (int j = 0; j <= i; ++j) {
-            const double* Lj = L + (size_t)j * (size_t)ld;
-            double s = 0.0;
-            for (int k = 0; k <= j; ++k) s += Li[k] * Lj[k];
-            double dotErr = up_add(up_mul(gammaSafe[j + 1], up_mul(ni, normL[j])),
-                                   up_mul((double)(2 * (j + 1)), DBL_MIN));
-            Iv dot = { dn_sub(s, dotErr), up_add(s, dotErr) };
-            Iv target = (i == j) ? iv_sub(iv_exact(Si[i]), iv_exact(chosenShift)) : iv_exact(Si[j]);
-            double e = iv_mag(iv_sub(target, dot));
-            rowErr[i] += e;
-            if (j < i) rowErr[j] += e;
-        }
-    }
-    /* Charge rigorous Higham sum rounding factor (1 + gammaSafe[M]) once per row! */
-    double sumFactor = up_add(1.0, gammaSafe[M]);
-    double maxRowErr = 0.0;
-    for (int r = 0; r < M; ++r) {
-        double re = up_mul(rowErr[r], sumFactor);
-        if (re > maxRowErr) maxRowErr = re;
-    }
-    free(L); free(invDiag); free(normL); free(rowErr); free(gammaSafe);
-    *outErrUp = maxRowErr;
-    *outMinEigLo = dn_sub(chosenShift, maxRowErr);
-    return isfinite(*outMinEigLo) && isfinite(maxRowErr);
+    double gammaCh = up_div(up_mul((double)(M + 34), 0x1p-53),
+                            dn_sub(1.0, up_mul((double)(2 * M + 68), 0x1p-53)));
+    double diagShiftErrUp = up_mul(0x1p-53, up_add(maxAbsDiag, fabs(chosenShift)));
+    double tinyUnderflowUp = up_mul((double)M, up_mul(DBL_MIN, up_add((double)M, maxDiagL)));
+    double errUp = up_add(up_mul(gammaCh, frobSqUp), up_add(diagShiftErrUp, tinyUnderflowUp));
+    free(L); free(invDiag);
+    *outErrUp = errUp;
+    *outMinEigLo = dn_sub(chosenShift, errUp);
+    return isfinite(*outMinEigLo) && isfinite(errUp);
 }
 
 /* Strictly increasing & strictly convex series Phi_small(r) = sum_{n>=0} r^(2n)/(2n+3).
@@ -2284,6 +2366,10 @@ typedef struct {
     double* subLoArr;
     double* subHiArr;
     double* subDTh;
+    double* subRad;
+    double* subRadSq;
+    double* rqRad;
+    double* rqRadSq;
     Iv* sSubArr;
     Iv* cSubArr;
     Iv* sinTSub;
@@ -2297,11 +2383,25 @@ typedef struct {
     Iv* sCellArr;
     Iv* cCellArr;
     Iv* wCellArr;
+    double* wCellLo;
+    double* wCellHi;
     Iv* invPiWCell;
-    Iv* gAdvCell;
+    double* gAdvCellLo;
+    double* gAdvCellHi;
     uint8_t* gAdvCellSmall;
+    int* farUpperSplit;
     Iv* gAdvSub;
     uint8_t* gAdvSubSmall;
+    /* Pure-geometry cached singular diagonal band (|i - j| <= 1, zero per-patch sin/log!) */
+    Iv* singAvgGeom;
+    Iv* singBGeom;
+    double singCorner00;
+    double singCorner01;
+    double singLogRms;
+    double singStdScale0;
+    double singStdScale1;
+    Iv singA1_10;
+    Iv singB1_10;
     /* Optional (M, N) / (M, rQDeg) trig table cache for M <= 256 */
     int scanN;
     double* scanCk;
@@ -2325,14 +2425,19 @@ static int g_cblw_multi_mode = 0;
 
 static void free_cblw_geom_cache_c11(void) {
     free(g_cblw_geom.subLoArr); free(g_cblw_geom.subHiArr); free(g_cblw_geom.subDTh);
+    free(g_cblw_geom.subRad); free(g_cblw_geom.subRadSq);
+    free(g_cblw_geom.rqRad); free(g_cblw_geom.rqRadSq);
     free(g_cblw_geom.sSubArr); free(g_cblw_geom.cSubArr);
     free(g_cblw_geom.sinTSub); free(g_cblw_geom.cosTSub); free(g_cblw_geom.opcSub);
     free(g_cblw_geom.twoCMinus1Sub); free(g_cblw_geom.threeCMinus1Sub); free(g_cblw_geom.w3SqSub);
     free(g_cblw_geom.cellLo); free(g_cblw_geom.cellHi);
     free(g_cblw_geom.sCellArr); free(g_cblw_geom.cCellArr);
-    free(g_cblw_geom.wCellArr); free(g_cblw_geom.invPiWCell);
-    free(g_cblw_geom.gAdvCell); free(g_cblw_geom.gAdvCellSmall);
+    free(g_cblw_geom.wCellArr); free(g_cblw_geom.wCellLo); free(g_cblw_geom.wCellHi);
+    free(g_cblw_geom.invPiWCell);
+    free(g_cblw_geom.gAdvCellLo); free(g_cblw_geom.gAdvCellHi);
+    free(g_cblw_geom.gAdvCellSmall); free(g_cblw_geom.farUpperSplit);
     free(g_cblw_geom.gAdvSub); free(g_cblw_geom.gAdvSubSmall);
+    free(g_cblw_geom.singAvgGeom); free(g_cblw_geom.singBGeom);
     free(g_cblw_geom.scanCk); free(g_cblw_geom.scanSk); free(g_cblw_geom.scanErr); free(g_cblw_geom.scanOk);
     free(g_cblw_geom.rqCk); free(g_cblw_geom.rqSk); free(g_cblw_geom.rqErr); free(g_cblw_geom.rqOk);
     free(g_cblw_geom.warmV0); free(g_cblw_geom.warmV1);
@@ -2361,6 +2466,10 @@ static int ensure_cblw_geom_cache_c11(int M, double piLo, double piHi, Iv invPiI
     c.subLoArr        = (double*)malloc((size_t)nSub * sizeof(double));
     c.subHiArr        = (double*)malloc((size_t)nSub * sizeof(double));
     c.subDTh          = (double*)malloc((size_t)nSub * sizeof(double));
+    c.subRad          = (double*)malloc((size_t)nSub * sizeof(double));
+    c.subRadSq        = (double*)malloc((size_t)nSub * sizeof(double));
+    c.rqRad           = (double*)malloc((size_t)M * 8u * sizeof(double));
+    c.rqRadSq         = (double*)malloc((size_t)M * 8u * sizeof(double));
     c.sSubArr         = (Iv*)malloc((size_t)nSub * sizeof(Iv));
     c.cSubArr         = (Iv*)malloc((size_t)nSub * sizeof(Iv));
     c.sinTSub         = (Iv*)malloc((size_t)nSub * sizeof(Iv));
@@ -2374,11 +2483,17 @@ static int ensure_cblw_geom_cache_c11(int M, double piLo, double piHi, Iv invPiI
     c.sCellArr        = (Iv*)malloc((size_t)M * sizeof(Iv));
     c.cCellArr        = (Iv*)malloc((size_t)M * sizeof(Iv));
     c.wCellArr        = (Iv*)malloc((size_t)M * sizeof(Iv));
+    c.wCellLo         = (double*)malloc((size_t)M * sizeof(double));
+    c.wCellHi         = (double*)malloc((size_t)M * sizeof(double));
     c.invPiWCell      = (Iv*)malloc((size_t)M * sizeof(Iv));
-    c.gAdvCell        = (Iv*)calloc((size_t)M * (size_t)M, sizeof(Iv));
+    c.gAdvCellLo      = (double*)calloc((size_t)M * (size_t)M, sizeof(double));
+    c.gAdvCellHi      = (double*)calloc((size_t)M * (size_t)M, sizeof(double));
     c.gAdvCellSmall   = (uint8_t*)calloc((size_t)M * (size_t)M, sizeof(uint8_t));
+    c.farUpperSplit   = (int*)malloc((size_t)M * sizeof(int));
     c.gAdvSub         = (Iv*)calloc((size_t)M * 18u * 16u, sizeof(Iv));
     c.gAdvSubSmall    = (uint8_t*)calloc((size_t)M * 18u * 16u, sizeof(uint8_t));
+    c.singAvgGeom     = (Iv*)calloc((size_t)M * 3u, sizeof(Iv));
+    c.singBGeom       = (Iv*)calloc((size_t)M * 3u, sizeof(Iv));
     c.warmV0          = (double*)malloc((size_t)M * sizeof(double));
     c.warmV1          = (double*)malloc((size_t)M * sizeof(double));
 
@@ -2398,10 +2513,12 @@ static int ensure_cblw_geom_cache_c11(int M, double piLo, double piHi, Iv invPiI
     Iv* s2Sub  = (Iv*)malloc((size_t)nSub * sizeof(Iv));
     LogSinGridC11 lgCell = {0}, lgSub = {0};
 
-    int allocOk = c.subLoArr && c.subHiArr && c.subDTh && c.sSubArr && c.cSubArr &&
+    int allocOk = c.subLoArr && c.subHiArr && c.subDTh && c.subRad && c.subRadSq &&
+                  c.rqRad && c.rqRadSq && c.sSubArr && c.cSubArr &&
                   c.sinTSub && c.cosTSub && c.opcSub && c.twoCMinus1Sub && c.threeCMinus1Sub && c.w3SqSub &&
-                  c.cellLo && c.cellHi && c.sCellArr && c.cCellArr && c.wCellArr && c.invPiWCell &&
-                  c.gAdvCell && c.gAdvCellSmall && c.gAdvSub && c.gAdvSubSmall && c.warmV0 && c.warmV1 &&
+                  c.cellLo && c.cellHi && c.sCellArr && c.cCellArr && c.wCellArr && c.wCellLo && c.wCellHi && c.invPiWCell &&
+                  c.gAdvCellLo && c.gAdvCellHi && c.gAdvCellSmall && c.farUpperSplit && c.gAdvSub && c.gAdvSubSmall &&
+                  c.singAvgGeom && c.singBGeom && c.warmV0 && c.warmV1 &&
                   tanSubLo && tanSubHi && cotSubLo && cotSubHi && tanCellLo && tanCellHi && cotCellLo && cotCellHi &&
                   c2Cell && c3Cell && s2Cell && c2Sub && c3Sub && s2Sub &&
                   build_log_sin_grid_c11(M, hCellLo, hCellHi, piHi, &lgCell) &&
@@ -2422,6 +2539,11 @@ static int ensure_cblw_geom_cache_c11(int M, double piLo, double piHi, Iv invPiI
         c.subLoArr[gIdx] = thLo;
         c.subHiArr[gIdx] = thHi;
         c.subDTh[gIdx]   = up_sub(thHi, thLo);
+        double subMid = 0.5 * (thLo + thHi);
+        double srh = up_sub(thHi, subMid), srl = up_sub(subMid, thLo);
+        double sr = (srh > srl) ? srh : srl;
+        c.subRad[gIdx]   = sr;
+        c.subRadSq[gIdx] = up_mul(sr, sr);
         Iv sinT = iv_sin_0pi_c11(thLo, thHi);
         Iv cosT = iv_cos_0pi_c11(thLo, thHi);
         c.sinTSub[gIdx] = sinT;
@@ -2489,12 +2611,27 @@ static int ensure_cblw_geom_cache_c11(int M, double piLo, double piHi, Iv invPiI
         double tanILo = tanCellLo[i], tanIHi = tanCellHi[i];
         size_t rowM = (size_t)i * (size_t)M;
 
+        c.wCellLo[i] = c.wCellArr[i].lo;
+        c.wCellHi[i] = c.wCellArr[i].hi;
+        for (int sg = 0; sg < 8; ++sg) {
+            double aS = thLo + (thHi - thLo) * ((double)sg / 8.0);
+            double bS = (sg + 1 == 8) ? thHi : (thLo + (thHi - thLo) * ((double)(sg + 1) / 8.0));
+            double midS = 0.5 * (aS + bS);
+            double rrh = up_sub(bS, midS), rrl = up_sub(midS, aS);
+            double rr = (rrh > rrl) ? rrh : rrl;
+            size_t ridx = (size_t)i * 8u + (size_t)sg;
+            c.rqRad[ridx]   = rr;
+            c.rqRadSq[ridx] = up_mul(rr, rr);
+        }
+
         /* Far lower: j < i - 10 (always aLessThanB == 0, never uses Phi_small!) */
         int jFarLoEnd = i - 10;
         for (int j = 0; j < jFarLoEnd; ++j) {
-            c.gAdvCell[rowM + (size_t)j] = eval_adv_geom_gt_c11(
+            Iv gv = eval_adv_geom_gt_c11(
                 i, j, &lgCell, c2Cell, c3Cell, s2Cell,
                 thLo, thHi, c.cellLo[j], c.cellHi[j], c.sCellArr[j]);
+            c.gAdvCellLo[rowM + (size_t)j] = gv.lo;
+            c.gAdvCellHi[rowM + (size_t)j] = gv.hi;
         }
         /* Near lower: j in [max(0, i-10), i-2], off = j - (i - 10) in [0..8] */
         int jNearLoStart = (i - 10 > 0) ? (i - 10) : 0;
@@ -2529,12 +2666,70 @@ static int ensure_cblw_geom_cache_c11(int M, double piLo, double piHi, Iv invPiI
                 }
             }
         }
-        /* Far upper: j > i + 10 (always aLessThanB == 1) */
+        /* Far upper: j > i + 10 (always aLessThanB == 1); detect exact monotone small-flag split! */
+        int splitJ = M, splitOk = 1;
         for (int j = i + 11; j < M; ++j) {
-            c.gAdvCell[rowM + (size_t)j] = eval_adv_geom_lt_c11(
+            uint8_t sm = 0;
+            Iv gv = eval_adv_geom_lt_c11(
                 i, j, &lgCell, c2Cell, c3Cell, s2Cell,
                 thLo, thHi, c.cellLo[j], c.cellHi[j], c.sCellArr[j],
-                tanILo, tanIHi, cotCellLo[j], cotCellHi[j], &c.gAdvCellSmall[rowM + (size_t)j]);
+                tanILo, tanIHi, cotCellLo[j], cotCellHi[j], &sm);
+            c.gAdvCellLo[rowM + (size_t)j] = gv.lo;
+            c.gAdvCellHi[rowM + (size_t)j] = gv.hi;
+            c.gAdvCellSmall[rowM + (size_t)j] = sm;
+            if (sm) {
+                if (splitJ == M) splitJ = j;
+            } else if (splitJ != M) {
+                splitOk = 0;
+            }
+        }
+        c.farUpperSplit[i] = splitOk ? splitJ : -1;
+    }
+
+    /* Precompute pure-geometry singular diagonal band (|i - j| <= 1) once per M */
+    {
+        Iv ln2Iv = iv_log_pos_c11(iv_exact(2.0));
+        Iv l0Mean = iv_exact(-1.5);
+        double l0StdUp = up_sqrt(1.25);
+        Iv l1Mean = iv_sub(iv_mul(iv_exact(2.0), ln2Iv), iv_exact(1.5));
+        double l1StdUp = iv_sqrt_c11(iv_sub(iv_exact(1.25), iv_mul(iv_exact(2.0), iv_mul(ln2Iv, ln2Iv)))).hi;
+        c.singStdScale0 = up_mul(hCellHi, l0StdUp);
+        c.singStdScale1 = up_mul(hCellHi, l1StdUp);
+        double Lval = iv_log_pos_c11(iv_exact(up_div(piHi, hCellLo))).hi;
+        c.singLogRms = up_sqrt(up_add(up_mul(Lval, Lval), up_add(up_mul(3.0, Lval), 3.5)));
+        double c2_0 = dn_mul(c.cCellArr[0].lo, c.cCellArr[0].lo);
+        double c4_0 = dn_mul(c2_0, c2_0);
+        double tanH0 = iv_tan_half_c11(0.0, c.cellHi[0]).hi;
+        c.singCorner00 = up_div(up_mul(8.8, up_mul(tanH0, tanH0)), c4_0);
+        if (M >= 2) {
+            double tan2H = iv_tan_half_c11(0.0, c.cellHi[1]).hi;
+            c.singCorner01 = up_div(up_mul(8.8, up_mul(tan2H, tan2H)), c4_0);
+            Iv s1 = c.sCellArr[1], c1 = c.cCellArr[1], s0 = c.sCellArr[0], c0 = c.cCellArr[0];
+            c.singA1_10 = iv_div(iv_mul(iv_mul(c1, c1), s0), s1);
+            c.singB1_10 = iv_div(iv_mul(iv_mul(c1, iv_mul(c1, c1)), iv_mul(s0, s0)),
+                                 iv_mul(iv_exact(2.0), iv_mul(iv_mul(s1, s1), c0)));
+        }
+        Iv hIv = {hCellLo, hCellHi};
+        Iv sincIv = {dn_sub(1.0, up_div(up_mul(hCellHi, hCellHi), 6.0)), 1.0};
+        Iv hSincIv = iv_mul(hIv, sincIv);
+        for (int i = 1; i < M - 1; ++i) {
+            double thLo = c.cellLo[i], thHi = c.cellHi[i];
+            Iv sTh = c.sCellArr[i], cTh = c.cCellArr[i];
+            int j0 = (i - 1 > 1) ? (i - 1) : 1;
+            int j1 = (i + 1 < M - 1) ? (i + 1) : (M - 2);
+            for (int j = j0; j <= j1; ++j) {
+                double phLo = c.cellLo[j], phHi = c.cellHi[j];
+                Iv sPh = c.sCellArr[j], cPh = c.cCellArr[j];
+                Iv a1 = iv_div(iv_mul(iv_mul(cTh, cTh), sPh), sTh);
+                Iv b1 = iv_div(iv_mul(iv_mul(cTh, iv_mul(cTh, cTh)), iv_mul(sPh, sPh)),
+                               iv_mul(iv_exact(2.0), iv_mul(iv_mul(sTh, sTh), cPh)));
+                Iv sinSum = iv_sin_0pi_c11(0.5 * (thLo + phLo), 0.5 * (thHi + phHi));
+                Iv smoothLog = iv_log_pos_c11(iv_div(hSincIv, iv_mul(iv_exact(2.0), sinSum)));
+                Iv lMean = (i == j) ? l0Mean : l1Mean;
+                size_t sidx = (size_t)i * 3u + (size_t)(j - (i - 1));
+                c.singAvgGeom[sidx] = iv_add(a1, iv_mul(b1, iv_add(smoothLog, lMean)));
+                c.singBGeom[sidx]   = b1;
+            }
         }
     }
 
@@ -2642,73 +2837,224 @@ static inline void dd_mul_raw_c11(double ah, double al, double bh, double bl, do
     p2 += ah * bl + al * bh;
     c11_two_sum(p1, p2, oh, ol);
 }
-/* Deferred-radius 106-bit Double-Double trigonometric convolution:
- * accumulates rSinDd[j+k] += cjk, rSinDd[j-k] += cjk (j>k), rSinDd[k-j] -= cjk (k>j)
- * with zero fp_up() inside the O(N^2) loop, charging exact 106-bit error once per mode. */
+/* Vectorizable 2-way 106-bit Dekker dot-product accumulator over contiguous slices:
+ * accumulates sign * sum_{t=0..n-1} a[t] * b[t] into (*ioHi, *ioLo, *ioAbs, *ioProp).
+ * Renormalizes both lanes every 16 terms so |sLo| <= 5*u*S_abs independent of N. */
+static inline void dd_dot_accum_c11(
+    int n, double sign,
+    const double* restrict aHi, const double* restrict aLo,
+    const double* restrict aH,  const double* restrict aL,
+    const double* restrict aMag, const double* restrict aRad,
+    const double* restrict bHi, const double* restrict bLo,
+    const double* restrict bH,  const double* restrict bL,
+    const double* restrict bMag, const double* restrict bRad,
+    double* restrict ioHi, double* restrict ioLo,
+    double* restrict ioAbs, double* restrict ioProp)
+{
+    double sHi0 = *ioHi, sLo0 = *ioLo;
+    double sHi1 = 0.0,   sLo1 = 0.0;
+    double sHi2 = 0.0,   sLo2 = 0.0;
+    double sHi3 = 0.0,   sLo3 = 0.0;
+    double a0 = *ioAbs, a1 = 0.0, a2 = 0.0, a3 = 0.0;
+    double p0 = *ioProp, p1 = 0.0, p2 = 0.0, p3 = 0.0;
+    int i = 0;
+    while (i < n) {
+        int blk = n - i;
+        if (blk > 16) blk = 16;
+        double p1b[16], p2b[16], abb[16], prb[16];
+        /* Pass 1: 100% reduction-free unit-stride Dekker TwoProd -> auto-vectorized on BOTH GCC AVX2 & Clang SSE2! */
+        for (int t = 0; t < blk; ++t) {
+            int idx = i + t;
+            double ah0 = aHi[idx], al0 = aLo[idx];
+            double bh0 = bHi[idx], bl0 = bLo[idx];
+            double ah = aH[idx], al = aL[idx];
+            double bh = bH[idx], bl = bL[idx];
+            double pr = ah0 * bh0;
+            double pe = (((ah * bh - pr) + ah * bl) + al * bh) + al * bl
+                        + (ah0 * bl0 + al0 * bh0);
+            p1b[t] = sign * pr;
+            p2b[t] = sign * pe;
+            double am = aMag[idx], bm = bMag[idx];
+            double ar = aRad[idx], br = bRad[idx];
+            abb[t] = am * bm;
+            prb[t] = am * br + bm * ar + ar * br;
+        }
+        /* Pass 2: 4-way parallel Knuth TwoSum (zero spills, 4x latency hiding!) */
+        int t = 0;
+        for (; t + 3 < blk; t += 4) {
+            double e0, e1, e2, e3;
+            c11_two_sum(sHi0, p1b[t + 0], &sHi0, &e0); sLo0 += e0 + p2b[t + 0];
+            c11_two_sum(sHi1, p1b[t + 1], &sHi1, &e1); sLo1 += e1 + p2b[t + 1];
+            c11_two_sum(sHi2, p1b[t + 2], &sHi2, &e2); sLo2 += e2 + p2b[t + 2];
+            c11_two_sum(sHi3, p1b[t + 3], &sHi3, &e3); sLo3 += e3 + p2b[t + 3];
+            a0 += abb[t + 0]; a1 += abb[t + 1]; a2 += abb[t + 2]; a3 += abb[t + 3];
+            p0 += prb[t + 0]; p1 += prb[t + 1]; p2 += prb[t + 2]; p3 += prb[t + 3];
+        }
+        for (; t < blk; ++t) {
+            double e0;
+            c11_two_sum(sHi0, p1b[t], &sHi0, &e0);
+            sLo0 += e0 + p2b[t];
+            a0 += abb[t];
+            p0 += prb[t];
+        }
+        c11_two_sum(sHi0, sLo0, &sHi0, &sLo0);
+        c11_two_sum(sHi1, sLo1, &sHi1, &sLo1);
+        c11_two_sum(sHi2, sLo2, &sHi2, &sLo2);
+        c11_two_sum(sHi3, sLo3, &sHi3, &sLo3);
+        i += blk;
+    }
+    double h01, l01, h23, l23;
+    dd_add_raw_c11(sHi0, sLo0, sHi1, sLo1, &h01, &l01);
+    dd_add_raw_c11(sHi2, sLo2, sHi3, sLo3, &h23, &l23);
+    dd_add_raw_c11(h01, l01, h23, l23, ioHi, ioLo);
+    *ioAbs = (a0 + a1) + (a2 + a3);
+    *ioProp = (p0 + p1) + (p2 + p3);
+}
+
+/* Deferred-radius 106-bit Double-Double trigonometric convolution (mode-outer, zero scatter):
+ * computes rSinDd[m] += 0.5 * sum_{j+k=m} (v[j]*ka[k] + aa*a[j]*a[k])
+ *                     + 0.5 * sum_{j-k=m} v[j]*ka[k] - 0.5 * sum_{k-j=m} v[j]*ka[k].
+ * Exact algebraic identities exploited:
+ *   1. sum_{j>k, j-k=m} a[j]*a[k] - sum_{k>j, k-j=m} a[j]*a[k] == 0 identically.
+ *   2. sum_{j+k=m} a[j]*a[k] is symmetric: 2*sum_{j<k} a[j]*a[k] + [m even] a[m/2]^2.
+ *   3. 26-bit Dekker halves and reversed arrays are precomputed once in O(N) so every
+ *      inner dot-product is stride-+1 contiguous with block-renormalized 2-way accumulation. */
 static int dd_trig_convolve_c11(int N, int MR, const DdIvC11* vSinDd, const DdIvC11* kaDd,
                                 const DdIvC11* aDd, int includeAA, DdIvC11* rSinDd) {
-    double* rHi   = (double*)calloc((size_t)(MR + 1), sizeof(double));
-    double* rLo   = (double*)calloc((size_t)(MR + 1), sizeof(double));
-    double* rAbs  = (double*)calloc((size_t)(MR + 1), sizeof(double));
-    double* rProp = (double*)calloc((size_t)(MR + 1), sizeof(double));
-    double* vMag  = (double*)malloc((size_t)(N + 1) * sizeof(double));
-    double* kaMag = (double*)malloc((size_t)(N + 1) * sizeof(double));
-    double* aMag  = (double*)malloc((size_t)(N + 1) * sizeof(double));
-    if (!rHi || !rLo || !rAbs || !rProp || !vMag || !kaMag || !aMag) {
-        free(rHi); free(rLo); free(rAbs); free(rProp); free(vMag); free(kaMag); free(aMag);
-        return 0;
-    }
-    for (int m = 1; m <= MR; ++m) {
-        rHi[m] = rSinDd[m].hi; rLo[m] = rSinDd[m].lo;
-        rAbs[m] = fabs(rSinDd[m].hi) + fabs(rSinDd[m].lo);
-        rProp[m] = rSinDd[m].rad;
-    }
+    const double split = 134217729.0; /* 2^27 + 1 */
+    size_t stride = (size_t)(N + 1);
+    size_t nArrays = includeAA ? 30u : 18u;
+    double* ws = (double*)malloc(nArrays * stride * sizeof(double));
+    if (!ws) return 0;
+
+    double* vHi      = ws + 0u  * stride;
+    double* vLo      = ws + 1u  * stride;
+    double* vH       = ws + 2u  * stride;
+    double* vL       = ws + 3u  * stride;
+    double* vMag     = ws + 4u  * stride;
+    double* vRad     = ws + 5u  * stride;
+    double* kaHi     = ws + 6u  * stride;
+    double* kaLo     = ws + 7u  * stride;
+    double* kaH      = ws + 8u  * stride;
+    double* kaL      = ws + 9u  * stride;
+    double* kaMag    = ws + 10u * stride;
+    double* kaRad    = ws + 11u * stride;
+    double* kaRevHi  = ws + 12u * stride;
+    double* kaRevLo  = ws + 13u * stride;
+    double* kaRevH   = ws + 14u * stride;
+    double* kaRevL   = ws + 15u * stride;
+    double* kaRevMag = ws + 16u * stride;
+    double* kaRevRad = ws + 17u * stride;
+    double* aHi      = includeAA ? (ws + 18u * stride) : NULL;
+    double* aLo      = includeAA ? (ws + 19u * stride) : NULL;
+    double* aH       = includeAA ? (ws + 20u * stride) : NULL;
+    double* aL       = includeAA ? (ws + 21u * stride) : NULL;
+    double* aMag     = includeAA ? (ws + 22u * stride) : NULL;
+    double* aRad     = includeAA ? (ws + 23u * stride) : NULL;
+    double* aRevHi   = includeAA ? (ws + 24u * stride) : NULL;
+    double* aRevLo   = includeAA ? (ws + 25u * stride) : NULL;
+    double* aRevH    = includeAA ? (ws + 26u * stride) : NULL;
+    double* aRevL    = includeAA ? (ws + 27u * stride) : NULL;
+    double* aRevMag  = includeAA ? (ws + 28u * stride) : NULL;
+    double* aRevRad  = includeAA ? (ws + 29u * stride) : NULL;
+
     for (int k = 1; k <= N; ++k) {
-        vMag[k]  = fabs(vSinDd[k].hi) + fabs(vSinDd[k].lo);
-        kaMag[k] = fabs(kaDd[k].hi)   + fabs(kaDd[k].lo);
-        aMag[k]  = fabs(aDd[k].hi)    + fabs(aDd[k].lo);
-    }
-    for (int j = 1; j <= N; ++j) {
-        double vjh = vSinDd[j].hi, vjl = vSinDd[j].lo, vjr = vSinDd[j].rad, vjm = vMag[j];
-        double ajh = aDd[j].hi,    ajl = aDd[j].lo,    ajr = aDd[j].rad,    ajm = aMag[j];
-        for (int k = 1; k <= N; ++k) {
-            double ch, cl, amag, prop;
-            dd_mul_raw_c11(vjh, vjl, kaDd[k].hi, kaDd[k].lo, &ch, &cl);
-            double m1 = vjm * kaMag[k];
-            double p1 = vjm * kaDd[k].rad + kaMag[k] * vjr + vjr * kaDd[k].rad;
-            if (includeAA) {
-                double th, tl;
-                dd_mul_raw_c11(ajh, ajl, aDd[k].hi, aDd[k].lo, &th, &tl);
-                dd_add_raw_c11(ch, cl, th, tl, &ch, &cl);
-                m1 += ajm * aMag[k];
-                p1 += ajm * aDd[k].rad + aMag[k] * ajr + ajr * aDd[k].rad;
-            }
-            ch *= 0.5; cl *= 0.5;
-            amag = 0.5 * m1;
-            prop = 0.5 * p1;
-            int idxP = j + k;
-            dd_add_raw_c11(rHi[idxP], rLo[idxP], ch, cl, &rHi[idxP], &rLo[idxP]);
-            rAbs[idxP] += amag; rProp[idxP] += prop;
-            if (j > k) {
-                int idxD = j - k;
-                dd_add_raw_c11(rHi[idxD], rLo[idxD], ch, cl, &rHi[idxD], &rLo[idxD]);
-                rAbs[idxD] += amag; rProp[idxD] += prop;
-            } else if (k > j) {
-                int idxD = k - j;
-                dd_add_raw_c11(rHi[idxD], rLo[idxD], -ch, -cl, &rHi[idxD], &rLo[idxD]);
-                rAbs[idxD] += amag; rProp[idxD] += prop;
-            }
+        int rk = N + 1 - k;
+        double vh0 = vSinDd[k].hi, vl0 = vSinDd[k].lo;
+        double cv = split * vh0;
+        double vh = cv - (cv - vh0);
+        vHi[k] = vh0; vLo[k] = vl0; vH[k] = vh; vL[k] = vh0 - vh;
+        vMag[k] = fabs(vh0) + fabs(vl0);
+        vRad[k] = vSinDd[k].rad;
+
+        double kh0 = kaDd[k].hi, kl0 = kaDd[k].lo;
+        double ck = split * kh0;
+        double kh = ck - (ck - kh0);
+        double km = fabs(kh0) + fabs(kl0), kr = kaDd[k].rad;
+        kaHi[k] = kh0; kaLo[k] = kl0; kaH[k] = kh; kaL[k] = kh0 - kh;
+        kaMag[k] = km; kaRad[k] = kr;
+        kaRevHi[rk] = kh0; kaRevLo[rk] = kl0; kaRevH[rk] = kh; kaRevL[rk] = kh0 - kh;
+        kaRevMag[rk] = km; kaRevRad[rk] = kr;
+
+        if (includeAA) {
+            double ah0 = aDd[k].hi, al0 = aDd[k].lo;
+            double ca = split * ah0;
+            double ah = ca - (ca - ah0);
+            double am = fabs(ah0) + fabs(al0), ar = aDd[k].rad;
+            aHi[k] = ah0; aLo[k] = al0; aH[k] = ah; aL[k] = ah0 - ah;
+            aMag[k] = am; aRad[k] = ar;
+            aRevHi[rk] = ah0; aRevLo[rk] = al0; aRevH[rk] = ah; aRevL[rk] = ah0 - ah;
+            aRevMag[rk] = am; aRevRad[rk] = ar;
         }
     }
+
     double errScale = up_mul((double)(4 * N + 16), 1e-29);
     for (int m = 1; m <= MR; ++m) {
-        double absUp = up_mul(1.02, up_add(up_add(fabs(rHi[m]), fabs(rLo[m])), rAbs[m]));
-        double propUp = up_add(up_mul(1.02, rProp[m]), up_mul((double)(4 * N + 8), DBL_MIN));
-        rSinDd[m].hi = rHi[m];
-        rSinDd[m].lo = rLo[m];
+        double sumHi = 0.0, sumLo = 0.0, sumAbs = 0.0, sumProp = 0.0;
+        int jLo = (m > N) ? (m - N) : 1;
+        int jHi = (m - 1 < N) ? (m - 1) : N;
+        int sumCnt = jHi - jLo + 1;
+        if (sumCnt > 0) {
+            int revStart = (N + 1 - m) + jLo;
+            dd_dot_accum_c11(sumCnt, 1.0,
+                             vHi + jLo, vLo + jLo, vH + jLo, vL + jLo, vMag + jLo, vRad + jLo,
+                             kaRevHi + revStart, kaRevLo + revStart, kaRevH + revStart,
+                             kaRevL + revStart, kaRevMag + revStart, kaRevRad + revStart,
+                             &sumHi, &sumLo, &sumAbs, &sumProp);
+        }
+        if (m < N) {
+            int diffCnt = N - m;
+            dd_dot_accum_c11(diffCnt, 1.0,
+                             vHi + 1 + m, vLo + 1 + m, vH + 1 + m, vL + 1 + m, vMag + 1 + m, vRad + 1 + m,
+                             kaHi + 1, kaLo + 1, kaH + 1, kaL + 1, kaMag + 1, kaRad + 1,
+                             &sumHi, &sumLo, &sumAbs, &sumProp);
+            dd_dot_accum_c11(diffCnt, -1.0,
+                             vHi + 1, vLo + 1, vH + 1, vL + 1, vMag + 1, vRad + 1,
+                             kaHi + 1 + m, kaLo + 1 + m, kaH + 1 + m, kaL + 1 + m, kaMag + 1 + m, kaRad + 1 + m,
+                             &sumHi, &sumLo, &sumAbs, &sumProp);
+        }
+
+        double aaHi = 0.0, aaLo = 0.0, aaAbs = 0.0, aaProp = 0.0;
+        if (includeAA && sumCnt > 0) {
+            int halfHi = (m - 1) / 2;
+            int aaCnt = halfHi - jLo + 1;
+            if (aaCnt > 0) {
+                int revStart = (N + 1 - m) + jLo;
+                dd_dot_accum_c11(aaCnt, 1.0,
+                                 aHi + jLo, aLo + jLo, aH + jLo, aL + jLo, aMag + jLo, aRad + jLo,
+                                 aRevHi + revStart, aRevLo + revStart, aRevH + revStart,
+                                 aRevL + revStart, aRevMag + revStart, aRevRad + revStart,
+                                 &aaHi, &aaLo, &aaAbs, &aaProp);
+            }
+            if ((m & 1) == 0) {
+                int h = m / 2;
+                if (h >= 1 && h <= N) {
+                    double dh, dl;
+                    dd_mul_raw_c11(aHi[h], aLo[h], aHi[h], aLo[h], &dh, &dl);
+                    dd_add_raw_c11(sumHi, sumLo, dh, dl, &sumHi, &sumLo);
+                    sumAbs  += aMag[h] * aMag[h];
+                    sumProp += 2.0 * aMag[h] * aRad[h] + aRad[h] * aRad[h];
+                }
+            }
+        }
+
+        sumHi *= 0.5; sumLo *= 0.5; sumAbs *= 0.5; sumProp *= 0.5;
+        double rHi = rSinDd[m].hi, rLo = rSinDd[m].lo;
+        double rAbs = fabs(rHi) + fabs(rLo) + sumAbs;
+        double rProp = rSinDd[m].rad + sumProp;
+        dd_add_raw_c11(rHi, rLo, sumHi, sumLo, &rHi, &rLo);
+        if (includeAA) {
+            dd_add_raw_c11(rHi, rLo, aaHi, aaLo, &rHi, &rLo);
+            rAbs += aaAbs;
+            rProp += aaProp;
+        }
+        double absUp = up_mul(1.02, up_add(up_add(fabs(rHi), fabs(rLo)), rAbs));
+        double propUp = up_add(up_mul(1.02, rProp), up_mul((double)(4 * N + 8), DBL_MIN));
+        rSinDd[m].hi = rHi;
+        rSinDd[m].lo = rLo;
         rSinDd[m].rad = up_add(propUp, up_mul(errScale, absUp));
     }
-    free(rHi); free(rLo); free(rAbs); free(rProp); free(vMag); free(kaMag); free(aMag);
+    free(ws);
     return 1;
 }
 
@@ -2923,15 +3269,13 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
     Iv* cosBinIv= (Iv*)calloc((size_t)M, sizeof(Iv));
     int ld = ((M & 7) == 0) ? (M + 8) : M;
     double* KadvRaw   = (double*)calloc((size_t)M * (size_t)ld, sizeof(double));
-    double* KadvErrSq = (double*)calloc((size_t)M * (size_t)ld, sizeof(double));
     double* KstrRaw   = (double*)calloc((size_t)M * (size_t)ld, sizeof(double));
-    double* KstrErrSq = (double*)calloc((size_t)M * (size_t)ld, sizeof(double));
     double* S0mat     = (double*)calloc((size_t)M * (size_t)ld, sizeof(double));
     double* S1mat     = (double*)calloc((size_t)M * (size_t)ld, sizeof(double));
 
     if (!aDd || !kaDd || !uDd || !vSinDd || !rSinDd || !aCoef || !uCoef || !bCos || !qCos || !qtC || !qttC ||
         !rQCos || !wCos || !upC || !upTC || !d0Bin || !d1Bin || !f1BinIv || !f1SubIv ||
-        !qBinIv || !cosBinIv || !KadvRaw || !KadvErrSq || !KstrRaw || !KstrErrSq || !S0mat || !S1mat) {
+        !qBinIv || !cosBinIv || !KadvRaw || !KstrRaw || !S0mat || !S1mat) {
         goto cleanup;
     }
 
@@ -3046,12 +3390,12 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
     }
 
     pQ = (TrigPolyC11){qDeg, 0, qCos[0], qCos, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_c11(&pQ);
-    pQT = (TrigPolyC11){qDeg, 1, iv_exact(0.0), qtC, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_c11(&pQT);
-    pQTT = (TrigPolyC11){qDeg, 0, iv_exact(0.0), qttC, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_c11(&pQTT);
+    pQT = (TrigPolyC11){qDeg, 1, iv_exact(0.0), qtC, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_with_mid_c11(&pQT, pQ.kcMid, -1.0);
+    pQTT = (TrigPolyC11){qDeg, 0, iv_exact(0.0), qttC, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_with_mid_c11(&pQTT, pQT.kcMid, 1.0);
     pRQ = (TrigPolyC11){rQDeg, 0, rQCos[0], rQCos, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_c11(&pRQ);
     pW = (TrigPolyC11){wDeg, 0, wCos[0], wCos, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_c11(&pW);
     pUp = (TrigPolyC11){N, 0, c0Iv, upC, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_c11(&pUp);
-    pUpT = (TrigPolyC11){N, 1, iv_exact(0.0), upTC, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_c11(&pUpT);
+    pUpT = (TrigPolyC11){N, 1, iv_exact(0.0), upTC, NULL, NULL, 0, 0, 0, 0, 0}; trig_finalize_with_mid_c11(&pUpT, pUp.kcMid, -1.0);
 
     for (int k = 1; k <= N; ++k) kaDd[k] = ddiv_muld_c11(aDd[k], (double)k);
 
@@ -3107,8 +3451,9 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
                                dn_sub(1.0, up_mul((double)(2 * N + 4), 0x1p-53)));
     int useScanCache = (gc->scanN == N && gc->scanCk != NULL);
     int useRqCache   = (gc->rqDeg == rQDeg && gc->rqCk != NULL);
-    double* ckBuf = (!useScanCache || !useRqCache) ? (double*)malloc((size_t)(N + 1) * sizeof(double)) : NULL;
-    double* skBuf = (!useScanCache || !useRqCache) ? (double*)malloc((size_t)(N + 1) * sizeof(double)) : NULL;
+    int maxTrigBufDeg = (N > rQDeg) ? N : rQDeg;
+    double* ckBuf = (!useScanCache || !useRqCache) ? (double*)malloc((size_t)(maxTrigBufDeg + 1) * 8u * sizeof(double)) : NULL;
+    double* skBuf = (!useScanCache || !useRqCache) ? (double*)malloc((size_t)(maxTrigBufDeg + 1) * 8u * sizeof(double)) : NULL;
     Iv* rqCellArr = (Iv*)malloc((size_t)M * sizeof(Iv));
     Iv* prefCell = (Iv*)malloc((size_t)M * sizeof(Iv));
     Iv* prefNegSinCell = (Iv*)malloc((size_t)M * sizeof(Iv));
@@ -3121,6 +3466,14 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
         goto cleanup;
     }
 
+    double trigErrN = up_mul((double)(16 * N + 16), 0x1p-53);
+    TrigFinishCtx ctxQ   = trig_make_finish_ctx_c11(&pQ,   trigErrN, gammaNTrig);
+    TrigFinishCtx ctxQT  = trig_make_finish_ctx_c11(&pQT,  trigErrN, gammaNTrig);
+    TrigFinishCtx ctxQTT = trig_make_finish_ctx_c11(&pQTT, trigErrN, gammaNTrig);
+    TrigFinishCtx ctxW   = trig_make_finish_ctx_c11(&pW,   trigErrN, gammaNTrig);
+    TrigFinishCtx ctxUp  = trig_make_finish_ctx_c11(&pUp,  trigErrN, gammaNTrig);
+    TrigFinishCtx ctxUpT = trig_make_finish_ctx_c11(&pUpT, trigErrN, gammaNTrig);
+
     Iv up0Minus1 = iv_sub(up0Iv, iv_exact(1.0));
     size_t scanStride = (size_t)(N + 1);
     for (int bi = 0; bi < M; ++bi) {
@@ -3131,40 +3484,40 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
             double thLo = gc->subLoArr[gIdx];
             double thHi = gc->subHiArr[gIdx];
             double dTh  = gc->subDTh[gIdx];
+            double rad   = gc->subRad[gIdx];
+            double radSq = gc->subRadSq[gIdx];
             Iv sinT = gc->sinTSub[gIdx];
             Iv cosT = gc->cosTSub[gIdx];
             Iv opc  = gc->opcSub[gIdx];
             Iv qIv, qtIv, qttIv, wIv, upIv, upTIv;
+            int fastOk = 0;
             if (useScanCache) {
                 if (gc->scanOk[gIdx]) {
-                    trig_eval_scan6_c11(&pQ, &pQT, &pQTT, &pW, &pUp, &pUpT,
-                                        thLo, thHi,
-                                        gc->scanCk + (size_t)gIdx * scanStride,
-                                        gc->scanSk + (size_t)gIdx * scanStride,
-                                        gc->scanErr[gIdx], gammaNTrig,
-                                        &qIv, &qtIv, &qttIv, &wIv, &upIv, &upTIv);
-                } else {
-                    qIv = trig_eval_iv_c11(&pQ, thLo, thHi);
-                    qtIv = trig_eval_iv_c11(&pQT, thLo, thHi);
-                    qttIv = trig_eval_iv_c11(&pQTT, thLo, thHi);
-                    wIv = trig_eval_iv_c11(&pW, thLo, thHi);
-                    upIv = trig_eval_iv_c11(&pUp, thLo, thHi);
-                    upTIv = trig_eval_iv_c11(&pUpT, thLo, thHi);
+                    trig_eval_scan6_ctx_c11(&pQ, &pQTT, &pW, &pUp, &pUpT,
+                                            &ctxQ, &ctxQT, &ctxQTT, &ctxW, &ctxUp, &ctxUpT,
+                                            rad, radSq,
+                                            gc->scanCk + (size_t)gIdx * scanStride,
+                                            gc->scanSk + (size_t)gIdx * scanStride,
+                                            &qIv, &qtIv, &qttIv, &wIv, &upIv, &upTIv);
+                    fastOk = 1;
                 }
             } else {
                 double trigErr = 0.0;
                 if (fill_trig_table_c11(N, 0.5 * (thLo + thHi), ckBuf, skBuf, &trigErr)) {
-                    trig_eval_scan6_c11(&pQ, &pQT, &pQTT, &pW, &pUp, &pUpT,
-                                        thLo, thHi, ckBuf, skBuf, trigErr, gammaNTrig,
-                                        &qIv, &qtIv, &qttIv, &wIv, &upIv, &upTIv);
-                } else {
-                    qIv = trig_eval_iv_c11(&pQ, thLo, thHi);
-                    qtIv = trig_eval_iv_c11(&pQT, thLo, thHi);
-                    qttIv = trig_eval_iv_c11(&pQTT, thLo, thHi);
-                    wIv = trig_eval_iv_c11(&pW, thLo, thHi);
-                    upIv = trig_eval_iv_c11(&pUp, thLo, thHi);
-                    upTIv = trig_eval_iv_c11(&pUpT, thLo, thHi);
+                    trig_eval_scan6_ctx_c11(&pQ, &pQTT, &pW, &pUp, &pUpT,
+                                            &ctxQ, &ctxQT, &ctxQTT, &ctxW, &ctxUp, &ctxUpT,
+                                            rad, radSq, ckBuf, skBuf,
+                                            &qIv, &qtIv, &qttIv, &wIv, &upIv, &upTIv);
+                    fastOk = 1;
                 }
+            }
+            if (!fastOk) {
+                qIv   = trig_eval_iv_c11(&pQ,   thLo, thHi);
+                qtIv  = trig_eval_iv_c11(&pQT,  thLo, thHi);
+                qttIv = trig_eval_iv_c11(&pQTT, thLo, thHi);
+                wIv   = trig_eval_iv_c11(&pW,   thLo, thHi);
+                upIv  = trig_eval_iv_c11(&pUp,  thLo, thHi);
+                upTIv = trig_eval_iv_c11(&pUpT, thLo, thHi);
             }
 
             Iv vOverXi = iv_add(up0Minus1, iv_mul(aIv, iv_sub(iv_mul(opc, wIv), up0Iv)));
@@ -3206,12 +3559,6 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
     }
 
     /* Assemble S_0 and S_1 cell matrices + exact Hilbert-Schmidt errors using cached pure geometry */
-    Iv ln2Iv = iv_log_pos_c11(iv_exact(2.0));
-    Iv l0Mean = iv_exact(-1.5);
-    double l0StdUp = up_sqrt(1.25);
-    Iv l1Mean = iv_sub(iv_mul(iv_exact(2.0), ln2Iv), iv_exact(1.5));
-    double l1StdUp = iv_sqrt_c11(iv_sub(iv_exact(1.25), iv_mul(iv_exact(2.0), iv_mul(ln2Iv, ln2Iv)))).hi;
-
     /* Per-certificate 1D prefactors invPi * a * f1[i] and -(invPi * a * f1[i]) * s[i] */
     Iv invPiA = iv_mul(invPiIv, aIv);
     for (int i = 0; i < M; ++i) {
@@ -3225,29 +3572,35 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
         prefNegSinSub[gIdx] = iv_neg(iv_mul(pf, gc->sSubArr[gIdx]));
     }
 
-    /* Precompute pRQ cell enclosures once over 8 sub-intervals per cell */
+    /* Precompute pRQ cell enclosures once over 8 sub-intervals per cell (hoisted TrigFinishCtx + precomputed rad!) */
     double gammaRQ = up_div(up_mul((double)(rQDeg + 2), 0x1p-53),
                             dn_sub(1.0, up_mul((double)(2 * rQDeg + 4), 0x1p-53)));
+    double trigErrRQ = up_mul((double)(16 * rQDeg + 16), 0x1p-53);
+    TrigFinishCtx ctxRQ = trig_make_finish_ctx_c11(&pRQ, trigErrRQ, gammaRQ);
     size_t rqStride = (size_t)(rQDeg + 1);
     for (int i = 0; i < M; ++i) {
         double lo = gc->cellLo[i], hi = gc->cellHi[i];
         Iv hull = {1e300, -1e300};
         for (int sg = 0; sg < 8; ++sg) {
-            double aS = lo + (hi - lo) * ((double)sg / 8.0);
-            double bS = (sg + 1 == 8) ? hi : (lo + (hi - lo) * ((double)(sg + 1) / 8.0));
+            size_t ridx = (size_t)i * 8u + (size_t)sg;
+            double radS = gc->rqRad[ridx], radSqS = gc->rqRadSq[ridx];
             Iv sIv;
             if (useRqCache) {
-                size_t ridx = (size_t)i * 8u + (size_t)sg;
-                sIv = gc->rqOk[ridx]
-                          ? trig_eval_table_c11(&pRQ, aS, bS,
-                                                gc->rqCk + ridx * rqStride,
-                                                gc->rqSk + ridx * rqStride,
-                                                gc->rqErr[ridx], gammaRQ)
-                          : trig_eval_iv_c11(&pRQ, aS, bS);
+                if (gc->rqOk[ridx]) {
+                    sIv = trig_eval_table_ctx_c11(&pRQ, &ctxRQ, radS, radSqS,
+                                                  gc->rqCk + ridx * rqStride,
+                                                  gc->rqSk + ridx * rqStride);
+                } else {
+                    double aS = lo + (hi - lo) * ((double)sg / 8.0);
+                    double bS = (sg + 1 == 8) ? hi : (lo + (hi - lo) * ((double)(sg + 1) / 8.0));
+                    sIv = trig_eval_iv_c11(&pRQ, aS, bS);
+                }
             } else {
+                double aS = lo + (hi - lo) * ((double)sg / 8.0);
+                double bS = (sg + 1 == 8) ? hi : (lo + (hi - lo) * ((double)(sg + 1) / 8.0));
                 double trigErr = 0.0;
                 sIv = fill_trig_table_c11(rQDeg, 0.5 * (aS + bS), ckBuf, skBuf, &trigErr)
-                          ? trig_eval_table_c11(&pRQ, aS, bS, ckBuf, skBuf, trigErr, gammaRQ)
+                          ? trig_eval_table_ctx_c11(&pRQ, &ctxRQ, radS, radSqS, ckBuf, skBuf)
                           : trig_eval_iv_c11(&pRQ, aS, bS);
             }
             if (sIv.lo < hull.lo) hull.lo = sIv.lo;
@@ -3256,7 +3609,31 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
         rqCellArr[i] = hull;
     }
 
-    /* 1. Stretching matrix Kstr (upper triangle j >= i, symmetric) */
+    /* 1. Stretching matrix Kstr (upper triangle j >= i only; reduction-free SoA SIMD for BOTH GCC & Clang!) */
+    double qBinLoS[512], qBinHiS[512], cosBinLoS[512], cosBinHiS[512], wSqBufS[512];
+    double* soaHeap = (M > 512) ? (double*)malloc(5u * (size_t)M * sizeof(double)) : NULL;
+    double* qBinLo = (M > 512) ? (soaHeap + 0u * (size_t)M) : qBinLoS;
+    double* qBinHi = (M > 512) ? (soaHeap + 1u * (size_t)M) : qBinHiS;
+    double* cosBinLo = (M > 512) ? (soaHeap + 2u * (size_t)M) : cosBinLoS;
+    double* cosBinHi = (M > 512) ? (soaHeap + 3u * (size_t)M) : cosBinHiS;
+    double* wSqBuf = (M > 512) ? (soaHeap + 4u * (size_t)M) : wSqBufS;
+    if (M > 512 && !soaHeap) {
+        free(ckBuf); free(skBuf); free(rqCellArr);
+        free(prefCell); free(prefNegSinCell); free(prefSub); free(prefNegSinSub);
+        goto cleanup;
+    }
+    int cosStrictlyDec = 1;
+    for (int i = 0; i < M; ++i) {
+        qBinLo[i] = qBinIv[i].lo; qBinHi[i] = qBinIv[i].hi;
+        cosBinLo[i] = cosBinIv[i].lo; cosBinHi[i] = cosBinIv[i].hi;
+    }
+    for (int i = 0; i + 1 < M; ++i) {
+        if (cosBinHi[i + 1] > cosBinHi[i]) cosStrictlyDec = 0;
+        if (i + 2 < M && !(up_sub(cosBinHi[i + 2], cosBinLo[i]) < 0.0)) cosStrictlyDec = 0;
+    }
+    const double* wCellLo = gc->wCellLo;
+    const double* wCellHi = gc->wCellHi;
+    double kstrWidSqSum = 0.0;
     for (int i = 0; i < M; ++i) {
         Iv invPiWTh = gc->invPiWCell[i];
         double thLo = gc->cellLo[i], thHi = gc->cellHi[i];
@@ -3265,10 +3642,9 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
         /* j == i */
         {
             Iv kStrIv = iv_mul_pos_any(iv_mul_pos(invPiWTh, gc->wCellArr[i]), rqCellArr[i]);
-            double ksMid = 0.5 * (kStrIv.lo + kStrIv.hi);
-            double ksWid = up_sub(kStrIv.hi, kStrIv.lo);
-            KstrRaw[rowLd + (size_t)i] = ksMid;
-            KstrErrSq[rowLd + (size_t)i] = up_mul(0.25, up_mul(hAreaHi, up_mul(ksWid, ksWid)));
+            KstrRaw[rowLd + (size_t)i] = 0.5 * (kStrIv.lo + kStrIv.hi);
+            double ksWid = kStrIv.hi - kStrIv.lo;
+            kstrWidSqSum += ksWid * ksWid;
         }
         /* j == i + 1 */
         if (i + 1 < M) {
@@ -3277,198 +3653,208 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
             ddIv.lo = (rqCellArr[i].lo < rqCellArr[j].lo) ? rqCellArr[i].lo : rqCellArr[j].lo;
             ddIv.hi = (rqCellArr[i].hi > rqCellArr[j].hi) ? rqCellArr[i].hi : rqCellArr[j].hi;
             Iv kStrIv = iv_mul_pos_any(iv_mul_pos(invPiWTh, gc->wCellArr[j]), ddIv);
-            double ksMid = 0.5 * (kStrIv.lo + kStrIv.hi);
-            double ksWid = up_sub(kStrIv.hi, kStrIv.lo);
-            double ksErr = up_mul(0.25, up_mul(hAreaHi, up_mul(ksWid, ksWid)));
-            KstrRaw[rowLd + (size_t)j] = ksMid;
-            KstrErrSq[rowLd + (size_t)j] = ksErr;
-            KstrRaw[(size_t)j * (size_t)ld + (size_t)i] = ksMid;
-            KstrErrSq[(size_t)j * (size_t)ld + (size_t)i] = ksErr;
+            KstrRaw[rowLd + (size_t)j] = 0.5 * (kStrIv.lo + kStrIv.hi);
+            double ksWid = kStrIv.hi - kStrIv.lo;
+            kstrWidSqSum += 2.0 * (ksWid * ksWid);
         }
-        /* j >= i + 2 (cosBinIv[j] - cosBinIv[i] < 0) */
-        for (int j = i + 2; j < M; ++j) {
-            Iv denom = iv_sub(cosBinIv[j], cosI);
-            Iv ddIv;
-            if (denom.hi < 0.0) {
-                ddIv = iv_div_neg(iv_sub(qI, qBinIv[j]), denom);
-            } else if (denom.lo > 0.0) {
-                ddIv = iv_div(iv_sub(qI, qBinIv[j]), denom);
-            } else {
-                double spanLo = (thLo < gc->cellLo[j]) ? thLo : gc->cellLo[j];
-                double spanHi = (thHi > gc->cellHi[j]) ? thHi : gc->cellHi[j];
-                ddIv = trig_eval_iv_c11(&pRQ, spanLo, spanHi);
+        /* j >= i + 2: 100% reduction-free & branch-free SoA SIMD -> auto-vectorized on BOTH GCC & Clang! */
+        if (cosStrictlyDec) {
+            double qLi = qBinLo[i], qHi = qBinHi[i], cLi = cosBinLo[i], cHi = cosBinHi[i];
+            double iwLo = invPiWTh.lo, iwHi = invPiWTh.hi;
+            double* kRow = KstrRaw + rowLd;
+            for (int j = i + 2; j < M; ++j) {
+                double dLo = fp_dn_fast(cosBinLo[j] - cHi);
+                double dHi = fp_up_fast(cosBinHi[j] - cLi);
+                double nLo = fp_dn_fast(qLi - qBinHi[j]);
+                double nHi = fp_up_fast(qHi - qBinLo[j]);
+                double ddLo = fp_dn_fast(nHi / ((nHi >= 0.0) ? dHi : dLo));
+                double ddHi = fp_up_fast(nLo / ((nLo >= 0.0) ? dLo : dHi));
+                double pLo = fp_dn_fast(iwLo * wCellLo[j]);
+                double pHi = fp_up_fast(iwHi * wCellHi[j]);
+                double kLo = ((ddLo >= 0.0) ? pLo : pHi) * ddLo;
+                double kHi = ((ddHi >= 0.0) ? pHi : pLo) * ddHi;
+                kRow[j] = 0.5 * (kLo + kHi);
+                double w = (kHi - kLo) + (fabs(kLo) + fabs(kHi)) * 0x1p-50 + 0x1p-1018;
+                wSqBuf[j] = w * w;
             }
-            Iv kStrIv = iv_mul_pos_any(iv_mul_pos(invPiWTh, gc->wCellArr[j]), ddIv);
-            double ksMid = 0.5 * (kStrIv.lo + kStrIv.hi);
-            double ksWid = up_sub(kStrIv.hi, kStrIv.lo);
-            double ksErr = up_mul(0.25, up_mul(hAreaHi, up_mul(ksWid, ksWid)));
-            KstrRaw[rowLd + (size_t)j] = ksMid;
-            KstrErrSq[rowLd + (size_t)j] = ksErr;
-            KstrRaw[(size_t)j * (size_t)ld + (size_t)i] = ksMid;
-            KstrErrSq[(size_t)j * (size_t)ld + (size_t)i] = ksErr;
+            double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
+            int j = i + 2;
+            for (; j + 3 < M; j += 4) { s0 += wSqBuf[j]; s1 += wSqBuf[j + 1]; s2 += wSqBuf[j + 2]; s3 += wSqBuf[j + 3]; }
+            double rowWidSq = (s0 + s1) + (s2 + s3);
+            for (; j < M; ++j) rowWidSq += wSqBuf[j];
+            kstrWidSqSum += 2.0 * rowWidSq;
+        } else {
+            for (int j = i + 2; j < M; ++j) {
+                Iv denom = iv_sub(cosBinIv[j], cosI);
+                Iv ddIv;
+                if (denom.hi < 0.0) {
+                    ddIv = iv_div_neg(iv_sub(qI, qBinIv[j]), denom);
+                } else if (denom.lo > 0.0) {
+                    ddIv = iv_div(iv_sub(qI, qBinIv[j]), denom);
+                } else {
+                    double spanLo = (thLo < gc->cellLo[j]) ? thLo : gc->cellLo[j];
+                    double spanHi = (thHi > gc->cellHi[j]) ? thHi : gc->cellHi[j];
+                    ddIv = trig_eval_iv_c11(&pRQ, spanLo, spanHi);
+                }
+                Iv kStrIv = iv_mul_pos_any(iv_mul_pos(invPiWTh, gc->wCellArr[j]), ddIv);
+                KstrRaw[rowLd + (size_t)j] = 0.5 * (kStrIv.lo + kStrIv.hi);
+                double ksWid = kStrIv.hi - kStrIv.lo;
+                kstrWidSqSum += 2.0 * (ksWid * ksWid);
+            }
         }
     }
 
-    /* 2. Advection matrix Kadv separated cleanly into branch-free far/near/singular bands */
+    /* 2. Advection matrix Kadv: reduction-free branch-free SoA SIMD far bands + cached near/singular bands */
     const double subScaleErr = up_add(1.0, 0x1p-46);
+    double kadvFarWidSqSum = 0.0, kadvSubCellErrSqSum = 0.0, kadvSingErrSqSum = 0.0;
     for (int i = 0; i < M; ++i) {
-        double thLo = gc->cellLo[i], thHi = gc->cellHi[i];
-        Iv sTh = gc->sCellArr[i], cTh = gc->cCellArr[i], f1Iv = f1BinIv[i];
+        Iv sTh = gc->sCellArr[i], f1Iv = f1BinIv[i];
         Iv pfCell = prefCell[i], pfnCell = prefNegSinCell[i];
         size_t rowLd = (size_t)i * (size_t)ld;
         size_t rowM  = (size_t)i * (size_t)M;
-        const Iv* gCellRow = gc->gAdvCell + rowM;
+        const double* gLoRow = gc->gAdvCellLo + rowM;
+        const double* gHiRow = gc->gAdvCellHi + rowM;
         const uint8_t* gSmallRow = gc->gAdvCellSmall + rowM;
+        double* kRow = KadvRaw + rowLd;
 
-        /* 2a. Far lower: j < i - 10 (always non-small; hoist row-sign of pfCell for 2-mul fast path!) */
+        /* 2a. Far lower: j < i - 10 (reduction-free unit-stride SoA SIMD -> vectorized on BOTH GCC & Clang!) */
         int jFarLoEnd = i - 10;
-        if (pfCell.lo >= 0.0) {
-            for (int j = 0; j < jFarLoEnd; ++j) {
-                Iv kIv = iv_mul_pos_any(pfCell, gCellRow[j]);
-                double kMid = 0.5 * (kIv.lo + kIv.hi);
-                double kWid = up_sub(kIv.hi, kIv.lo);
-                KadvRaw[rowLd + (size_t)j] = kMid;
-                KadvErrSq[rowLd + (size_t)j] = up_mul(0.25, up_mul(hAreaHi, up_mul(kWid, kWid)));
+        if (jFarLoEnd > 0) {
+            double plo = pfCell.lo, phi = pfCell.hi;
+            if (plo >= 0.0) {
+                for (int j = 0; j < jFarLoEnd; ++j) {
+                    double gl = gLoRow[j], gh = gHiRow[j];
+                    double lo = ((gl >= 0.0) ? plo : phi) * gl;
+                    double hi = ((gh >= 0.0) ? phi : plo) * gh;
+                    kRow[j] = 0.5 * (lo + hi);
+                    double w = (hi - lo) + (fabs(lo) + fabs(hi)) * 0x1p-50 + 0x1p-1018;
+                    wSqBuf[j] = w * w;
+                }
+            } else if (phi <= 0.0) {
+                for (int j = 0; j < jFarLoEnd; ++j) {
+                    double gl = gLoRow[j], gh = gHiRow[j];
+                    double lo = ((gh > 0.0) ? plo : phi) * gh;
+                    double hi = ((gl < 0.0) ? plo : phi) * gl;
+                    kRow[j] = 0.5 * (lo + hi);
+                    double w = (hi - lo) + (fabs(lo) + fabs(hi)) * 0x1p-50 + 0x1p-1018;
+                    wSqBuf[j] = w * w;
+                }
+            } else {
+                for (int j = 0; j < jFarLoEnd; ++j) {
+                    Iv gv = {gLoRow[j], gHiRow[j]};
+                    Iv kIv = iv_mul(pfCell, gv);
+                    kRow[j] = 0.5 * (kIv.lo + kIv.hi);
+                    double w = kIv.hi - kIv.lo;
+                    wSqBuf[j] = w * w;
+                }
             }
-        } else if (pfCell.hi <= 0.0) {
-            for (int j = 0; j < jFarLoEnd; ++j) {
-                Iv kIv = iv_mul_neg_any(pfCell, gCellRow[j]);
-                double kMid = 0.5 * (kIv.lo + kIv.hi);
-                double kWid = up_sub(kIv.hi, kIv.lo);
-                KadvRaw[rowLd + (size_t)j] = kMid;
-                KadvErrSq[rowLd + (size_t)j] = up_mul(0.25, up_mul(hAreaHi, up_mul(kWid, kWid)));
-            }
-        } else {
-            for (int j = 0; j < jFarLoEnd; ++j) {
-                Iv kIv = iv_mul(pfCell, gCellRow[j]);
-                double kMid = 0.5 * (kIv.lo + kIv.hi);
-                double kWid = up_sub(kIv.hi, kIv.lo);
-                KadvRaw[rowLd + (size_t)j] = kMid;
-                KadvErrSq[rowLd + (size_t)j] = up_mul(0.25, up_mul(hAreaHi, up_mul(kWid, kWid)));
-            }
+            double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
+            int j = 0;
+            for (; j + 3 < jFarLoEnd; j += 4) { s0 += wSqBuf[j]; s1 += wSqBuf[j + 1]; s2 += wSqBuf[j + 2]; s3 += wSqBuf[j + 3]; }
+            double rowWidSq = (s0 + s1) + (s2 + s3);
+            for (; j < jFarLoEnd; ++j) rowWidSq += wSqBuf[j];
+            kadvFarWidSqSum += rowWidSq;
         }
 
-        /* 2b. Near lower: j in [max(0, i-10), i-2] (16 cached subcells, hoisted sign!) */
+        /* 2b. Near lower: j in [max(0, i-10), i-2] (16 cached subcells, zero per-subcell fp_up_fast!) */
         int jNearLoStart = (i - 10 > 0) ? (i - 10) : 0;
         for (int j = jNearLoStart; j <= i - 2; ++j) {
             int off = j - (i - 10);
             const Iv* gSub = gc->gAdvSub + ((size_t)i * 18u + (size_t)off) * 16u;
-            Iv subVals[16];
-            Iv sumAvg = iv_exact(0.0);
+            double subLo[16], subHi[16];
+            double sumLo = 0.0, sumHi = 0.0;
             for (int u = 0; u < 4; ++u) {
                 Iv pfu = prefSub[i * 4 + u];
                 int ub = u * 4;
                 if (pfu.lo >= 0.0) {
                     for (int v = 0; v < 4; ++v) {
-                        Iv sv = iv_mul_pos_any(pfu, gSub[ub + v]);
-                        subVals[ub + v] = sv;
-                        sumAvg = iv_add(sumAvg, sv);
+                        Iv g = gSub[ub + v];
+                        double lo = ((g.lo >= 0.0) ? pfu.lo : pfu.hi) * g.lo;
+                        double hi = ((g.hi >= 0.0) ? pfu.hi : pfu.lo) * g.hi;
+                        subLo[ub + v] = lo; subHi[ub + v] = hi;
+                        sumLo += lo; sumHi += hi;
                     }
                 } else if (pfu.hi <= 0.0) {
                     for (int v = 0; v < 4; ++v) {
-                        Iv sv = iv_mul_neg_any(pfu, gSub[ub + v]);
-                        subVals[ub + v] = sv;
-                        sumAvg = iv_add(sumAvg, sv);
+                        Iv g = gSub[ub + v];
+                        double lo = ((g.hi > 0.0) ? pfu.lo : pfu.hi) * g.hi;
+                        double hi = ((g.lo < 0.0) ? pfu.lo : pfu.hi) * g.lo;
+                        subLo[ub + v] = lo; subHi[ub + v] = hi;
+                        sumLo += lo; sumHi += hi;
                     }
                 } else {
                     for (int v = 0; v < 4; ++v) {
                         Iv sv = iv_mul(pfu, gSub[ub + v]);
-                        subVals[ub + v] = sv;
-                        sumAvg = iv_add(sumAvg, sv);
+                        subLo[ub + v] = sv.lo; subHi[ub + v] = sv.hi;
+                        sumLo += sv.lo; sumHi += sv.hi;
                     }
                 }
             }
-            Iv avgIv = {0.0625 * sumAvg.lo, 0.0625 * sumAvg.hi};
-            double kMid = 0.5 * (avgIv.lo + avgIv.hi);
+            double kMid = 0.03125 * (sumLo + sumHi);
+            double pad = fabs(kMid) * 0x1p-49 + 0x1p-1018;
             double cellErrSq = 0.0;
             for (int q = 0; q < 16; ++q) {
-                double dLo = fabs(dn_sub(subVals[q].lo, kMid));
-                double dHi = fabs(up_sub(subVals[q].hi, kMid));
-                double dm = (dLo > dHi) ? dLo : dHi;
+                double dLo = fabs(subLo[q] - kMid);
+                double dHi = fabs(subHi[q] - kMid);
+                double dm = ((dLo > dHi) ? dLo : dHi) + pad;
                 cellErrSq += dm * dm;
             }
             KadvRaw[rowLd + (size_t)j] = kMid;
-            KadvErrSq[rowLd + (size_t)j] = up_mul(subAreaHi, up_mul(cellErrSq, subScaleErr));
+            kadvSubCellErrSqSum += cellErrSq;
         }
 
-        /* 2c. Singular diagonal band: j in [max(0, i-1), min(M-1, i+1)] */
+        /* 2c. Singular diagonal band: j in [max(0, i-1), min(M-1, i+1)] (100% pure-geometry cached!) */
         int jSingStart = (i > 0) ? (i - 1) : 0;
         int jSingEnd   = (i + 1 < M) ? (i + 1) : (M - 1);
         for (int j = jSingStart; j <= jSingEnd; ++j) {
-            double phLo = gc->cellLo[j], phHi = gc->cellHi[j];
-            Iv sPh = gc->sCellArr[j], cPh = gc->cCellArr[j];
             size_t idx = rowLd + (size_t)j;
             if (i == 0 && j == 0) {
-                double f1Mag = iv_mag(f1Iv);
-                double tanH = iv_tan_half_c11(0.0, thHi).hi;
-                double c2 = dn_mul(cTh.lo, cTh.lo);
-                double c4 = dn_mul(c2, c2);
-                double advPref = up_mul(invPiHi, up_mul(aMagUp, f1Mag));
+                double advPref = up_mul(invPiHi, up_mul(aMagUp, iv_mag(f1Iv)));
                 KadvRaw[idx] = 0.0;
-                KadvErrSq[idx] = up_div(up_mul(up_mul(advPref, advPref), up_mul(8.8, up_mul(tanH, tanH))), c4);
+                kadvSingErrSqSum = up_add(kadvSingErrSqSum, up_mul(up_mul(advPref, advPref), gc->singCorner00));
             } else if (i == M - 1 && j == M - 1) {
                 double uH = up_mul(0.5, hCellHi);
                 double pref = up_div(up_mul(invPiHi, up_mul(aMagUp, up_mul(iv_mag(f1Iv), up_mul(uH, uH)))), sTh.lo);
-                double Lval = iv_log_pos_c11(iv_exact(up_div(piHi, hCellLo))).hi;
-                double logRms = up_sqrt(up_add(up_mul(Lval, Lval), up_add(up_mul(3.0, Lval), 3.5)));
-                double advStd = up_mul(pref, up_mul(hCellHi, up_add(1.0, up_mul(0.5, logRms))));
+                double advStd = up_mul(pref, up_mul(hCellHi, up_add(1.0, up_mul(0.5, gc->singLogRms))));
                 KadvRaw[idx] = 0.0;
-                KadvErrSq[idx] = up_mul(advStd, advStd);
+                kadvSingErrSqSum = up_add(kadvSingErrSqSum, up_mul(advStd, advStd));
             } else if (i == 0 && j == 1) {
-                double tan2H = iv_tan_half_c11(0.0, phHi).hi;
-                double c2 = dn_mul(cTh.lo, cTh.lo), c4 = dn_mul(c2, c2);
                 double advPref = up_mul(invPiHi, up_mul(aMagUp, iv_mag(f1Iv)));
                 KadvRaw[idx] = 0.0;
-                KadvErrSq[idx] = up_div(up_mul(up_mul(advPref, advPref), up_mul(8.8, up_mul(tan2H, tan2H))), c4);
+                kadvSingErrSqSum = up_add(kadvSingErrSqSum, up_mul(up_mul(advPref, advPref), gc->singCorner01));
             } else if (i == 1 && j == 0) {
-                Iv a1 = iv_div(iv_mul(iv_mul(cTh, cTh), sPh), sTh);
-                Iv b1 = iv_div(iv_mul(iv_mul(cTh, iv_mul(cTh, cTh)), iv_mul(sPh, sPh)),
-                               iv_mul(iv_exact(2.0), iv_mul(iv_mul(sTh, sTh), cPh)));
-                Iv advA = iv_mul(invPiIv, iv_mul(aIv, iv_mul(f1Iv, a1)));
-                Iv advB = iv_mul(invPiIv, iv_mul(aIv, iv_mul(f1Iv, b1)));
-                double Lval = iv_log_pos_c11(iv_exact(up_div(piHi, hCellLo))).hi;
-                double logRms = up_sqrt(up_add(up_mul(Lval, Lval), up_add(up_mul(3.0, Lval), 3.5)));
+                Iv advA = iv_mul(pfCell, gc->singA1_10);
+                Iv advB = iv_mul(pfCell, gc->singB1_10);
                 double totStd = up_add(up_mul(0.5, up_mul(hCellHi, up_sub(advA.hi, advA.lo))),
-                                       up_mul(iv_mag(advB), up_mul(hCellHi, logRms)));
+                                       up_mul(iv_mag(advB), up_mul(hCellHi, gc->singLogRms)));
                 KadvRaw[idx] = 0.5 * (advA.lo + advA.hi);
-                KadvErrSq[idx] = up_mul(totStd, totStd);
+                kadvSingErrSqSum = up_add(kadvSingErrSqSum, up_mul(totStd, totStd));
             } else if (i == M - 1 || j == M - 1) {
                 double uH = up_mul(0.5, up_mul(2.0, hCellHi));
                 double pref = up_div(up_mul(invPiHi, up_mul(aMagUp, up_mul(iv_mag(f1Iv), up_mul(uH, uH)))), sTh.lo);
-                double Lval = iv_log_pos_c11(iv_exact(up_div(piHi, hCellLo))).hi;
-                double logRms = up_sqrt(up_add(up_mul(Lval, Lval), up_add(up_mul(3.0, Lval), 3.5)));
-                double advStd = up_mul(pref, up_mul(hCellHi, up_add(1.0, up_mul(0.5, logRms))));
+                double advStd = up_mul(pref, up_mul(hCellHi, up_add(1.0, up_mul(0.5, gc->singLogRms))));
                 KadvRaw[idx] = 0.0;
-                KadvErrSq[idx] = up_mul(advStd, advStd);
+                kadvSingErrSqSum = up_add(kadvSingErrSqSum, up_mul(advStd, advStd));
             } else {
-                Iv a1 = iv_div(iv_mul(iv_mul(cTh, cTh), sPh), sTh);
-                Iv bCoeff = iv_mul(invPiIv, iv_mul(aIv, iv_mul(f1Iv,
-                    iv_div(iv_mul(iv_mul(cTh, iv_mul(cTh, cTh)), iv_mul(sPh, sPh)),
-                           iv_mul(iv_exact(2.0), iv_mul(iv_mul(sTh, sTh), cPh))))));
-                Iv sincIv = {dn_sub(1.0, up_div(up_mul(hCellHi, hCellHi), 6.0)), 1.0};
-                Iv sinSum = iv_sin_0pi_c11(0.5 * (thLo + phLo), 0.5 * (thHi + phHi));
-                Iv hIv = {hCellLo, hCellHi};
-                Iv smoothLog = iv_log_pos_c11(iv_div(iv_mul(hIv, sincIv), iv_mul(iv_exact(2.0), sinSum)));
-                Iv lMean = (i == j) ? l0Mean : l1Mean;
-                double lStd = (i == j) ? l0StdUp : l1StdUp;
-                Iv smoothPart = iv_add(iv_mul(invPiIv, iv_mul(aIv, iv_mul(f1Iv, a1))), iv_mul(bCoeff, smoothLog));
-                Iv avgIv = iv_add(smoothPart, iv_mul(bCoeff, lMean));
+                size_t sidx = (size_t)i * 3u + (size_t)(j - (i - 1));
+                Iv avgIv  = iv_mul(pfCell, gc->singAvgGeom[sidx]);
+                Iv bCoeff = iv_mul(pfCell, gc->singBGeom[sidx]);
                 double totStd = up_add(up_mul(0.5, up_mul(hCellHi, up_sub(avgIv.hi, avgIv.lo))),
-                                       up_mul(iv_mag(bCoeff), up_mul(hCellHi, lStd)));
+                                       up_mul(iv_mag(bCoeff), (i == j) ? gc->singStdScale0 : gc->singStdScale1));
                 KadvRaw[idx] = 0.5 * (avgIv.lo + avgIv.hi);
-                KadvErrSq[idx] = up_mul(totStd, totStd);
+                kadvSingErrSqSum = up_add(kadvSingErrSqSum, up_mul(totStd, totStd));
             }
         }
 
-        /* 2d. Near upper: j in [i+2, min(M-1, i+10)] (16 cached subcells, hoisted sign!) */
+        /* 2d. Near upper: j in [i+2, min(M-1, i+10)] (16 cached subcells, zero per-subcell fp_up_fast!) */
         int jNearHiEnd = (i + 10 < M - 1) ? (i + 10) : (M - 1);
         for (int j = i + 2; j <= jNearHiEnd; ++j) {
             int off = 9 + j - (i + 2);
             size_t base = ((size_t)i * 18u + (size_t)off) * 16u;
             const Iv* gSub = gc->gAdvSub + base;
             const uint8_t* gSmall = gc->gAdvSubSmall + base;
-            Iv subVals[16];
-            Iv sumAvg = iv_exact(0.0);
+            double subLo[16], subHi[16];
+            double sumLo = 0.0, sumHi = 0.0;
             for (int u = 0; u < 4; ++u) {
                 Iv pfu = prefSub[i * 4 + u];
                 Iv pfnu = prefNegSinSub[i * 4 + u];
@@ -3476,66 +3862,116 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
                 if (pfu.lo >= 0.0) {
                     for (int v = 0; v < 4; ++v) {
                         int q = ub + v;
-                        Iv sv = gSmall[q] ? iv_mul_pos_any(gSub[q], pfnu) : iv_mul_pos_any(pfu, gSub[q]);
-                        subVals[q] = sv;
-                        sumAvg = iv_add(sumAvg, sv);
+                        Iv g = gSub[q];
+                        double lo, hi;
+                        if (gSmall[q]) {
+                            lo = ((pfnu.lo >= 0.0) ? g.lo : g.hi) * pfnu.lo;
+                            hi = ((pfnu.hi >= 0.0) ? g.hi : g.lo) * pfnu.hi;
+                        } else {
+                            lo = ((g.lo >= 0.0) ? pfu.lo : pfu.hi) * g.lo;
+                            hi = ((g.hi >= 0.0) ? pfu.hi : pfu.lo) * g.hi;
+                        }
+                        subLo[q] = lo; subHi[q] = hi;
+                        sumLo += lo; sumHi += hi;
                     }
                 } else if (pfu.hi <= 0.0) {
                     for (int v = 0; v < 4; ++v) {
                         int q = ub + v;
-                        Iv sv = gSmall[q] ? iv_mul_pos_any(gSub[q], pfnu) : iv_mul_neg_any(pfu, gSub[q]);
-                        subVals[q] = sv;
-                        sumAvg = iv_add(sumAvg, sv);
+                        Iv g = gSub[q];
+                        double lo, hi;
+                        if (gSmall[q]) {
+                            lo = ((pfnu.lo >= 0.0) ? g.lo : g.hi) * pfnu.lo;
+                            hi = ((pfnu.hi >= 0.0) ? g.hi : g.lo) * pfnu.hi;
+                        } else {
+                            lo = ((g.hi > 0.0) ? pfu.lo : pfu.hi) * g.hi;
+                            hi = ((g.lo < 0.0) ? pfu.lo : pfu.hi) * g.lo;
+                        }
+                        subLo[q] = lo; subHi[q] = hi;
+                        sumLo += lo; sumHi += hi;
                     }
                 } else {
                     for (int v = 0; v < 4; ++v) {
                         int q = ub + v;
                         Iv sv = gSmall[q] ? iv_mul_pos_any(gSub[q], pfnu) : iv_mul(pfu, gSub[q]);
-                        subVals[q] = sv;
-                        sumAvg = iv_add(sumAvg, sv);
+                        subLo[q] = sv.lo; subHi[q] = sv.hi;
+                        sumLo += sv.lo; sumHi += sv.hi;
                     }
                 }
             }
-            Iv avgIv = {0.0625 * sumAvg.lo, 0.0625 * sumAvg.hi};
-            double kMid = 0.5 * (avgIv.lo + avgIv.hi);
+            double kMid = 0.03125 * (sumLo + sumHi);
+            double pad = fabs(kMid) * 0x1p-49 + 0x1p-1018;
             double cellErrSq = 0.0;
             for (int q = 0; q < 16; ++q) {
-                double dLo = fabs(dn_sub(subVals[q].lo, kMid));
-                double dHi = fabs(up_sub(subVals[q].hi, kMid));
-                double dm = (dLo > dHi) ? dLo : dHi;
+                double dLo = fabs(subLo[q] - kMid);
+                double dHi = fabs(subHi[q] - kMid);
+                double dm = ((dLo > dHi) ? dLo : dHi) + pad;
                 cellErrSq += dm * dm;
             }
             KadvRaw[rowLd + (size_t)j] = kMid;
-            KadvErrSq[rowLd + (size_t)j] = up_mul(subAreaHi, up_mul(cellErrSq, subScaleErr));
+            kadvSubCellErrSqSum += cellErrSq;
         }
 
-        /* 2e. Far upper: j > i + 10 (hoisted row-sign!) */
-        if (pfCell.lo >= 0.0) {
-            for (int j = i + 11; j < M; ++j) {
-                Iv kIv = gSmallRow[j] ? iv_mul_pos_any(gCellRow[j], pfnCell) : iv_mul_pos_any(pfCell, gCellRow[j]);
-                double kMid = 0.5 * (kIv.lo + kIv.hi);
-                double kWid = up_sub(kIv.hi, kIv.lo);
-                KadvRaw[rowLd + (size_t)j] = kMid;
-                KadvErrSq[rowLd + (size_t)j] = up_mul(0.25, up_mul(hAreaHi, up_mul(kWid, kWid)));
+        /* 2e. Far upper: j > i + 10 (split into 2 reduction-free branch-free SoA SIMD loops!) */
+        int splitJ = gc->farUpperSplit[i];
+        if (i + 11 < M) {
+            if (splitJ >= 0) {
+                /* Part 1: [i + 11 .. splitJ - 1] (non-small) */
+                double plo = pfCell.lo, phi = pfCell.hi;
+                if (plo >= 0.0) {
+                    for (int j = i + 11; j < splitJ; ++j) {
+                        double gl = gLoRow[j], gh = gHiRow[j];
+                        double lo = ((gl >= 0.0) ? plo : phi) * gl;
+                        double hi = ((gh >= 0.0) ? phi : plo) * gh;
+                        kRow[j] = 0.5 * (lo + hi);
+                        double w = (hi - lo) + (fabs(lo) + fabs(hi)) * 0x1p-50 + 0x1p-1018;
+                        wSqBuf[j] = w * w;
+                    }
+                } else if (phi <= 0.0) {
+                    for (int j = i + 11; j < splitJ; ++j) {
+                        double gl = gLoRow[j], gh = gHiRow[j];
+                        double lo = ((gh > 0.0) ? plo : phi) * gh;
+                        double hi = ((gl < 0.0) ? plo : phi) * gl;
+                        kRow[j] = 0.5 * (lo + hi);
+                        double w = (hi - lo) + (fabs(lo) + fabs(hi)) * 0x1p-50 + 0x1p-1018;
+                        wSqBuf[j] = w * w;
+                    }
+                } else {
+                    for (int j = i + 11; j < splitJ; ++j) {
+                        Iv gv = {gLoRow[j], gHiRow[j]};
+                        Iv kIv = iv_mul(pfCell, gv);
+                        kRow[j] = 0.5 * (kIv.lo + kIv.hi);
+                        double w = kIv.hi - kIv.lo;
+                        wSqBuf[j] = w * w;
+                    }
+                }
+                /* Part 2: [splitJ .. M - 1] (gSmall == 1 -> g >= 0, multiply by pfnCell!) */
+                double nlo = pfnCell.lo, nhi = pfnCell.hi;
+                for (int j = splitJ; j < M; ++j) {
+                    double gl = gLoRow[j], gh = gHiRow[j];
+                    double lo = ((nlo >= 0.0) ? gl : gh) * nlo;
+                    double hi = ((nhi >= 0.0) ? gh : gl) * nhi;
+                    kRow[j] = 0.5 * (lo + hi);
+                    double w = (hi - lo) + (fabs(lo) + fabs(hi)) * 0x1p-50 + 0x1p-1018;
+                    wSqBuf[j] = w * w;
+                }
+            } else {
+                for (int j = i + 11; j < M; ++j) {
+                    Iv gv = {gLoRow[j], gHiRow[j]};
+                    Iv kIv = gSmallRow[j] ? iv_mul_pos_any(gv, pfnCell) : iv_mul(pfCell, gv);
+                    kRow[j] = 0.5 * (kIv.lo + kIv.hi);
+                    double w = kIv.hi - kIv.lo;
+                    wSqBuf[j] = w * w;
+                }
             }
-        } else if (pfCell.hi <= 0.0) {
-            for (int j = i + 11; j < M; ++j) {
-                Iv kIv = gSmallRow[j] ? iv_mul_pos_any(gCellRow[j], pfnCell) : iv_mul_neg_any(pfCell, gCellRow[j]);
-                double kMid = 0.5 * (kIv.lo + kIv.hi);
-                double kWid = up_sub(kIv.hi, kIv.lo);
-                KadvRaw[rowLd + (size_t)j] = kMid;
-                KadvErrSq[rowLd + (size_t)j] = up_mul(0.25, up_mul(hAreaHi, up_mul(kWid, kWid)));
-            }
-        } else {
-            for (int j = i + 11; j < M; ++j) {
-                Iv kIv = gSmallRow[j] ? iv_mul_pos_any(gCellRow[j], pfnCell) : iv_mul(pfCell, gCellRow[j]);
-                double kMid = 0.5 * (kIv.lo + kIv.hi);
-                double kWid = up_sub(kIv.hi, kIv.lo);
-                KadvRaw[rowLd + (size_t)j] = kMid;
-                KadvErrSq[rowLd + (size_t)j] = up_mul(0.25, up_mul(hAreaHi, up_mul(kWid, kWid)));
-            }
+            double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
+            int j = i + 11;
+            for (; j + 3 < M; j += 4) { s0 += wSqBuf[j]; s1 += wSqBuf[j + 1]; s2 += wSqBuf[j + 2]; s3 += wSqBuf[j + 3]; }
+            double rowWidSq = (s0 + s1) + (s2 + s3);
+            for (; j < M; ++j) rowWidSq += wSqBuf[j];
+            kadvFarWidSqSum += rowWidSq;
         }
     }
+    free(soaHeap);
     free(ckBuf); free(skBuf); free(rqCellArr);
     free(prefCell); free(prefNegSinCell); free(prefSub); free(prefNegSinSub);
 
@@ -3569,23 +4005,29 @@ static int verify_inviscid_gclm_1d_c11(const Cblw1Header* h, const double* aBar,
                     double aTerm = rnd0 * rnd0 + hErrAdv * hErrAdv;
                     double sTerm = rnd1 * rnd1 + hErrStr * hErrStr;
                     if (i == j) {
-                        advErrSqSum += aTerm + KadvErrSq[idx];
-                        strErrSqSum += sTerm + KstrErrSq[idx];
+                        advErrSqSum += aTerm;
+                        strErrSqSum += sTerm;
                     } else {
                         S0mat[symIdx] = e0;
                         S1mat[symIdx] = e1;
-                        advErrSqSum += 2.0 * aTerm + KadvErrSq[idx] + KadvErrSq[symIdx];
-                        strErrSqSum += 2.0 * sTerm + KstrErrSq[idx] + KstrErrSq[symIdx];
+                        advErrSqSum += 2.0 * aTerm;
+                        strErrSqSum += 2.0 * sTerm;
                     }
                 }
             }
         }
     }
-    /* Charge rigorous Higham accumulation + per-term rounding factor once at the end! */
-    double totTerms = 4.0 * (double)M * (double)M + 32.0;
+    /* Charge rigorous Higham accumulation + hoisted cell-area factors once at the end! */
+    double totTerms = 4.0 * (double)M * (double)M + 64.0;
     double hsSafe = up_div(1.0 + up_mul(totTerms, 0x1p-52), dn_sub(1.0, up_mul(totTerms, 0x1p-51)));
-    double advErrSqTot = up_add(up_mul(advErrSqSum, hsSafe), up_mul(totTerms, DBL_MIN));
-    double strErrSqTot = up_add(up_mul(strErrSqSum, hsSafe), up_mul(totTerms, DBL_MIN));
+    double qtrHArea = up_mul(0.25, hAreaHi);
+    double kstrCellErrTot = up_mul(qtrHArea, up_add(up_mul(kstrWidSqSum, hsSafe), up_mul(totTerms, DBL_MIN)));
+    double kadvFarErrTot  = up_mul(qtrHArea, up_add(up_mul(kadvFarWidSqSum, hsSafe), up_mul(totTerms, DBL_MIN)));
+    double kadvSubErrTot  = up_mul(subAreaHi, up_add(up_mul(up_mul(kadvSubCellErrSqSum, subScaleErr), hsSafe),
+                                                     up_mul((double)M * 20.0, 0x1p-1015)));
+    double advErrSqTot = up_add(up_add(up_mul(advErrSqSum, hsSafe), up_mul(totTerms, DBL_MIN)),
+                                up_add(kadvFarErrTot, up_add(kadvSubErrTot, kadvSingErrSqSum)));
+    double strErrSqTot = up_add(up_add(up_mul(strErrSqSum, hsSafe), up_mul(totTerms, DBL_MIN)), kstrCellErrTot);
     double hsTail0 = up_add(up_sqrt(advErrSqTot), up_sqrt(strErrSqTot));
     double hsTail1 = up_sqrt(strErrSqTot);
 
@@ -3705,7 +4147,7 @@ cleanup:
     trig_free_c11(&pQ); trig_free_c11(&pQT); trig_free_c11(&pQTT);
     trig_free_c11(&pRQ); trig_free_c11(&pW); trig_free_c11(&pUp); trig_free_c11(&pUpT);
     free(kaDd);
-    free(S1mat); free(S0mat); free(KstrErrSq); free(KstrRaw); free(KadvErrSq); free(KadvRaw);
+    free(S1mat); free(S0mat); free(KstrRaw); free(KadvRaw);
     free(cosBinIv); free(qBinIv); free(f1SubIv); free(f1BinIv); free(d1Bin); free(d0Bin);
     free(upTC); free(upC); free(wCos); free(rQCos); free(qttC); free(qtC); free(qCos); free(bCos);
     free(uCoef); free(aCoef); free(rSinDd); free(vSinDd); free(uDd); free(aDd);

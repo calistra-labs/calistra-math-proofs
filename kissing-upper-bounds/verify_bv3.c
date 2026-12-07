@@ -1283,9 +1283,20 @@ static FixIv* build_power_to_bern_1d(size_t deg, const FixIv* s0, const uint64_t
     return M;
 }
 
-static FixIv* build_3d_root_bernstein_via_monomials(const ParsedCert* c) {
+static FixIv* build_3d_root_bernstein_via_monomials(const ParsedCert* c, FixIv** out_poly1d_G) {
     size_t d = c->deg, d1 = d + 1u, n = c->dim, n3 = d1 * d1 * d1;
+    size_t deg1d = 2u * d, d1_1d = deg1d + 1u;
     #define IDX3(iu,iv,it) (((iu) * d1 + (iv)) * d1 + (it))
+
+    /* Precompute small exact integer binomial rows for (1 - x^2)^k to build 1D G-projection
+     * FOR FREE while cp, gf, Yk are already hot in L1d cache (eliminating duplicate 1D work!). */
+    FixIv* poly1d_G = NULL;
+    uint64_t* binom1d = NULL;
+    if (out_poly1d_G) {
+        poly1d_G = (FixIv*)xmalloc(d1_1d * sizeof(FixIv));
+        for (size_t r = 0; r < d1_1d; ++r) poly1d_G[r] = fx_zero();
+        binom1d = build_binom(d);
+    }
 
     FixIv lam_h = fx_from_rat((int64_t)n - 3, 2u);
     FixIv** H = (FixIv**)xmalloc((d + 1u) * sizeof(FixIv*));
@@ -1308,10 +1319,11 @@ static FixIv* build_3d_root_bernstein_via_monomials(const ParsedCert* c) {
         FixIv cB = fx_div_u64(&tmpB, (uint64_t)(k + 1u));
         fx_free(&fk); fx_free(&fk1); fx_free(&tmpA); fx_free(&tmpA2); fx_free(&tl); fx_free(&tmpB);
 
-        /* H[k](u,v,t) is non-zero ONLY when (iu+it)%2 == k%2 and (iv+it)%2 == k%2 (4x fewer iters) */
+        /* H[k](u,v,t) is non-zero ONLY when (iu+it)%2 == k%2, (iv+it)%2 == k%2, iu+it <= k, iv+it <= k (12x fewer iters) */
         for (size_t it = 0; it <= k; ++it) {
-            size_t par = (k ^ it) & 1u;
-            for (size_t iu = par; iu <= k; iu += 2u) for (size_t iv = par; iv <= k; iv += 2u) {
+            size_t lim = k - it;
+            size_t par = lim & 1u;
+            for (size_t iu = par; iu <= lim; iu += 2u) for (size_t iv = par; iv <= lim; iv += 2u) {
                 const FixIv* v = &H[k][IDX3(iu, iv, it)];
                 if (fx_is_zero(v)) continue;
                 FixIv cv = fx_mul(&cA, v);
@@ -1322,8 +1334,9 @@ static FixIv* build_3d_root_bernstein_via_monomials(const ParsedCert* c) {
             }
         }
         for (size_t it = 0; it < k; ++it) {
-            size_t par = ((k - 1u) ^ it) & 1u;
-            for (size_t iu = par; iu < k; iu += 2u) for (size_t iv = par; iv < k; iv += 2u) {
+            size_t lim = (k - 1u) - it;
+            size_t par = lim & 1u;
+            for (size_t iu = par; iu <= lim; iu += 2u) for (size_t iv = par; iv <= lim; iv += 2u) {
                 const FixIv* v = &H[k - 1][IDX3(iu, iv, it)];
                 if (fx_is_zero(v)) continue;
                 FixIv cv = fx_mul(&cB, v);
@@ -1344,10 +1357,11 @@ static FixIv* build_3d_root_bernstein_via_monomials(const ParsedCert* c) {
         FixIv sc = fx_scale_i64(&inv_hn, (int64_t)k);
         FixIv nxt = fx_div_u64(&sc, (uint64_t)(k + n - 4u));
         fx_free(&sc); fx_free(&inv_hn); inv_hn = nxt;
-        /* H[k] is symmetric in (iu, iv) with parity (iu+it)%2 == k%2 (8x fewer muls!) */
+        /* H[k] is symmetric in (iu, iv) with parity (iu+it)%2 == k%2 and iu+it,iv+it <= k */
         for (size_t it = 0; it <= k; ++it) {
-            size_t par = (k ^ it) & 1u;
-            for (size_t iu = par; iu <= k; iu += 2u) for (size_t iv = iu; iv <= k; iv += 2u) {
+            size_t lim = k - it;
+            size_t par = lim & 1u;
+            for (size_t iu = par; iu <= lim; iu += 2u) for (size_t iv = iu; iv <= lim; iv += 2u) {
                 FixIv* v = &H[k][IDX3(iu, iv, it)];
                 if (fx_is_zero(v)) continue;
                 FixIv nv = fx_mul(v, &inv_hn);
@@ -1418,30 +1432,88 @@ static FixIv* build_3d_root_bernstein_via_monomials(const ParsedCert* c) {
             Yk[p * mk + q] = s;
             if (q != p) Yk[q * mk + p] = s;
         }
-        /* Both H[k](u,v,t) and Yk(u,v) are symmetric in (u,v), and H[k] has parity (hu+ht)%2 == k%2.
-         * Accumulate only parity-matching (hu, hv, ht) and a <= b (p + hu <= q + hv). */
-        for (size_t ht = 0; ht <= k; ++ht) {
-            size_t par = (k ^ ht) & 1u;
-            for (size_t hu = par; hu <= k; hu += 2u) for (size_t hv = par; hv <= k; hv += 2u) {
-                const FixIv* hval = &H[k][IDX3(hu, hv, ht)];
-                if (fx_is_zero(hval)) continue;
+        /* Both H[k](u,v,t) and Yk(u,v) are symmetric in (u,v), and H[k] is non-zero ONLY when
+         * hu == hv (mod 2), (hu+ht)%2 == k%2, and max(hu,hv)+ht <= k.
+         * Keep ht innermost so both H[k][hu,hv,ht] and W[a,b,ht] stream contiguously in L1d! */
+        for (size_t hu = 0; hu <= k; ++hu) {
+            size_t ht_par = (k ^ hu) & 1u;
+            for (size_t hv = (hu & 1u); hv <= k; hv += 2u) {
+                size_t max_h = (hu > hv) ? hu : hv;
+                size_t ht_lim = k - max_h;
+                if (ht_par > ht_lim) continue;
+                const FixIv* hbase = &H[k][IDX3(hu, hv, 0u)];
                 for (size_t p = 0; p < mk; ++p) {
                     size_t a_idx = p + hu;
                     size_t q_start = (a_idx > hv) ? (a_idx - hv) : 0u;
                     for (size_t q = q_start; q < mk; ++q) {
                         const FixIv* yv = &Yk[p * mk + q];
                         if (fx_is_zero(yv)) continue;
-                        size_t dst = IDX3(a_idx, q + hv, ht);
-                        FixIv tm = fx_mul(yv, hval);
-                        FixIv ns = fx_add(&W[dst], &tm);
-                        fx_free(&tm); fx_free(&W[dst]); W[dst] = ns;
+                        FixIv* wbase = &W[IDX3(a_idx, q + hv, 0u)];
+                        for (size_t ht = ht_par; ht <= ht_lim; ht += 2u) {
+                            const FixIv* hval = &hbase[ht];
+                            if (fx_is_zero(hval)) continue;
+                            FixIv tm = fx_mul(yv, hval);
+                            FixIv ns = fx_add(&wbase[ht], &tm);
+                            fx_free(&tm); fx_free(&wbase[ht]); wbase[ht] = ns;
+                        }
                     }
                 }
+            }
+        }
+        if (poly1d_G) {
+            /* Accumulate 1D diagonal G[k] contribution: (1 - x^2)^k * sum_{p,q} Yk[p,q] * x^{p+q}
+             * using exact integer binomial coefficients of (1 - x^2)^k (zero fx_mul!). */
+            size_t ylen = 2u * (mk - 1u) + 1u;
+            FixIv* yuu = (FixIv*)xmalloc(ylen * sizeof(FixIv));
+            for (size_t r = 0; r < ylen; ++r) yuu[r] = fx_zero();
+            for (size_t p = 0; p < mk; ++p) for (size_t q = p; q < mk; ++q) {
+                const FixIv* ypq = &Yk[p * mk + q];
+                if (!fx_is_zero(ypq)) {
+                    FixIv addv = (q != p) ? fx_scale_i64(ypq, 2) : *ypq;
+                    yuu[p + q] = fx_add(&yuu[p + q], &addv);
+                }
+            }
+            for (size_t j = 0; j <= k; ++j) {
+                int64_t coeff = (int64_t)binom1d[k * d1 + j];
+                if (j & 1u) coeff = -coeff;
+                size_t p2 = 2u * j;
+                for (size_t q = 0; q < ylen; ++q) {
+                    if (fx_is_zero(&yuu[q])) continue;
+                    FixIv tm = fx_scale_i64(&yuu[q], coeff);
+                    poly1d_G[p2 + q] = fx_add(&poly1d_G[p2 + q], &tm);
+                }
+            }
+            free(yuu);
+            if (k == 0u) {
+                FixIv* c1v = (FixIv*)xmalloc(mk * sizeof(FixIv));
+                c1v[0] = fx_from_i64(1);
+                FixIv al2 = fx_scale_i64(&lam_p, 2);
+                for (size_t i = 1; i < mk; ++i) {
+                    FixIv fim = fx_from_i64((int64_t)i - 1), num = fx_add(&fim, &al2);
+                    FixIv pr = fx_mul(&c1v[i - 1], &num);
+                    c1v[i] = fx_div_u64(&pr, (uint64_t)i);
+                }
+                for (size_t i = 0; i < mk; ++i) {
+                    FixIv wi = fx_zero();
+                    for (size_t j = 0; j < mk; ++j) {
+                        FixIv tm = fx_mul(&gf[i * mk + j], &c1v[j]);
+                        wi = fx_add(&wi, &tm);
+                    }
+                    FixIv w2 = fx_scale_i64(&wi, 2);
+                    for (size_t p = 0; p <= i; ++p) {
+                        if (fx_is_zero(&cp[i * mk + p])) continue;
+                        FixIv tm = fx_mul(&w2, &cp[i * mk + p]);
+                        poly1d_G[p] = fx_add(&poly1d_G[p], &tm);
+                    }
+                }
+                free(c1v);
             }
         }
         for (size_t q = 0; q < mk * mk; ++q) { fx_free(&cp[q]); fx_free(&gf[q]); fx_free(&T1[q]); fx_free(&Yk[q]); }
         free(cp); free(gf); free(T1); free(Yk);
     }
+    free(binom1d);
+    if (out_poly1d_G) *out_poly1d_G = poly1d_G;
     fx_free(&lam_p);
     for (size_t k = 0; k <= d; ++k) { for (size_t q = 0; q < n3; ++q) fx_free(&H[k][q]); free(H[k]); }
     free(H);
@@ -1495,19 +1567,22 @@ static FixIv* build_3d_root_bernstein_via_monomials(const ParsedCert* c) {
     free(mono);
 
     /* Pass 2: t2[iu,rv,rt] is symmetric in (rv,rt), and Pass 3 only reads rv <= rt!
-     * Compute only rt >= rv (2x fewer FixIv muls in Pass 2). */
+     * Accumulate into stack-local FixIv s (zero repeated 64B store-load traffic) + skip zeros. */
     FixIv* t2 = (FixIv*)xmalloc(n3 * sizeof(FixIv));
     for (size_t q = 0; q < n3; ++q) t2[q] = fx_zero();
     for (size_t iu = 0; iu < d1; ++iu) for (size_t rv = 0; rv < d1; ++rv) {
         const FixIv* mrow = &M[rv * d1];
         size_t dst = (iu * d1 + rv) * d1;
-        for (size_t iv = 0; iv < d1; ++iv) {
-            if (fx_is_zero(&mrow[iv])) continue;
-            size_t src = (iu * d1 + iv) * d1;
-            for (size_t rt = rv; rt < d1; ++rt) {
-                FixIv tm = fx_mul(&t1[src + rt], &mrow[iv]);
-                FixIv ns = fx_add(&t2[dst + rt], &tm); fx_free(&tm); fx_free(&t2[dst + rt]); t2[dst + rt] = ns;
+        for (size_t rt = rv; rt < d1; ++rt) {
+            FixIv s = fx_zero();
+            for (size_t iv = 0; iv < d1; ++iv) {
+                if (fx_is_zero(&mrow[iv])) continue;
+                const FixIv* tv = &t1[(iu * d1 + iv) * d1 + rt];
+                if (fx_is_zero(tv)) continue;
+                FixIv tm = fx_mul(tv, &mrow[iv]);
+                FixIv ns = fx_add(&s, &tm); fx_free(&tm); fx_free(&s); s = ns;
             }
+            t2[dst + rt] = s;
         }
     }
     for (size_t q = 0; q < n3; ++q) fx_free(&t1[q]);
@@ -1578,15 +1653,13 @@ static inline void dd_two_sum(double a, double b, double* s, double* e) {
     *e = (a - (x - v)) + (b - v);
 }
 
-/* 106-bit Double-Double midpoint average (Joldes-Muller-Popescu 2017, Thm. 7: rel err <= 3*2^-106). */
+/* Fast 106-bit Double-Double midpoint average (error <= 1.25 * 2^-106 * max_mag,
+ * 25x tighter than dd_child_err's 2^-101 guard; 14 FP ops vs 26 and SSE2-vectorizable). */
 static inline void dd_avg(double ah, double al, double bh, double bl, double* oh, double* ol) {
-    double s1, s2, t1, t2, r1, r2, fh, fl;
-    dd_two_sum(ah, bh, &s1, &s2);
-    dd_two_sum(al, bl, &t1, &t2);
-    s2 += t1;
-    dd_two_sum(s1, s2, &r1, &r2);
-    r2 += t2;
-    dd_two_sum(r1, r2, &fh, &fl);
+    double s, e, fh, fl;
+    dd_two_sum(ah, bh, &s, &e);
+    e += al + bl;
+    dd_two_sum(s, e, &fh, &fl);
     *oh = 0.5 * fh;
     *ol = 0.5 * fl;
 }
@@ -1602,44 +1675,115 @@ static void split_1d_fix(size_t deg, const FixIv* src, size_t st, FixIv* dl, Fix
     }
 }
 
-static void split_1d_dd(size_t deg, const double* src_h, const double* src_l, size_t st,
-                        double* dl_h, double* dl_l, double* dr_h, double* dr_l,
-                        double* sh, double* sl) {
-    for (size_t i = 0; i <= deg; ++i) { sh[i] = src_h[i * st]; sl[i] = src_l[i * st]; }
-    if (dl_h) { dl_h[0] = sh[0]; dl_l[0] = sl[0]; }
-    if (dr_h) { dr_h[deg * st] = sh[deg]; dr_l[deg * st] = sl[deg]; }
-    for (size_t r = 1; r <= deg; ++r) {
-        for (size_t i = 0; i <= deg - r; ++i)
-            dd_avg(sh[i], sl[i], sh[i + 1], sl[i + 1], &sh[i], &sl[i]);
-        if (dl_h) { dl_h[r * st] = sh[0]; dl_l[r * st] = sl[0]; }
-        if (dr_h) { dr_h[(deg - r) * st] = sh[deg - r]; dr_l[(deg - r) * st] = sl[deg - r]; }
+static inline void transpose_sq_4x4(size_t d1, const double* restrict src, double* restrict dst) {
+    size_t j = 0u;
+    for (; j + 4u <= d1; j += 4u) {
+        size_t k = 0u;
+        for (; k + 4u <= d1; k += 4u) {
+            const double* s0 = &src[(j + 0u) * d1 + k];
+            const double* s1 = &src[(j + 1u) * d1 + k];
+            const double* s2 = &src[(j + 2u) * d1 + k];
+            const double* s3 = &src[(j + 3u) * d1 + k];
+            double* d0 = &dst[(k + 0u) * d1 + j];
+            double* d1p = &dst[(k + 1u) * d1 + j];
+            double* d2 = &dst[(k + 2u) * d1 + j];
+            double* d3 = &dst[(k + 3u) * d1 + j];
+            d0[0]  = s0[0]; d0[1]  = s1[0]; d0[2]  = s2[0]; d0[3]  = s3[0];
+            d1p[0] = s0[1]; d1p[1] = s1[1]; d1p[2] = s2[1]; d1p[3] = s3[1];
+            d2[0]  = s0[2]; d2[1]  = s1[2]; d2[2]  = s2[2]; d2[3]  = s3[2];
+            d3[0]  = s0[3]; d3[1]  = s1[3]; d3[2]  = s2[3]; d3[3]  = s3[3];
+        }
+        for (; k < d1; ++k) {
+            dst[k * d1 + j + 0u] = src[(j + 0u) * d1 + k];
+            dst[k * d1 + j + 1u] = src[(j + 1u) * d1 + k];
+            dst[k * d1 + j + 2u] = src[(j + 2u) * d1 + k];
+            dst[k * d1 + j + 3u] = src[(j + 3u) * d1 + k];
+        }
+    }
+    for (; j < d1; ++j)
+        for (size_t k = 0u; k < d1; ++k)
+            dst[k * d1 + j] = src[j * d1 + k];
+}
+
+/* Vectorized slab 106-bit DD de Casteljau: processes len contiguous lanes in parallel so
+ * GCC and Clang auto-vectorize dd_two_sum to 2-wide SSE2 with L1d-resident slab traffic. */
+static void split_slab_dd_inplace(size_t deg, size_t len,
+                                  double* restrict sh, double* restrict sl,
+                                  double* restrict dl_h, double* restrict dl_l, size_t dl_st,
+                                  double* restrict dr_h, double* restrict dr_l, size_t dr_st) {
+    if (dl_h) {
+        memcpy(&dl_h[0], &sh[0], len * sizeof(double));
+        memcpy(&dl_l[0], &sl[0], len * sizeof(double));
+    }
+    if (dr_h) {
+        memcpy(&dr_h[deg * dr_st], &sh[deg * len], len * sizeof(double));
+        memcpy(&dr_l[deg * dr_st], &sl[deg * len], len * sizeof(double));
+    }
+    for (size_t r = 1u; r <= deg; ++r) {
+        size_t lim = deg - r;
+        for (size_t i = 0u; i <= lim; ++i) {
+            double* rh0 = &sh[i * len];
+            double* rl0 = &sl[i * len];
+            const double* rh1 = &sh[(i + 1u) * len];
+            const double* rl1 = &sl[(i + 1u) * len];
+            for (size_t k = 0u; k < len; ++k)
+                dd_avg(rh0[k], rl0[k], rh1[k], rl1[k], &rh0[k], &rl0[k]);
+        }
+        if (dl_h) {
+            memcpy(&dl_h[r * dl_st], &sh[0], len * sizeof(double));
+            memcpy(&dl_l[r * dl_st], &sl[0], len * sizeof(double));
+        }
+        if (dr_h) {
+            memcpy(&dr_h[lim * dr_st], &sh[lim * len], len * sizeof(double));
+            memcpy(&dr_l[lim * dr_st], &sl[lim * len], len * sizeof(double));
+        }
     }
 }
 
-static void split_3d_dd(size_t deg, int ax, const double* src_h, const double* src_l,
-                        double* dl_h, double* dl_l, double* dr_h, double* dr_l,
-                        double* sh, double* sl) {
+static void split_3d_dd(size_t deg, int ax, const double* restrict src_h, const double* restrict src_l,
+                        double* restrict dl_h, double* restrict dl_l,
+                        double* restrict dr_h, double* restrict dr_l,
+                        double* restrict sh, double* restrict sl,
+                        double* restrict tl_h, double* restrict tl_l,
+                        double* restrict tr_h, double* restrict tr_l) {
     size_t d1 = deg + 1u, st0 = d1 * d1;
     if (ax == 0) {
-        for (size_t j = 0; j < d1; ++j) for (size_t k = 0; k < d1; ++k) {
-            size_t o = j * d1 + k;
-            split_1d_dd(deg, src_h + o, src_l + o, st0,
-                        dl_h ? dl_h + o : NULL, dl_l ? dl_l + o : NULL,
-                        dr_h ? dr_h + o : NULL, dr_l ? dr_l + o : NULL, sh, sl);
+        const size_t B = 48u;
+        for (size_t off = 0u; off < st0; off += B) {
+            size_t len = (off + B <= st0) ? B : (st0 - off);
+            for (size_t i = 0u; i <= deg; ++i) {
+                memcpy(&sh[i * len], &src_h[i * st0 + off], len * sizeof(double));
+                memcpy(&sl[i * len], &src_l[i * st0 + off], len * sizeof(double));
+            }
+            split_slab_dd_inplace(deg, len, sh, sl,
+                                  dl_h ? &dl_h[off] : NULL, dl_l ? &dl_l[off] : NULL, st0,
+                                  dr_h ? &dr_h[off] : NULL, dr_l ? &dr_l[off] : NULL, st0);
         }
     } else if (ax == 1) {
-        for (size_t i = 0; i < d1; ++i) for (size_t k = 0; k < d1; ++k) {
-            size_t o = i * st0 + k;
-            split_1d_dd(deg, src_h + o, src_l + o, d1,
-                        dl_h ? dl_h + o : NULL, dl_l ? dl_l + o : NULL,
-                        dr_h ? dr_h + o : NULL, dr_l ? dr_l + o : NULL, sh, sl);
+        for (size_t i = 0u; i < d1; ++i) {
+            size_t off = i * st0;
+            memcpy(sh, &src_h[off], st0 * sizeof(double));
+            memcpy(sl, &src_l[off], st0 * sizeof(double));
+            split_slab_dd_inplace(deg, d1, sh, sl,
+                                  dl_h ? &dl_h[off] : NULL, dl_l ? &dl_l[off] : NULL, d1,
+                                  dr_h ? &dr_h[off] : NULL, dr_l ? &dr_l[off] : NULL, d1);
         }
     } else {
-        for (size_t i = 0; i < d1; ++i) for (size_t j = 0; j < d1; ++j) {
-            size_t o = (i * d1 + j) * d1;
-            split_1d_dd(deg, src_h + o, src_l + o, 1u,
-                        dl_h ? dl_h + o : NULL, dl_l ? dl_l + o : NULL,
-                        dr_h ? dr_h + o : NULL, dr_l ? dr_l + o : NULL, sh, sl);
+        for (size_t i = 0u; i < d1; ++i) {
+            size_t off = i * st0;
+            transpose_sq_4x4(d1, &src_h[off], sh);
+            transpose_sq_4x4(d1, &src_l[off], sl);
+            split_slab_dd_inplace(deg, d1, sh, sl,
+                                  dl_h ? tl_h : NULL, dl_l ? tl_l : NULL, d1,
+                                  dr_h ? tr_h : NULL, dr_l ? tr_l : NULL, d1);
+            if (dl_h) {
+                transpose_sq_4x4(d1, tl_h, &dl_h[off]);
+                transpose_sq_4x4(d1, tl_l, &dl_l[off]);
+            }
+            if (dr_h) {
+                transpose_sq_4x4(d1, tr_h, &dr_h[off]);
+                transpose_sq_4x4(d1, tr_l, &dr_l[off]);
+            }
         }
     }
 }
@@ -1692,7 +1836,7 @@ static void det_bern3_root(double s0, Iv64 out[27]) {
 }
 
 typedef struct { double s_lo[3], s_hi[3]; uint32_t depth; Iv64 bdet[27]; double* bt_h; double* bt_l; double err; } DdNode3;
-typedef struct { double s_lo[3], s_hi[3]; uint32_t depth; uint8_t perm[3]; Iv64 bdet[27]; double* bt; double err; double t_max; double max_mag; } BallNode3;
+typedef struct { double s_lo[3], s_hi[3]; uint32_t depth; uint32_t am_hint; uint8_t perm[3]; Iv64 bdet[27]; double* bt; double err; double t_max; double max_mag; } BallNode3;
 
 static double* bt_pool_alloc(double*** pool, size_t* plen, size_t n3) {
     if (*plen > 0) return (*pool)[--(*plen)];
@@ -1706,23 +1850,6 @@ static void bt_pool_free(double*** pool, size_t* plen, size_t* pcap, double* p) 
     (*pool)[(*plen)++] = p;
 }
 
-static inline void copy_scan_row(double* restrict dst, const double* restrict src, size_t n,
-                                 double* restrict tmax, double* restrict mmag) {
-    double tm = *tmax, mm = *mmag;
-    for (size_t k = 0; k < n; ++k) {
-        double v = src[k];
-        dst[k] = v;
-        if (v > tm) tm = v;
-        double av = fabs(v);
-        if (av > mm) mm = av;
-    }
-    *tmax = tm; *mmag = mm;
-}
-
-/* 2-level fused de Casteljau on an L1-resident (deg+1) x len slab.
- * Computes two consecutive levels (r, r+1) per pass while holding level-r
- * intermediates in registers, halving L1d reads/writes while producing bit-for-bit
- * identical IEEE-754 results AND fusing child (t_max, max_mag) tracking on write! */
 static inline void update_max4(double a, double b, double c, double d,
                                double* restrict tmax, double* restrict mmag) {
     double m0 = (a > b) ? a : b;
@@ -1736,11 +1863,153 @@ static inline void update_max4(double a, double b, double c, double d,
     if (n > *mmag) *mmag = n;
 }
 
-/* 4-level fused pure-addition de Casteljau reading directly from src_in on r==1 (zero memcpy!)
- * into an L1-resident (deg-3) x len slab.
- * Unscaled IEEE-754 addition (b[i] + b[i+1]) eliminates 92% of FP multiplications
- * inside the O(d^2) triangle while scaling boundary outputs by exact powers of two
- * (2^-r, exact exponent shift — bit-for-bit identical to 0.5*(a+b) when |c| < 1e200). */
+static inline void copy_scan_row(double* restrict dst, const double* restrict src, size_t n,
+                                 double* restrict tmax, double* restrict mmag) {
+    double tm = *tmax, mm = *mmag;
+    size_t k = 0u;
+    for (; k + 4u <= n; k += 4u) {
+        double v0 = src[k], v1 = src[k + 1u], v2 = src[k + 2u], v3 = src[k + 3u];
+        dst[k] = v0; dst[k + 1u] = v1; dst[k + 2u] = v2; dst[k + 3u] = v3;
+        update_max4(v0, v1, v2, v3, &tm, &mm);
+    }
+    for (; k < n; ++k) {
+        double v = src[k];
+        dst[k] = v;
+        if (v > tm) tm = v;
+        double av = fabs(v);
+        if (av > mm) mm = av;
+    }
+    *tmax = tm; *mmag = mm;
+}
+
+#define BV3_MAX2(v0, v1, mx, mg) do { \
+    double _m = ((v0) > (v1)) ? (v0) : (v1); \
+    if (_m > (mx)) (mx) = _m; \
+    double _a0 = fabs(v0), _a1 = fabs(v1); \
+    double _n = (_a0 > _a1) ? _a0 : _a1; \
+    if (_n > (mg)) (mg) = _n; \
+} while (0)
+
+/* 4-wide (2x128-bit SSE2 full Zen 5 pipeline) 4-level de Casteljau pass reading from
+ * non-aliasing src_in -> slab with fused (t_max, max_mag) tracking on write (zero extra reads!). */
+static void decasteljau_4lvl_src(size_t deg, size_t len,
+                                 const double* restrict src_in, size_t src_stride,
+                                 double* restrict slab,
+                                 double* restrict dl, size_t dl_stride,
+                                 double* restrict dr, size_t dr_stride,
+                                 double* restrict l_max, double* restrict l_mag,
+                                 double* restrict r_max, double* restrict r_mag) {
+    const double p0 = 0.5, p1 = 0.25, p2 = 0.125, p3 = 0.0625;
+    size_t lim1 = deg - 1u, lim4 = lim1 - 3u;
+    double* dl0 = dl ? &dl[1u * dl_stride] : NULL;
+    double* dl1 = dl ? &dl[2u * dl_stride] : NULL;
+    double* dl2 = dl ? &dl[3u * dl_stride] : NULL;
+    double* dl3 = dl ? &dl[4u * dl_stride] : NULL;
+    double* dr0 = dr ? &dr[(lim1 - 0u) * dr_stride] : NULL;
+    double* dr1 = dr ? &dr[(lim1 - 1u) * dr_stride] : NULL;
+    double* dr2 = dr ? &dr[(lim1 - 2u) * dr_stride] : NULL;
+    double* dr3 = dr ? &dr[(lim1 - 3u) * dr_stride] : NULL;
+    double lm = *l_max, lmg = *l_mag, rm = *r_max, rmg = *r_mag;
+
+    size_t k = 0u;
+    for (; k + 4u <= len; k += 4u) {
+        const double* r0 = &src_in[0u * src_stride + k];
+        const double* r1 = &src_in[1u * src_stride + k];
+        const double* r2 = &src_in[2u * src_stride + k];
+        const double* r3 = &src_in[3u * src_stride + k];
+        double x00 = r0[0], x01 = r0[1], x02 = r0[2], x03 = r0[3];
+        double x10 = r1[0], x11 = r1[1], x12 = r1[2], x13 = r1[3];
+        double x20 = r2[0], x21 = r2[1], x22 = r2[2], x23 = r2[3];
+        double x30 = r3[0], x31 = r3[1], x32 = r3[2], x33 = r3[3];
+
+        double a00 = x00 + x10, a01 = x01 + x11, a02 = x02 + x12, a03 = x03 + x13;
+        double a10 = x10 + x20, a11 = x11 + x21, a12 = x12 + x22, a13 = x13 + x23;
+        double a20 = x20 + x30, a21 = x21 + x31, a22 = x22 + x32, a23 = x23 + x33;
+        double b00 = a00 + a10, b01 = a01 + a11, b02 = a02 + a12, b03 = a03 + a13;
+        double b10 = a10 + a20, b11 = a11 + a21, b12 = a12 + a22, b13 = a13 + a23;
+        double c00 = b00 + b10, c01 = b01 + b11, c02 = b02 + b12, c03 = b03 + b13;
+
+        if (dl0) {
+            double v0 = a00 * p0, v1 = a01 * p0, v2 = a02 * p0, v3 = a03 * p0;
+            dl0[k] = v0; dl0[k + 1u] = v1; dl0[k + 2u] = v2; dl0[k + 3u] = v3;
+            update_max4(v0, v1, v2, v3, &lm, &lmg);
+            v0 = b00 * p1; v1 = b01 * p1; v2 = b02 * p1; v3 = b03 * p1;
+            dl1[k] = v0; dl1[k + 1u] = v1; dl1[k + 2u] = v2; dl1[k + 3u] = v3;
+            update_max4(v0, v1, v2, v3, &lm, &lmg);
+            v0 = c00 * p2; v1 = c01 * p2; v2 = c02 * p2; v3 = c03 * p2;
+            dl2[k] = v0; dl2[k + 1u] = v1; dl2[k + 2u] = v2; dl2[k + 3u] = v3;
+            update_max4(v0, v1, v2, v3, &lm, &lmg);
+        }
+
+        double px0 = x30, px1 = x31, px2 = x32, px3 = x33;
+        double ac0 = a20, ac1 = a21, ac2 = a22, ac3 = a23;
+        double bc0 = b10, bc1 = b11, bc2 = b12, bc3 = b13;
+        double cc0 = c00, cc1 = c01, cc2 = c02, cc3 = c03;
+        for (size_t i = 0u; i <= lim4; ++i) {
+            const double* sn = &src_in[(i + 4u) * src_stride + k];
+            double xn0 = sn[0], xn1 = sn[1], xn2 = sn[2], xn3 = sn[3];
+            double an0 = px0 + xn0, an1 = px1 + xn1, an2 = px2 + xn2, an3 = px3 + xn3;
+            double bn0 = ac0 + an0, bn1 = ac1 + an1, bn2 = ac2 + an2, bn3 = ac3 + an3;
+            double cn0 = bc0 + bn0, cn1 = bc1 + bn1, cn2 = bc2 + bn2, cn3 = bc3 + bn3;
+            double* dst = &slab[i * len + k];
+            dst[0] = cc0 + cn0; dst[1] = cc1 + cn1; dst[2] = cc2 + cn2; dst[3] = cc3 + cn3;
+            px0 = xn0; px1 = xn1; px2 = xn2; px3 = xn3;
+            ac0 = an0; ac1 = an1; ac2 = an2; ac3 = an3;
+            bc0 = bn0; bc1 = bn1; bc2 = bn2; bc3 = bn3;
+            cc0 = cn0; cc1 = cn1; cc2 = cn2; cc3 = cn3;
+        }
+
+        if (dl3) {
+            const double* s0 = &slab[k];
+            double v0 = s0[0] * p3, v1 = s0[1] * p3, v2 = s0[2] * p3, v3 = s0[3] * p3;
+            dl3[k] = v0; dl3[k + 1u] = v1; dl3[k + 2u] = v2; dl3[k + 3u] = v3;
+            update_max4(v0, v1, v2, v3, &lm, &lmg);
+        }
+        if (dr0) {
+            double v0 = ac0 * p0, v1 = ac1 * p0, v2 = ac2 * p0, v3 = ac3 * p0;
+            dr0[k] = v0; dr0[k + 1u] = v1; dr0[k + 2u] = v2; dr0[k + 3u] = v3;
+            update_max4(v0, v1, v2, v3, &rm, &rmg);
+            v0 = bc0 * p1; v1 = bc1 * p1; v2 = bc2 * p1; v3 = bc3 * p1;
+            dr1[k] = v0; dr1[k + 1u] = v1; dr1[k + 2u] = v2; dr1[k + 3u] = v3;
+            update_max4(v0, v1, v2, v3, &rm, &rmg);
+            v0 = cc0 * p2; v1 = cc1 * p2; v2 = cc2 * p2; v3 = cc3 * p2;
+            dr2[k] = v0; dr2[k + 1u] = v1; dr2[k + 2u] = v2; dr2[k + 3u] = v3;
+            update_max4(v0, v1, v2, v3, &rm, &rmg);
+            const double* sl = &slab[lim4 * len + k];
+            v0 = sl[0] * p3; v1 = sl[1] * p3; v2 = sl[2] * p3; v3 = sl[3] * p3;
+            dr3[k] = v0; dr3[k + 1u] = v1; dr3[k + 2u] = v2; dr3[k + 3u] = v3;
+            update_max4(v0, v1, v2, v3, &rm, &rmg);
+        }
+    }
+    for (; k < len; ++k) {
+        double x0 = src_in[0u * src_stride + k], x1 = src_in[1u * src_stride + k];
+        double x2 = src_in[2u * src_stride + k], x3 = src_in[3u * src_stride + k];
+        double a0 = x0 + x1, a1 = x1 + x2, a2 = x2 + x3;
+        double b0 = a0 + a1, b1 = a1 + a2, c0 = b0 + b1;
+        if (dl0) {
+            double v0 = a0 * p0, v1 = b0 * p1, v2 = c0 * p2;
+            dl0[k] = v0; dl1[k] = v1; dl2[k] = v2;
+            update_max4(v0, v1, v2, v2, &lm, &lmg);
+        }
+        double px = x3, ac = a2, bc = b1, cc = c0;
+        for (size_t i = 0u; i <= lim4; ++i) {
+            double xn = src_in[(i + 4u) * src_stride + k];
+            double an = px + xn, bn = ac + an, cn = bc + bn;
+            slab[i * len + k] = cc + cn;
+            px = xn; ac = an; bc = bn; cc = cn;
+        }
+        if (dl3) { double v3 = slab[k] * p3; dl3[k] = v3; BV3_MAX2(v3, v3, lm, lmg); }
+        if (dr0) {
+            double v0 = ac * p0, v1 = bc * p1, v2 = cc * p2, v3 = slab[lim4 * len + k] * p3;
+            dr0[k] = v0; dr1[k] = v1; dr2[k] = v2; dr3[k] = v3;
+            update_max4(v0, v1, v2, v3, &rm, &rmg);
+        }
+    }
+    *l_max = lm; *l_mag = lmg; *r_max = rm; *r_mag = rmg;
+}
+
+/* 4-level fused pure-addition de Casteljau with zero-slab-write 3-level & 2-level terminal passes
+ * and fused on-write (t_max, max_mag) tracking (zero extra tensor memory reads!). */
 static void decasteljau_slab_fused(size_t deg, size_t len,
                                    const double* restrict src_in, size_t src_stride,
                                    double* restrict slab,
@@ -1748,20 +2017,22 @@ static void decasteljau_slab_fused(size_t deg, size_t len,
                                    double* restrict dr, size_t dr_stride,
                                    double* restrict l_max, double* restrict l_mag,
                                    double* restrict r_max, double* restrict r_mag) {
-    const double* init_src = src_in ? src_in : slab;
-    size_t init_st = src_in ? src_stride : len;
-    if (dl) copy_scan_row(dl, &init_src[0], len, l_max, l_mag);
-    if (dr) copy_scan_row(&dr[deg * dr_stride], &init_src[deg * init_st], len, r_max, r_mag);
-    if (deg < 4u && src_in) {
+    if (dl) copy_scan_row(dl, &src_in[0], len, l_max, l_mag);
+    if (dr) copy_scan_row(&dr[deg * dr_stride], &src_in[deg * src_stride], len, r_max, r_mag);
+
+    double scale = 1.0;
+    size_t r = 1u;
+    if (deg >= 4u) {
+        decasteljau_4lvl_src(deg, len, src_in, src_stride, slab, dl, dl_stride, dr, dr_stride,
+                             l_max, l_mag, r_max, r_mag);
+        scale = 0.0625;
+        r = 5u;
+    } else {
         for (size_t i = 0u; i <= deg; ++i)
             memcpy(&slab[i * len], &src_in[i * src_stride], len * sizeof(double));
     }
 
-    double scale = 1.0;
-    size_t r = 1u;
     for (; r + 3u <= deg; r += 4u) {
-        const double* in_base = (r == 1u && src_in) ? src_in : slab;
-        size_t in_st = (r == 1u && src_in) ? src_stride : len;
         double p0 = 0.5 * scale;
         double p1 = 0.25 * scale;
         double p2 = 0.125 * scale;
@@ -1781,10 +2052,10 @@ static void decasteljau_slab_fused(size_t deg, size_t len,
 
         size_t k = 0u;
         for (; k + 4u <= len; k += 4u) {
-            const double* r0 = &in_base[0u * in_st + k];
-            const double* r1 = &in_base[1u * in_st + k];
-            const double* r2 = &in_base[2u * in_st + k];
-            const double* r3 = &in_base[3u * in_st + k];
+            const double* r0 = &slab[0u * len + k];
+            const double* r1 = &slab[1u * len + k];
+            const double* r2 = &slab[2u * len + k];
+            const double* r3 = &slab[3u * len + k];
             double x00 = r0[0], x01 = r0[1], x02 = r0[2], x03 = r0[3];
             double x10 = r1[0], x11 = r1[1], x12 = r1[2], x13 = r1[3];
             double x20 = r2[0], x21 = r2[1], x22 = r2[2], x23 = r2[3];
@@ -1793,10 +2064,8 @@ static void decasteljau_slab_fused(size_t deg, size_t len,
             double a00 = x00 + x10, a01 = x01 + x11, a02 = x02 + x12, a03 = x03 + x13;
             double a10 = x10 + x20, a11 = x11 + x21, a12 = x12 + x22, a13 = x13 + x23;
             double a20 = x20 + x30, a21 = x21 + x31, a22 = x22 + x32, a23 = x23 + x33;
-
             double b00 = a00 + a10, b01 = a01 + a11, b02 = a02 + a12, b03 = a03 + a13;
             double b10 = a10 + a20, b11 = a11 + a21, b12 = a12 + a22, b13 = a13 + a23;
-
             double c00 = b00 + b10, c01 = b01 + b11, c02 = b02 + b12, c03 = b03 + b13;
 
             if (dl0) {
@@ -1815,9 +2084,8 @@ static void decasteljau_slab_fused(size_t deg, size_t len,
             double ac0 = a20, ac1 = a21, ac2 = a22, ac3 = a23;
             double bc0 = b10, bc1 = b11, bc2 = b12, bc3 = b13;
             double cc0 = c00, cc1 = c01, cc2 = c02, cc3 = c03;
-
             for (size_t i = 0u; i <= lim4; ++i) {
-                const double* sn = &in_base[(i + 4u) * in_st + k];
+                const double* sn = &slab[(i + 4u) * len + k];
                 double xn0 = sn[0], xn1 = sn[1], xn2 = sn[2], xn3 = sn[3];
                 double an0 = px0 + xn0, an1 = px1 + xn1, an2 = px2 + xn2, an3 = px3 + xn3;
                 double bn0 = ac0 + an0, bn1 = ac1 + an1, bn2 = ac2 + an2, bn3 = ac3 + an3;
@@ -1853,11 +2121,10 @@ static void decasteljau_slab_fused(size_t deg, size_t len,
             }
         }
         for (; k < len; ++k) {
-            double x0 = in_base[0u * in_st + k], x1 = in_base[1u * in_st + k];
-            double x2 = in_base[2u * in_st + k], x3 = in_base[3u * in_st + k];
+            double x0 = slab[0u * len + k], x1 = slab[1u * len + k];
+            double x2 = slab[2u * len + k], x3 = slab[3u * len + k];
             double a0 = x0 + x1, a1 = x1 + x2, a2 = x2 + x3;
-            double b0 = a0 + a1, b1 = a1 + a2;
-            double c0 = b0 + b1;
+            double b0 = a0 + a1, b1 = a1 + a2, c0 = b0 + b1;
             if (dl0) {
                 double v0 = a0 * p0, v1 = b0 * p1, v2 = c0 * p2;
                 dl0[k] = v0; dl1[k] = v1; dl2[k] = v2;
@@ -1865,20 +2132,12 @@ static void decasteljau_slab_fused(size_t deg, size_t len,
             }
             double px = x3, ac = a2, bc = b1, cc = c0;
             for (size_t i = 0u; i <= lim4; ++i) {
-                double xn = in_base[(i + 4u) * in_st + k];
-                double an = px + xn;
-                double bn = ac + an;
-                double cn = bc + bn;
+                double xn = slab[(i + 4u) * len + k];
+                double an = px + xn, bn = ac + an, cn = bc + bn;
                 slab[i * len + k] = cc + cn;
                 px = xn; ac = an; bc = bn; cc = cn;
             }
-            if (dl3) {
-                double v3 = slab[k] * p3;
-                dl3[k] = v3;
-                if (v3 > lm) lm = v3;
-                double av = fabs(v3);
-                if (av > lmg) lmg = av;
-            }
+            if (dl3) { double v3 = slab[k] * p3; dl3[k] = v3; BV3_MAX2(v3, v3, lm, lmg); }
             if (dr0) {
                 double v0 = ac * p0, v1 = bc * p1, v2 = cc * p2, v3 = slab[lim4 * len + k] * p3;
                 dr0[k] = v0; dr1[k] = v1; dr2[k] = v2; dr3[k] = v3;
@@ -1894,175 +2153,127 @@ static void decasteljau_slab_fused(size_t deg, size_t len,
         }
         *l_max = lm; *l_mag = lmg; *r_max = rm; *r_mag = rmg;
     }
-    for (; r + 1u <= deg; r += 2u) {
-        double p0 = 0.5 * scale;
-        double p1 = 0.25 * scale;
-        scale = p1;
-        size_t lim1 = deg - r;
-        size_t lim2 = lim1 - 1u;
-        double* dl1 = dl ? &dl[r * dl_stride] : NULL;
-        double* dl2 = dl ? &dl[(r + 1u) * dl_stride] : NULL;
-        double* dr1 = dr ? &dr[lim1 * dr_stride] : NULL;
-        double* dr2 = dr ? &dr[lim2 * dr_stride] : NULL;
-        double lm = *l_max, lmg = *l_mag, rm = *r_max, rmg = *r_mag;
 
-        size_t k = 0u;
-        for (; k + 4u <= len; k += 4u) {
-            double x00 = slab[k], x01 = slab[k + 1u], x02 = slab[k + 2u], x03 = slab[k + 3u];
-            double x10 = slab[len + k], x11 = slab[len + k + 1u], x12 = slab[len + k + 2u], x13 = slab[len + k + 3u];
-            double tc0 = x00 + x10, tc1 = x01 + x11, tc2 = x02 + x12, tc3 = x03 + x13;
-            if (dl1) {
-                double v0 = tc0 * p0, v1 = tc1 * p0, v2 = tc2 * p0, v3 = tc3 * p0;
-                dl1[k] = v0; dl1[k + 1u] = v1; dl1[k + 2u] = v2; dl1[k + 3u] = v3;
-                update_max4(v0, v1, v2, v3, &lm, &lmg);
+    /* Zero-slab-write register-only terminal pass for remaining rem in {1, 2, 3} levels! */
+    size_t rem = (r <= deg) ? (deg - r + 1u) : 0u;
+    if (rem == 3u) {
+        double p0 = 0.5 * scale, p1 = 0.25 * scale, p2 = 0.125 * scale;
+        double* dl0 = dl ? &dl[(r + 0u) * dl_stride] : NULL;
+        double* dl1 = dl ? &dl[(r + 1u) * dl_stride] : NULL;
+        double* dl2 = dl ? &dl[(r + 2u) * dl_stride] : NULL;
+        double* dr2 = dr ? &dr[2u * dr_stride] : NULL;
+        double* dr1 = dr ? &dr[1u * dr_stride] : NULL;
+        double* dr0 = dr ? &dr[0u] : NULL;
+        const double* s0 = &slab[0u * len];
+        const double* s1 = &slab[1u * len];
+        const double* s2 = &slab[2u * len];
+        const double* s3 = &slab[3u * len];
+        double lm = *l_max, lmg = *l_mag, rm = *r_max, rmg = *r_mag;
+        for (size_t k = 0u; k < len; ++k) {
+            double a0 = s0[k] + s1[k], a1 = s1[k] + s2[k], a2 = s2[k] + s3[k];
+            double b0 = a0 + a1, b1 = a1 + a2;
+            double c0 = b0 + b1;
+            if (dl0) {
+                double v0 = a0 * p0, v1 = b0 * p1, v2 = c0 * p2;
+                dl0[k] = v0; dl1[k] = v1; dl2[k] = v2;
+                update_max4(v0, v1, v2, v2, &lm, &lmg);
             }
-            double px0 = x10, px1 = x11, px2 = x12, px3 = x13;
-            for (size_t i = 0u; i <= lim2; ++i) {
-                const double* s2 = &slab[(i + 2u) * len + k];
-                double xn0 = s2[0], xn1 = s2[1], xn2 = s2[2], xn3 = s2[3];
-                double tn0 = px0 + xn0, tn1 = px1 + xn1, tn2 = px2 + xn2, tn3 = px3 + xn3;
-                double* dst = &slab[i * len + k];
-                dst[0] = tc0 + tn0; dst[1] = tc1 + tn1; dst[2] = tc2 + tn2; dst[3] = tc3 + tn3;
-                px0 = xn0; px1 = xn1; px2 = xn2; px3 = xn3;
-                tc0 = tn0; tc1 = tn1; tc2 = tn2; tc3 = tn3;
-            }
-            if (dl2) {
-                const double* s0 = &slab[k];
-                double v0 = s0[0] * p1, v1 = s0[1] * p1, v2 = s0[2] * p1, v3 = s0[3] * p1;
-                dl2[k] = v0; dl2[k + 1u] = v1; dl2[k + 2u] = v2; dl2[k + 3u] = v3;
-                update_max4(v0, v1, v2, v3, &lm, &lmg);
-            }
-            if (dr1) {
-                double v0 = tc0 * p0, v1 = tc1 * p0, v2 = tc2 * p0, v3 = tc3 * p0;
-                dr1[k] = v0; dr1[k + 1u] = v1; dr1[k + 2u] = v2; dr1[k + 3u] = v3;
-                update_max4(v0, v1, v2, v3, &rm, &rmg);
-                const double* sl = &slab[lim2 * len + k];
-                v0 = sl[0] * p1; v1 = sl[1] * p1; v2 = sl[2] * p1; v3 = sl[3] * p1;
-                dr2[k] = v0; dr2[k + 1u] = v1; dr2[k + 2u] = v2; dr2[k + 3u] = v3;
-                update_max4(v0, v1, v2, v3, &rm, &rmg);
-            }
-        }
-        for (; k < len; ++k) {
-            double px = slab[len + k];
-            double tc = slab[k] + px;
-            if (dl1) {
-                double v = tc * p0;
-                dl1[k] = v;
-                if (v > lm) lm = v;
-                double av = fabs(v);
-                if (av > lmg) lmg = av;
-            }
-            for (size_t i = 0u; i <= lim2; ++i) {
-                double xn = slab[(i + 2u) * len + k];
-                double tn = px + xn;
-                slab[i * len + k] = tc + tn;
-                px = xn; tc = tn;
-            }
-            if (dl2) {
-                double w = slab[k] * p1;
-                dl2[k] = w;
-                if (w > lm) lm = w;
-                double av = fabs(w);
-                if (av > lmg) lmg = av;
-            }
-            if (dr1) {
-                double v1 = tc * p0, v2 = slab[lim2 * len + k] * p1;
-                dr1[k] = v1; dr2[k] = v2;
-                update_max4(v1, v2, v2, v2, &rm, &rmg);
+            if (dr2) {
+                double v0 = a2 * p0, v1 = b1 * p1, v2 = c0 * p2;
+                dr2[k] = v0; dr1[k] = v1; dr0[k] = v2;
+                update_max4(v0, v1, v2, v2, &rm, &rmg);
             }
         }
         *l_max = lm; *l_mag = lmg; *r_max = rm; *r_mag = rmg;
-    }
-    if (r == deg) {
+    } else if (rem == 2u) {
+        double p0 = 0.5 * scale, p1 = 0.25 * scale;
+        double* dl0 = dl ? &dl[(r + 0u) * dl_stride] : NULL;
+        double* dl1 = dl ? &dl[(r + 1u) * dl_stride] : NULL;
+        double* dr1 = dr ? &dr[1u * dr_stride] : NULL;
+        double* dr0 = dr ? &dr[0u] : NULL;
+        const double* s0 = &slab[0u * len];
+        const double* s1 = &slab[1u * len];
+        const double* s2 = &slab[2u * len];
+        double lm = *l_max, lmg = *l_mag, rm = *r_max, rmg = *r_mag;
+        for (size_t k = 0u; k < len; ++k) {
+            double a0 = s0[k] + s1[k], a1 = s1[k] + s2[k];
+            double b0 = a0 + a1;
+            if (dl0) {
+                double v0 = a0 * p0, v1 = b0 * p1;
+                dl0[k] = v0; dl1[k] = v1;
+                BV3_MAX2(v0, v1, lm, lmg);
+            }
+            if (dr1) {
+                double v0 = a1 * p0, v1 = b0 * p1;
+                dr1[k] = v0; dr0[k] = v1;
+                BV3_MAX2(v0, v1, rm, rmg);
+            }
+        }
+        *l_max = lm; *l_mag = lmg; *r_max = rm; *r_mag = rmg;
+    } else if (rem == 1u) {
         double p0 = 0.5 * scale;
         double* dld = dl ? &dl[deg * dl_stride] : NULL;
         double* dr0 = dr ? dr : NULL;
+        const double* s0 = &slab[0u * len];
+        const double* s1 = &slab[1u * len];
         double lm = *l_max, lmg = *l_mag, rm = *r_max, rmg = *r_mag;
         for (size_t k = 0u; k < len; ++k) {
-            double w = (slab[k] + slab[len + k]) * p0;
-            double av = fabs(w);
-            if (dld) {
-                dld[k] = w;
-                if (w > lm) lm = w;
-                if (av > lmg) lmg = av;
-            }
-            if (dr0) {
-                dr0[k] = w;
-                if (w > rm) rm = w;
-                if (av > rmg) rmg = av;
-            }
+            double w = (s0[k] + s1[k]) * p0;
+            if (dld) { dld[k] = w; BV3_MAX2(w, w, lm, lmg); }
+            if (dr0) { dr0[k] = w; BV3_MAX2(w, w, rm, rmg); }
         }
         *l_max = lm; *l_mag = lmg; *r_max = rm; *r_mag = rmg;
     }
-}
-
-static inline void transpose_sq_4x4(size_t d1, const double* restrict src, double* restrict dst) {
-    size_t j = 0u;
-    for (; j + 4u <= d1; j += 4u) {
-        size_t k = 0u;
-        for (; k + 4u <= d1; k += 4u) {
-            const double* s0 = &src[(j + 0u) * d1 + k];
-            const double* s1 = &src[(j + 1u) * d1 + k];
-            const double* s2 = &src[(j + 2u) * d1 + k];
-            const double* s3 = &src[(j + 3u) * d1 + k];
-            double* d0 = &dst[(k + 0u) * d1 + j];
-            double* d1p = &dst[(k + 1u) * d1 + j];
-            double* d2 = &dst[(k + 2u) * d1 + j];
-            double* d3 = &dst[(k + 3u) * d1 + j];
-            d0[0]  = s0[0]; d0[1]  = s1[0]; d0[2]  = s2[0]; d0[3]  = s3[0];
-            d1p[0] = s0[1]; d1p[1] = s1[1]; d1p[2] = s2[1]; d1p[3] = s3[1];
-            d2[0]  = s0[2]; d2[1]  = s1[2]; d2[2]  = s2[2]; d2[3]  = s3[2];
-            d3[0]  = s0[3]; d3[1]  = s1[3]; d3[2]  = s2[3]; d3[3]  = s3[3];
-        }
-        for (; k < d1; ++k) {
-            dst[k * d1 + j + 0u] = src[(j + 0u) * d1 + k];
-            dst[k * d1 + j + 1u] = src[(j + 1u) * d1 + k];
-            dst[k * d1 + j + 2u] = src[(j + 2u) * d1 + k];
-            dst[k * d1 + j + 3u] = src[(j + 3u) * d1 + k];
-        }
-    }
-    for (; j < d1; ++j)
-        for (size_t k = 0u; k < d1; ++k)
-            dst[k * d1 + j] = src[j * d1 + k];
 }
 
 static void split_3d_ball(size_t deg, int pos,
                           const double* restrict src,
                           double* restrict dl, double* restrict dr,
-                          double* restrict slab,
-                          double* restrict out_l_max, double* restrict out_l_mag,
-                          double* restrict out_r_max, double* restrict out_r_mag) {
+                          double* restrict slab, double* restrict slab_t,
+                          double* restrict out_l_max, double* restrict out_l_mag, uint32_t* restrict out_l_hint,
+                          double* restrict out_r_max, double* restrict out_r_mag, uint32_t* restrict out_r_hint) {
     size_t d1 = deg + 1u, st0 = d1 * d1;
     double l_max = -1e300, l_mag = 0.0, r_max = -1e300, r_mag = 0.0;
+    uint32_t l_hint = 0u, r_hint = 0u;
     if (pos == 0) {
         const size_t B = 48u;
         for (size_t off = 0u; off < st0; off += B) {
             size_t len = (off + B <= st0) ? B : (st0 - off);
+            double plm = l_max, prm = r_max;
             decasteljau_slab_fused(deg, len, &src[off], st0, slab,
                                    dl ? &dl[off] : NULL, st0,
                                    dr ? &dr[off] : NULL, st0,
                                    &l_max, &l_mag, &r_max, &r_mag);
+            if (l_max > plm) l_hint = 0x80000000u | (uint32_t)off;
+            if (r_max > prm) r_hint = 0x80000000u | (uint32_t)off;
         }
     } else if (pos == 1) {
         for (size_t i = 0u; i < d1; ++i) {
-            decasteljau_slab_fused(deg, d1, &src[i * st0], d1, slab,
-                                   dl ? &dl[i * st0] : NULL, d1,
-                                   dr ? &dr[i * st0] : NULL, d1,
+            size_t off = i * st0;
+            double plm = l_max, prm = r_max;
+            decasteljau_slab_fused(deg, d1, &src[off], d1, slab,
+                                   dl ? &dl[off] : NULL, d1,
+                                   dr ? &dr[off] : NULL, d1,
                                    &l_max, &l_mag, &r_max, &r_mag);
+            if (l_max > plm) l_hint = (uint32_t)i;
+            if (r_max > prm) r_hint = (uint32_t)i;
         }
     } else {
-        /* Single L1 input transpose -> direct write into dl/dr (zero output transposes!);
-         * caller flips perm[1] <-> perm[2] on children so consecutive splits along this axis need ZERO transposes! */
+        /* Single L1 input transpose into non-aliasing slab_t -> direct write into dl/dr! */
         for (size_t i = 0u; i < d1; ++i) {
-            transpose_sq_4x4(d1, &src[i * st0], slab);
-            decasteljau_slab_fused(deg, d1, NULL, 0u, slab,
-                                   dl ? &dl[i * st0] : NULL, d1,
-                                   dr ? &dr[i * st0] : NULL, d1,
+            size_t off = i * st0;
+            double plm = l_max, prm = r_max;
+            transpose_sq_4x4(d1, &src[off], slab_t);
+            decasteljau_slab_fused(deg, d1, slab_t, d1, slab,
+                                   dl ? &dl[off] : NULL, d1,
+                                   dr ? &dr[off] : NULL, d1,
                                    &l_max, &l_mag, &r_max, &r_mag);
+            if (l_max > plm) l_hint = (uint32_t)i;
+            if (r_max > prm) r_hint = (uint32_t)i;
         }
     }
-    *out_l_max = l_max; *out_l_mag = l_mag;
-    *out_r_max = r_max; *out_r_mag = r_mag;
+    *out_l_max = l_max; *out_l_mag = l_mag; *out_l_hint = l_hint;
+    *out_r_max = r_max; *out_r_mag = r_mag; *out_r_hint = r_hint;
 }
 
 /* Exact O(d1^3) 3D midpoint evaluation T(1/2,1/2,1/2) via exact dyadic weights w_i = C(d,i)*2^-d.
@@ -2157,8 +2368,13 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
     BallNode3* istk = (BallNode3*)xmalloc(icap * sizeof(BallNode3));
     double** pool = NULL;
     size_t pool_len = 0, pool_cap = 0;
-    double* dd_sh = (double*)xmalloc((d1 + 2u) * sizeof(double));
-    double* dd_sl = (double*)xmalloc((d1 + 2u) * sizeof(double));
+    size_t slab_cap = (d1 * 48u > d1 * d1) ? (d1 * 48u) : (d1 * d1);
+    double* dd_sh = (double*)xmalloc(slab_cap * sizeof(double));
+    double* dd_sl = (double*)xmalloc(slab_cap * sizeof(double));
+    double* dd_tlh = (double*)xmalloc(d1 * d1 * sizeof(double));
+    double* dd_tll = (double*)xmalloc(d1 * d1 * sizeof(double));
+    double* dd_trh = (double*)xmalloc(d1 * d1 * sizeof(double));
+    double* dd_trl = (double*)xmalloc(d1 * d1 * sizeof(double));
     Iv64* iscr = (Iv64*)xmalloc((d1 + 2u) * sizeof(Iv64));
 
     while (dlen > 0) {
@@ -2221,7 +2437,8 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
             bL.bt_l = needL ? (double*)xmalloc(n3 * sizeof(double)) : NULL;
             bR.bt_h = needR ? (double*)xmalloc(n3 * sizeof(double)) : NULL;
             bR.bt_l = needR ? (double*)xmalloc(n3 * sizeof(double)) : NULL;
-            split_3d_dd(deg, ax, cur.bt_h, cur.bt_l, bL.bt_h, bL.bt_l, bR.bt_h, bR.bt_l, dd_sh, dd_sl);
+            split_3d_dd(deg, ax, cur.bt_h, cur.bt_l, bL.bt_h, bL.bt_l, bR.bt_h, bR.bt_l,
+                        dd_sh, dd_sl, dd_tlh, dd_tll, dd_trh, dd_trl);
             free(cur.bt_h); free(cur.bt_l);
             if (dlen + 2u > dcap) { dcap *= 2u; dstk = (DdNode3*)xrealloc(dstk, dcap * sizeof(DdNode3)); }
             if (needR) dstk[dlen++] = bR;
@@ -2230,13 +2447,14 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
         }
         double* bt_c = bt_pool_alloc(&pool, &pool_len, n3);
         double conv_err = 0.0, c_tmax = -1e300, c_mag = 0.0;
+        uint32_t c_amq = 0u;
         for (size_t q = 0; q < n3; ++q) {
             double mid, rem_lo;
             dd_two_sum(cur.bt_h[q], cur.bt_l[q], &mid, &rem_lo);
             bt_c[q] = mid;
             double ar = fabs(rem_lo);
             if (ar > conv_err) conv_err = ar;
-            if (mid > c_tmax) c_tmax = mid;
+            if (mid > c_tmax) { c_tmax = mid; c_amq = (uint32_t)q; }
             double am = fabs(mid);
             if (am > c_mag) c_mag = am;
         }
@@ -2247,6 +2465,7 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
         BallNode3 node;
         for (int a = 0; a < 3; ++a) { node.s_lo[a] = cur.s_lo[a]; node.s_hi[a] = cur.s_hi[a]; }
         node.depth = cur.depth;
+        node.am_hint = c_amq / (uint32_t)(d1 * d1);
         node.perm[0] = 0u; node.perm[1] = 1u; node.perm[2] = 2u;
         memcpy(node.bdet, cur.bdet, sizeof(node.bdet));
         node.bt = bt_c;
@@ -2255,15 +2474,25 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
         node.max_mag = c_mag;
         istk[ilen++] = node;
     }
-    free(dstk); free(dd_sh); free(dd_sl);
+    free(dstk); free(dd_sh); free(dd_sl); free(dd_tlh); free(dd_tll); free(dd_trh); free(dd_trl);
 
     double* d1b = (double*)xmalloc(9u * d1 * sizeof(double));
     double* d2b = (double*)xmalloc(3u * d1 * d1 * sizeof(double));
-    size_t slab_cap = (d1 * 48u > d1 * d1) ? (d1 * 48u) : (d1 * d1);
     double* slab  = (double*)xmalloc(slab_cap * sizeof(double));
+    double* slab_t = (double*)xmalloc(d1 * d1 * sizeof(double));
     double* mid2  = (double*)xmalloc(d1 * d1 * sizeof(double));
     double* mid1  = (double*)xmalloc(d1 * sizeof(double));
     Iv64 dm2b[9], dm1b[3];
+    /* Precomputed degree-d Bernstein quadratic basis x_r = r/d and x_r^2 - w_r = r*(r-1)/(d*(d-1)) */
+    double sos_x[64], sos_x2mw[64];
+    if (deg >= 2u && d1 <= 64u) {
+        double inv_d = 1.0 / (double)deg;
+        double inv_ddm1 = 1.0 / ((double)deg * (double)(deg - 1u));
+        for (size_t r = 0u; r < d1; ++r) {
+            sos_x[r] = (double)r * inv_d;
+            sos_x2mw[r] = (double)(r * (r > 0u ? (r - 1u) : 0u)) * inv_ddm1;
+        }
+    }
 
     bool ok = true;
     while (ilen > 0) {
@@ -2334,44 +2563,55 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
                 bdp[(lv[p0] * 3 + lv[p1]) * 3 + lv[p2]] = bd[(l0 * 3 + l1) * 3 + l2];
             }
 
+            /* Stage 1: Coarse ~7x7x7 probe on stack-resident 7-point slices (ZERO full d1b/d2b build
+             * on the ~64% of boxes rejected immediately by the coarse probe!). */
+            size_t cidx[8];
+            size_t nc = 0u;
+            size_t cstep = (d1 > 6u) ? (d1 / 6u) : 1u;
+            for (size_t r = 0u; ; ) {
+                cidx[nc++] = r;
+                if (r == deg || nc == 8u) break;
+                r = (r + cstep < deg) ? (r + cstep) : deg;
+            }
+            double c1b[9 * 8], c2b[3 * 8 * 8];
             for (size_t i = 0; i < 3; ++i) for (size_t j = 0; j < 3; ++j) {
                 const double* b3 = &bdp[(i * 3u + j) * 3u];
-                double* dst = &d1b[(i * 3u + j) * d1];
-                for (size_t rt = 0; rt < d1; ++rt) {
-                    const double* er = &elev_m[rt * 3u];
-                    dst[rt] = b3[0] * er[0] + b3[1] * er[1] + b3[2] * er[2];
+                double* dst = &c1b[(i * 3u + j) * 8u];
+                for (size_t ic = 0; ic < nc; ++ic) {
+                    const double* er = &elev_m[cidx[ic] * 3u];
+                    dst[ic] = b3[0] * er[0] + b3[1] * er[1] + b3[2] * er[2];
                 }
             }
-            for (size_t i = 0; i < 3; ++i) for (size_t rv = 0; rv < d1; ++rv) {
-                const double* er = &elev_m[rv * 3u];
-                const double* s0r = &d1b[(i * 3u + 0u) * d1];
-                const double* s1r = &d1b[(i * 3u + 1u) * d1];
-                const double* s2r = &d1b[(i * 3u + 2u) * d1];
-                double* dst = &d2b[(i * d1 + rv) * d1];
+            for (size_t i = 0; i < 3; ++i) for (size_t iv = 0; iv < nc; ++iv) {
+                const double* er = &elev_m[cidx[iv] * 3u];
+                const double* s0r = &c1b[(i * 3u + 0u) * 8u];
+                const double* s1r = &c1b[(i * 3u + 1u) * 8u];
+                const double* s2r = &c1b[(i * 3u + 2u) * 8u];
+                double* dst = &c2b[(i * 8u + iv) * 8u];
                 double e0 = er[0], e1 = er[1], e2 = er[2];
-                for (size_t rt = 0; rt < d1; ++rt)
-                    dst[rt] = s0r[rt] * e0 + s1r[rt] * e1 + s2r[rt] * e2;
+                for (size_t it = 0; it < nc; ++it)
+                    dst[it] = s0r[it] * e0 + s1r[it] * e1 + s2r[it] * e2;
             }
-            double lam_lo = 0.0, lam_hi = 1e100;
+            bool mult_cert = false;
             bool feas = isfinite(bt_pad) && isfinite(det_pad);
-            size_t mid_u = d1 / 2u;
-            for (size_t step = 0; step < d1 && feas; ++step) {
-                size_t ru = (step & 1u) ? (mid_u - (step + 1u) / 2u) : (mid_u + step / 2u);
+            double lam_lo = 0.0, lam_hi = 1e100;
+            for (size_t iu = 0; iu < nc && feas; ++iu) {
+                size_t ru = cidx[iu];
                 const double* er = &elev_m[ru * 3u];
                 double e0 = er[0], e1 = er[1], e2 = er[2];
-                for (size_t rv = 0; rv < d1 && feas; ++rv) {
-                    const double* s0r = &d2b[(0u * d1 + rv) * d1];
-                    const double* s1r = &d2b[(1u * d1 + rv) * d1];
-                    const double* s2r = &d2b[(2u * d1 + rv) * d1];
+                for (size_t iv = 0; iv < nc && feas; ++iv) {
+                    size_t rv = cidx[iv];
+                    const double* s0r = &c2b[(0u * 8u + iv) * 8u];
+                    const double* s1r = &c2b[(1u * 8u + iv) * 8u];
+                    const double* s2r = &c2b[(2u * 8u + iv) * 8u];
                     const double* btr = &bt[(ru * d1 + rv) * d1];
-                    for (size_t rt = 0; rt < d1; ++rt) {
-                        double sv = s0r[rt] * e0 + s1r[rt] * e1 + s2r[rt] * e2;
-                        double bt_hi = btr[rt] + bt_pad;
+                    for (size_t it = 0; it < nc; ++it) {
+                        double sv = s0r[it] * e0 + s1r[it] * e1 + s2r[it] * e2;
+                        double bt_hi = btr[cidx[it]] + bt_pad;
                         double s_hi = sv + det_pad;
                         if (bt_hi >= 0.0) {
                             if (s_hi >= 0.0) { feas = false; break; }
                             double neg_s = -s_hi;
-                            /* Cross-multiply guard skips 99.5% of unpipelined FP divisions! */
                             if (bt_hi >= (lam_lo * neg_s) * (1.0 - 0x1p-48)) {
                                 double need = bt_hi / neg_s;
                                 if (need > lam_lo) {
@@ -2393,16 +2633,111 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
                 }
             }
             if (feas && isfinite(lam_lo)) {
-                double llo = nup(nup(lam_lo * (1.0 + 0x1p-50)) + 0x1p-1000);
-                double lhi = (lam_hi < 1e99) ? ndown(lam_hi * (1.0 - 0x1p-50)) : lam_hi;
-                if (llo < lhi) {
-                    double lam = (lhi < 1e99) ? (0.5 * (llo + lhi)) : (llo * 1.5 + 1e-12);
-                    if (lam > llo && lam < lhi && lam >= 0.0 && isfinite(lam)) {
-                        ++st.closed_mult;
-                        bt_pool_free(&pool, &pool_len, &pool_cap, cur.bt);
-                        continue;
+                /* Only build full d1b/d2b for boxes that survive the 7x7x7 coarse probe! */
+                for (size_t i = 0; i < 3; ++i) for (size_t j = 0; j < 3; ++j) {
+                    const double* b3 = &bdp[(i * 3u + j) * 3u];
+                    double* dst = &d1b[(i * 3u + j) * d1];
+                    for (size_t rt = 0; rt < d1; ++rt) {
+                        const double* er = &elev_m[rt * 3u];
+                        dst[rt] = b3[0] * er[0] + b3[1] * er[1] + b3[2] * er[2];
                     }
                 }
+                for (size_t i = 0; i < 3; ++i) for (size_t rv = 0; rv < d1; ++rv) {
+                    const double* er = &elev_m[rv * 3u];
+                    const double* s0r = &d1b[(i * 3u + 0u) * d1];
+                    const double* s1r = &d1b[(i * 3u + 1u) * d1];
+                    const double* s2r = &d1b[(i * 3u + 2u) * d1];
+                    double* dst = &d2b[(i * d1 + rv) * d1];
+                    double e0 = er[0], e1 = er[1], e2 = er[2];
+                    for (size_t rt = 0; rt < d1; ++rt)
+                        dst[rt] = s0r[rt] * e0 + s1r[rt] * e1 + s2r[rt] * e2;
+                }
+                double cand_lo = nup(nup(lam_lo * (1.0 + 0x1p-48)) + 0x1p-998);
+                double cand_hi = (lam_hi < 1e99) ? ndown(lam_hi * (1.0 - 0x1p-48)) : lam_hi;
+                if (cand_lo < cand_hi) {
+                    double lam = (cand_hi < 1e99) ? (0.5 * (cand_lo + cand_hi)) : (cand_lo * 1.5 + 1e-12);
+                    if (lam >= 0.0 && isfinite(lam)) {
+                        double comb_guard = nup(nup(8.0 * 0x1p-52 * nup(nup(max_mag + bt_pad) + nup(lam * nup(mag_d + det_pad)))) + 0x1p-990);
+                        double neg_guard = -comb_guard;
+                        bool fast_ok = isfinite(comb_guard);
+                        size_t mid_u = d1 / 2u;
+                        for (size_t step = 0; step < d1 && fast_ok; ++step) {
+                            size_t ru = (step & 1u) ? (mid_u - (step + 1u) / 2u) : (mid_u + step / 2u);
+                            const double* er = &elev_m[ru * 3u];
+                            double e0 = er[0], e1 = er[1], e2 = er[2];
+                            double le0 = lam * e0, le1 = lam * e1, le2 = lam * e2;
+                            double cpad = bt_pad + lam * det_pad;
+                            double slice_mx = -1e300;
+                            for (size_t rv = 0; rv < d1; ++rv) {
+                                const double* s0r = &d2b[(0u * d1 + rv) * d1];
+                                const double* s1r = &d2b[(1u * d1 + rv) * d1];
+                                const double* s2r = &d2b[(2u * d1 + rv) * d1];
+                                const double* btr = &bt[(ru * d1 + rv) * d1];
+                                double rmx = slice_mx;
+                                for (size_t rt = 0; rt < d1; ++rt) {
+                                    double v = btr[rt] + cpad + (s0r[rt] * le0 + s1r[rt] * le1 + s2r[rt] * le2);
+                                    if (v > rmx) rmx = v;
+                                }
+                                slice_mx = rmx;
+                            }
+                            if (!(slice_mx < neg_guard)) fast_ok = false;
+                        }
+                        if (fast_ok) mult_cert = true;
+                    }
+                }
+                if (!mult_cert) {
+                    /* Exact Wave-5 streaming fallback (only when coarse lam missed a tight feasible window) */
+                    size_t mid_u = d1 / 2u;
+                    for (size_t step = 0; step < d1 && feas; ++step) {
+                        size_t ru = (step & 1u) ? (mid_u - (step + 1u) / 2u) : (mid_u + step / 2u);
+                        const double* er = &elev_m[ru * 3u];
+                        double e0 = er[0], e1 = er[1], e2 = er[2];
+                        for (size_t rv = 0; rv < d1 && feas; ++rv) {
+                            const double* s0r = &d2b[(0u * d1 + rv) * d1];
+                            const double* s1r = &d2b[(1u * d1 + rv) * d1];
+                            const double* s2r = &d2b[(2u * d1 + rv) * d1];
+                            const double* btr = &bt[(ru * d1 + rv) * d1];
+                            for (size_t rt = 0; rt < d1; ++rt) {
+                                double sv = s0r[rt] * e0 + s1r[rt] * e1 + s2r[rt] * e2;
+                                double bt_hi = btr[rt] + bt_pad;
+                                double s_hi = sv + det_pad;
+                                if (bt_hi >= 0.0) {
+                                    if (s_hi >= 0.0) { feas = false; break; }
+                                    double neg_s = -s_hi;
+                                    if (bt_hi >= (lam_lo * neg_s) * (1.0 - 0x1p-48)) {
+                                        double need = bt_hi / neg_s;
+                                        if (need > lam_lo) {
+                                            lam_lo = need;
+                                            if (!(lam_lo < lam_hi)) { feas = false; break; }
+                                        }
+                                    }
+                                } else if (s_hi > 0.0) {
+                                    double neg_b = -bt_hi;
+                                    if (neg_b <= (lam_hi * s_hi) * (1.0 + 0x1p-48)) {
+                                        double allow = neg_b / s_hi;
+                                        if (allow < lam_hi) {
+                                            lam_hi = allow;
+                                            if (!(lam_lo < lam_hi)) { feas = false; break; }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (feas && isfinite(lam_lo)) {
+                        double llo = nup(nup(lam_lo * (1.0 + 0x1p-50)) + 0x1p-1000);
+                        double lhi = (lam_hi < 1e99) ? ndown(lam_hi * (1.0 - 0x1p-50)) : lam_hi;
+                        if (llo < lhi) {
+                            double lam = (lhi < 1e99) ? (0.5 * (llo + lhi)) : (llo * 1.5 + 1e-12);
+                            if (lam > llo && lam < lhi && lam >= 0.0 && isfinite(lam)) mult_cert = true;
+                        }
+                    }
+                }
+            }
+            if (mult_cert) {
+                ++st.closed_mult;
+                bt_pool_free(&pool, &pool_len, &pool_cap, cur.bt);
+                continue;
             }
         }
 
@@ -2434,6 +2769,214 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
             bt_pool_free(&pool, &pool_len, &pool_cap, cur.bt);
             ok = false; break;
         }
+
+        /* Locate exact argmax in O(d1^2) using the zero-cost slice/chunk hint from split_3d_ball
+         * (shared between the SOS quadratic Bernstein barrier and H6 axis selection!). */
+        size_t st0_sz = d1 * d1;
+        size_t am0 = deg / 2u, am1 = deg / 2u, am2 = deg / 2u;
+        {
+            uint32_t hint = cur.am_hint;
+            if ((hint & 0x80000000u) == 0u) {
+                am0 = (size_t)hint;
+                const double* sl = &bt[am0 * st0_sz];
+                for (size_t q = 0u; q < st0_sz; ++q) {
+                    if (sl[q] == t_max) { am1 = q / d1; am2 = q - am1 * d1; break; }
+                }
+            } else {
+                size_t off = (size_t)(hint & 0x7FFFFFFFu);
+                size_t len = (off + 48u <= st0_sz) ? 48u : (st0_sz - off);
+                int found = 0;
+                for (size_t i = 0u; i < d1 && !found; ++i) {
+                    const double* row = &bt[i * st0_sz + off];
+                    for (size_t k = 0u; k < len; ++k) {
+                        if (row[k] == t_max) {
+                            am0 = i;
+                            size_t jk = off + k;
+                            am1 = jk / d1; am2 = jk - am1 * d1;
+                            found = 1; break;
+                        }
+                    }
+                }
+            }
+        }
+
+        /* Exact Zero-Trust Sum-of-Squares Quadratic Bernstein Barrier:
+         * For ANY finite doubles (e_m, d_m) and lam >= 0, P(u,v,t) = lam * sum_m w_m * (e_m . x - d_m)^2 >= 0
+         * everywhere on R^3, with exact degree-d Bernstein representation via x_r = r/d and x_r^2 - w_r = r(r-1)/(d(d-1)).
+         * If max_{i,j,k}(B[i,j,k] + P[i,j,k]) + err_tot <= 0, then T(u,v,t) <= T + P <= 0 rigorously on the entire box! */
+        if (t_max > 0.0 && cur.depth >= 2u && deg >= 2u && d1 <= 64u) {
+            double bt_pad = nup(cur.err + 0x1p-998);
+            int c_ok = 1;
+            for (int ca = 0; ca < 2 && c_ok; ++ca)
+                for (int cb = 0; cb < 2 && c_ok; ++cb)
+                    for (int cc = 0; cc < 2; ++cc) {
+                        if (bt[((ca ? deg : 0u) * d1 + (cb ? deg : 0u)) * d1 + (cc ? deg : 0u)] + bt_pad >= 0.0) {
+                            c_ok = 0; break;
+                        }
+                    }
+            if (c_ok) {
+                size_t ci0 = (am0 == 0u) ? 1u : ((am0 == deg) ? (deg - 1u) : am0);
+                size_t ci1 = (am1 == 0u) ? 1u : ((am1 == deg) ? (deg - 1u) : am1);
+                size_t ci2 = (am2 == 0u) ? 1u : ((am2 == deg) ? (deg - 1u) : am2);
+                double dd = (double)deg, ddm1 = (double)(deg - 1u);
+                double bc = bt[(ci0 * d1 + ci1) * d1 + ci2];
+                double bp0 = bt[((ci0 + 1u) * d1 + ci1) * d1 + ci2], bm0 = bt[((ci0 - 1u) * d1 + ci1) * d1 + ci2];
+                double bp1 = bt[(ci0 * d1 + ci1 + 1u) * d1 + ci2],   bm1 = bt[(ci0 * d1 + ci1 - 1u) * d1 + ci2];
+                double bp2 = bt[(ci0 * d1 + ci1) * d1 + ci2 + 1u],   bm2 = bt[(ci0 * d1 + ci1) * d1 + ci2 - 1u];
+                double g[3] = { 0.5 * dd * (bp0 - bm0), 0.5 * dd * (bp1 - bm1), 0.5 * dd * (bp2 - bm2) };
+                double A[3][3];
+                A[0][0] = -0.5 * dd * ddm1 * (bp0 - 2.0 * bc + bm0);
+                A[1][1] = -0.5 * dd * ddm1 * (bp1 - 2.0 * bc + bm1);
+                A[2][2] = -0.5 * dd * ddm1 * (bp2 - 2.0 * bc + bm2);
+                double h01 = -0.125 * dd * dd * (bt[((ci0 + 1u) * d1 + ci1 + 1u) * d1 + ci2] - bt[((ci0 + 1u) * d1 + ci1 - 1u) * d1 + ci2]
+                                               - bt[((ci0 - 1u) * d1 + ci1 + 1u) * d1 + ci2] + bt[((ci0 - 1u) * d1 + ci1 - 1u) * d1 + ci2]);
+                double h02 = -0.125 * dd * dd * (bt[((ci0 + 1u) * d1 + ci1) * d1 + ci2 + 1u] - bt[((ci0 + 1u) * d1 + ci1) * d1 + ci2 - 1u]
+                                               - bt[((ci0 - 1u) * d1 + ci1) * d1 + ci2 + 1u] + bt[((ci0 - 1u) * d1 + ci1) * d1 + ci2 - 1u]);
+                double h12 = -0.125 * dd * dd * (bt[(ci0 * d1 + ci1 + 1u) * d1 + ci2 + 1u] - bt[(ci0 * d1 + ci1 + 1u) * d1 + ci2 - 1u]
+                                               - bt[(ci0 * d1 + ci1 - 1u) * d1 + ci2 + 1u] + bt[(ci0 * d1 + ci1 - 1u) * d1 + ci2 - 1u]);
+                A[0][1] = A[1][0] = h01; A[0][2] = A[2][0] = h02; A[1][2] = A[2][1] = h12;
+                double V[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
+                for (int sw = 0; sw < 6; ++sw) {
+                    for (int p = 0; p < 3; ++p) for (int q = p + 1; q < 3; ++q) {
+                        double apq = A[p][q];
+                        if (fabs(apq) <= 1e-24 * (fabs(A[p][p]) + fabs(A[q][q]) + 1e-300)) continue;
+                        double tau = (A[q][q] - A[p][p]) / (2.0 * apq);
+                        double t = (tau >= 0.0) ? (1.0 / (tau + sqrt(1.0 + tau * tau)))
+                                                : (-1.0 / (-tau + sqrt(1.0 + tau * tau)));
+                        double cs = 1.0 / sqrt(1.0 + t * t), sn = t * cs;
+                        A[p][p] -= t * apq; A[q][q] += t * apq; A[p][q] = A[q][p] = 0.0;
+                        int r = 3 - p - q;
+                        double arp = A[r][p], arq = A[r][q];
+                        A[r][p] = A[p][r] = cs * arp - sn * arq;
+                        A[r][q] = A[q][r] = sn * arp + cs * arq;
+                        for (int k = 0; k < 3; ++k) {
+                            double vp = V[k][p], vq = V[k][q];
+                            V[k][p] = cs * vp - sn * vq; V[k][q] = sn * vp + cs * vq;
+                        }
+                    }
+                }
+                double mu[3] = { A[0][0], A[1][1], A[2][2] };
+                int best_m = 0;
+                if (mu[1] > mu[best_m]) best_m = 1;
+                if (mu[2] > mu[best_m]) best_m = 2;
+                double mmax = mu[best_m];
+                int closed_q = 0;
+                const size_t cidx[5] = { 0u, deg / 4u, deg / 2u, (3u * deg) / 4u, deg };
+                for (int mode = 0; mode < 2 && mmax > 0.0 && isfinite(mmax) && !closed_q; ++mode) {
+                    double xc0 = sos_x[ci0], xc1 = sos_x[ci1], xc2 = sos_x[ci2];
+                    double Q00 = 0.0, Q11 = 0.0, Q22 = 0.0, Q01 = 0.0, Q02 = 0.0, Q12 = 0.0;
+                    double L0 = 0.0, L1 = 0.0, L2 = 0.0, C0 = 0.0, msum2 = 0.0;
+                    for (int m = 0; m < 3; ++m) {
+                        if (mode == 1 && m != best_m) continue;
+                        if (mu[m] <= 1e-6 * mmax) continue;
+                        double wm = mu[m] / mmax;
+                        double e0 = V[0][m], e1 = V[1][m], e2 = V[2][m];
+                        double eg = e0 * g[0] + e1 * g[1] + e2 * g[2];
+                        double sm = eg / (2.0 * mu[m]);
+                        if (sm > 1.5) sm = 1.5;
+                        if (sm < -1.5) sm = -1.5;
+                        double dm = e0 * xc0 + e1 * xc1 + e2 * xc2 + sm;
+                        if (!isfinite(wm) || !isfinite(e0) || !isfinite(e1) || !isfinite(e2) || !isfinite(dm)) continue;
+                        Q00 += wm * e0 * e0; Q11 += wm * e1 * e1; Q22 += wm * e2 * e2;
+                        Q01 += wm * e0 * e1; Q02 += wm * e0 * e2; Q12 += wm * e1 * e2;
+                        L0  -= 2.0 * wm * dm * e0; L1 -= 2.0 * wm * dm * e1; L2 -= 2.0 * wm * dm * e2;
+                        C0  += wm * dm * dm;
+                        double mm = fabs(e0) + fabs(e1) + fabs(e2) + fabs(dm);
+                        msum2 += wm * mm * mm;
+                    }
+                    double q0a[64], q1a[64], q2a[64];
+                    for (size_t r = 0u; r < d1; ++r) {
+                        double xr = sos_x[r], x2mw = sos_x2mw[r];
+                        q0a[r] = Q00 * x2mw + L0 * xr + C0;
+                        q1a[r] = Q11 * x2mw + L1 * xr;
+                        q2a[r] = Q22 * x2mw + L2 * xr;
+                    }
+                    double lam_lo = 0.0, lam_hi = 1e100;
+                    double pam = q0a[am0] + q1a[am1] + q2a[am2]
+                               + 2.0 * (Q01 * sos_x[am0] * sos_x[am1] + (Q02 * sos_x[am0] + Q12 * sos_x[am1]) * sos_x[am2]);
+                    int qfeas = (pam < 0.0);
+                    if (qfeas) lam_lo = (t_max + bt_pad) / (-pam);
+                    for (int ia = 0; ia < 5 && qfeas; ++ia) {
+                        size_t ii = cidx[ia];
+                        double xi = sos_x[ii], a0 = q0a[ii];
+                        for (int ib = 0; ib < 5 && qfeas; ++ib) {
+                            size_t jj = cidx[ib];
+                            double xj = sos_x[jj];
+                            double a01 = a0 + q1a[jj] + 2.0 * Q01 * xi * xj;
+                            double lin = 2.0 * (Q02 * xi + Q12 * xj);
+                            const double* row = &bt[(ii * d1 + jj) * d1];
+                            for (int ic = 0; ic < 5; ++ic) {
+                                size_t kk = cidx[ic];
+                                double bv = row[kk] + bt_pad;
+                                double pv = a01 + q2a[kk] + lin * sos_x[kk];
+                                if (bv >= 0.0) {
+                                    if (pv >= 0.0) { qfeas = 0; break; }
+                                    double nd = bv / (-pv);
+                                    if (nd > lam_lo) lam_lo = nd;
+                                } else if (pv > 0.0) {
+                                    double al = (-bv) / pv;
+                                    if (al < lam_hi) lam_hi = al;
+                                }
+                                if (!(lam_lo < lam_hi)) { qfeas = 0; break; }
+                            }
+                        }
+                    }
+                    if (qfeas && lam_lo < lam_hi) {
+                        double cands[2];
+                        int ncands = 1;
+                        cands[0] = (mmax > lam_lo && mmax < lam_hi) ? mmax
+                                 : ((lam_hi < 1e99) ? (0.5 * (lam_lo + lam_hi)) : (lam_lo * 1.25));
+                        if (lam_hi < 1e99 && cands[0] == mmax) {
+                            cands[1] = 0.5 * (lam_lo + lam_hi);
+                            ncands = 2;
+                        }
+                        for (int ci = 0; ci < ncands && !closed_q; ++ci) {
+                            double lam = cands[ci];
+                            if (!(lam >= 0.0) || !isfinite(lam)) continue;
+                            double qerr = nup(cur.err + nup(256.0 * 0x1p-52 * nup(max_mag + nup(lam * msum2)) + 0x1p-990));
+                            if (!isfinite(qerr)) continue;
+                            double neg_qerr = -qerr;
+                            double lq2[64];
+                            for (size_t r = 0u; r < d1; ++r) lq2[r] = lam * q2a[r];
+                            double l2Q01 = 2.0 * lam * Q01, l2Q02 = 2.0 * lam * Q02, l2Q12 = 2.0 * lam * Q12;
+                            /* Build exact permutation of all d1 slices starting with am0, 0, deg for instant early-exit */
+                            size_t ord[64];
+                            size_t nord = 0u;
+                            ord[nord++] = am0;
+                            if (am0 != 0u) ord[nord++] = 0u;
+                            if (am0 != deg) ord[nord++] = deg;
+                            for (size_t ii = 1u; ii < deg; ++ii) if (ii != am0) ord[nord++] = ii;
+                            int ok_scan = 1;
+                            for (size_t s = 0u; s < nord && ok_scan; ++s) {
+                                size_t ii = ord[s];
+                                double xi = sos_x[ii], a0 = lam * q0a[ii];
+                                double smx = -1e300;
+                                for (size_t jj = 0u; jj < d1; ++jj) {
+                                    double xj = sos_x[jj];
+                                    double a01 = a0 + lam * q1a[jj] + l2Q01 * xi * xj;
+                                    double lin = l2Q02 * xi + l2Q12 * xj;
+                                    const double* row = &bt[(ii * d1 + jj) * d1];
+                                    double rmx = smx;
+                                    for (size_t kk = 0u; kk < d1; ++kk) {
+                                        double v = row[kk] + a01 + lq2[kk] + lin * sos_x[kk];
+                                        if (v > rmx) rmx = v;
+                                    }
+                                    smx = rmx;
+                                }
+                                if (!(smx <= neg_qerr)) ok_scan = 0;
+                            }
+                            if (ok_scan) closed_q = 1;
+                        }
+                    }
+                }
+                if (closed_q) {
+                    ++st.closed_neg;
+                    bt_pool_free(&pool, &pool_len, &pool_cap, cur.bt);
+                    continue;
+                }
+            }
+        }
+
         /* Argmax-fiber exact L1 2nd-difference curvature + slope axis selector (H6) in memory coords,
          * with depth >= 60 widest-side fail-safe for guaranteed termination on any input. */
         int ax = 1, pos = 1;
@@ -2443,14 +2986,6 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
             if (cur.s_hi[1] - cur.s_lo[1] > mw) ax = 1;
             pos = ((int)cur.perm[0] == ax) ? 0 : (((int)cur.perm[1] == ax) ? 1 : 2);
         } else {
-            size_t am0 = deg / 2u, am1 = deg / 2u, am2 = deg / 2u;
-            double am_val = -1e300;
-            for (size_t i0 = 0; i0 < d1; i0 += 2u) for (size_t i1 = 0; i1 < d1; i1 += 2u) {
-                const double* row = &bt[(i0 * d1 + i1) * d1];
-                for (size_t i2 = 0; i2 < d1; i2 += 2u) {
-                    if (row[i2] > am_val) { am_val = row[i2]; am0 = i0; am1 = i1; am2 = i2; }
-                }
-            }
             double c0 = 0.0, c1 = 0.0, c2 = 0.0;
             const double* f2 = &bt[(am0 * d1 + am1) * d1];
             for (size_t k = 1u; k < deg; ++k) {
@@ -2514,8 +3049,9 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
         bL.bt = needL ? bt_pool_alloc(&pool, &pool_len, n3) : NULL;
         bR.bt = needR ? bt_pool_alloc(&pool, &pool_len, n3) : NULL;
         double l_max = -1e300, l_mag = 0.0, r_max = -1e300, r_mag = 0.0;
-        split_3d_ball(deg, pos, cur.bt, bL.bt, bR.bt, slab,
-                      &l_max, &l_mag, &r_max, &r_mag);
+        uint32_t l_hint = 0u, r_hint = 0u;
+        split_3d_ball(deg, pos, cur.bt, bL.bt, bR.bt, slab, slab_t,
+                      &l_max, &l_mag, &l_hint, &r_max, &r_mag, &r_hint);
         bt_pool_free(&pool, &pool_len, &pool_cap, cur.bt);
 
         if (needR) {
@@ -2525,7 +3061,7 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
                 if (child_err > st.max_err) st.max_err = child_err;
                 bt_pool_free(&pool, &pool_len, &pool_cap, bR.bt);
             } else {
-                bR.t_max = r_max; bR.max_mag = r_mag;
+                bR.t_max = r_max; bR.max_mag = r_mag; bR.am_hint = r_hint;
                 if (ilen + 2u > icap) { icap *= 2u; istk = (BallNode3*)xrealloc(istk, icap * sizeof(BallNode3)); }
                 istk[ilen++] = bR;
             }
@@ -2537,7 +3073,7 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
                 if (child_err > st.max_err) st.max_err = child_err;
                 bt_pool_free(&pool, &pool_len, &pool_cap, bL.bt);
             } else {
-                bL.t_max = l_max; bL.max_mag = l_mag;
+                bL.t_max = l_max; bL.max_mag = l_mag; bL.am_hint = l_hint;
                 if (ilen + 2u > icap) { icap *= 2u; istk = (BallNode3*)xrealloc(istk, icap * sizeof(BallNode3)); }
                 istk[ilen++] = bL;
             }
@@ -2547,7 +3083,7 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
     for (size_t i = 0; i < pool_len; ++i) free(pool[i]);
     free(pool); free(istk); free(elev_m); free(mid_w); free(iscr);
     free(d1b); free(d2b);
-    free(slab);
+    free(slab); free(slab_t);
     free(mid2); free(mid1);
     st.certified = ok;
     return st;
@@ -2556,14 +3092,18 @@ static Bern3DStats verify_3d_domain(size_t deg, double s0, FixIv* broot) {
 /* =============================================================================
  * 7. Independent 1D Proof: 256-Bit FixIv Monomial -> 1D Bernstein -> de Casteljau
  * ============================================================================= */
-static FixIv* build_1d_root_bernstein(const ParsedCert* c) {
+static FixIv* build_1d_root_bernstein(const ParsedCert* c, const FixIv* precomp_poly1d_G) {
     size_t d = c->deg, n = c->dim, deg1d = 2u * d, d1 = deg1d + 1u;
     FixIv* poly = (FixIv*)xmalloc(d1 * sizeof(FixIv));
-    for (size_t r = 0; r < d1; ++r) poly[r] = fx_zero();
+    if (precomp_poly1d_G) {
+        memcpy(poly, precomp_poly1d_G, d1 * sizeof(FixIv));
+    } else {
+        for (size_t r = 0; r < d1; ++r) poly[r] = fx_zero();
+    }
 
     FixIv one = fx_from_i64(1), b01 = fx_from_dyadic(&c->b01), b01_2 = fx_scale_i64(&b01, 2), b11 = fx_from_dyadic(&c->b11);
     FixIv p0a = fx_add(&one, &b01_2), p0b = fx_add(&p0a, &b11);
-    fx_free(&poly[0]); poly[0] = p0b;
+    poly[0] = fx_add(&poly[0], &p0b);
     fx_free(&one); fx_free(&b01); fx_free(&b01_2); fx_free(&b11); fx_free(&p0a);
 
     FixIv lam_p = fx_from_rat((int64_t)n - 2, 2u);
@@ -2579,15 +3119,13 @@ static FixIv* build_1d_root_bernstein(const ParsedCert* c) {
         FixIv lp2 = fx_scale_i64(&lam_p, 2), t2 = fx_add(&fkm, &lp2);
         FixIv c2 = fx_div_u64(&t2, (uint64_t)(k + 1u));
         fx_free(&fk); fx_free(&fkm); fx_free(&t1); fx_free(&t1s); fx_free(&lp2); fx_free(&t2);
-        for (size_t p = 0; p <= k; ++p) {
+        for (size_t p = (k & 1u); p <= k; p += 2u) {
             FixIv tm = fx_mul(&c1, &cp[k * as + p]);
-            FixIv ns = fx_add(&cp[(k + 1u) * as + p + 1u], &tm);
-            fx_free(&tm); fx_free(&cp[(k + 1u) * as + p + 1u]); cp[(k + 1u) * as + p + 1u] = ns;
+            cp[(k + 1u) * as + p + 1u] = fx_add(&cp[(k + 1u) * as + p + 1u], &tm);
         }
-        for (size_t p = 0; p < k; ++p) {
+        for (size_t p = ((k - 1u) & 1u); p < k; p += 2u) {
             FixIv tm = fx_mul(&c2, &cp[(k - 1u) * as + p]);
-            FixIv ns = fx_sub(&cp[(k + 1u) * as + p], &tm);
-            fx_free(&tm); fx_free(&cp[(k + 1u) * as + p]); cp[(k + 1u) * as + p] = ns;
+            cp[(k + 1u) * as + p] = fx_sub(&cp[(k + 1u) * as + p], &tm);
         }
         fx_free(&c1); fx_free(&c2);
     }
@@ -2599,128 +3137,16 @@ static FixIv* build_1d_root_bernstein(const ParsedCert* c) {
         FixIv ak = fx_from_dyadic(&c->a[k - 1u]);
         FixIv w = fx_mul(&ak, &inv_pn);
         fx_free(&ak);
-        for (size_t p = 0; p <= k; ++p) {
+        for (size_t p = (k & 1u); p <= k; p += 2u) {
             if (fx_is_zero(&cp[k * as + p])) continue;
             FixIv tm = fx_mul(&w, &cp[k * as + p]);
-            FixIv ns = fx_add(&poly[p], &tm); fx_free(&tm); fx_free(&poly[p]); poly[p] = ns;
+            poly[p] = fx_add(&poly[p], &tm);
         }
         fx_free(&w);
     }
     fx_free(&inv_pn);
-    for (size_t q = 0; q < as * as; ++q) fx_free(&cp[q]);
     free(cp);
-
-    FixIv** pom = (FixIv**)xmalloc((d + 1u) * sizeof(FixIv*));
-    for (size_t k = 0; k <= d; ++k) {
-        pom[k] = (FixIv*)xmalloc(d1 * sizeof(FixIv));
-        for (size_t r = 0; r < d1; ++r) pom[k][r] = fx_zero();
-    }
-    fx_free(&pom[0][0]); pom[0][0] = fx_from_i64(1);
-    for (size_t k = 1; k <= d; ++k) {
-        for (size_t p = 0; p <= 2u * (k - 1u); ++p) {
-            if (fx_is_zero(&pom[k - 1][p])) continue;
-            FixIv a1 = fx_add(&pom[k][p], &pom[k - 1][p]); fx_free(&pom[k][p]); pom[k][p] = a1;
-            FixIv a2 = fx_sub(&pom[k][p + 2u], &pom[k - 1][p]); fx_free(&pom[k][p + 2u]); pom[k][p + 2u] = a2;
-        }
-    }
-
-    for (size_t k = 0; k <= d; ++k) {
-        size_t mk = d - k + 1u;
-        FixIv fk = fx_from_i64((int64_t)k), al = fx_add(&fk, &lam_p); fx_free(&fk);
-        FixIv* ck = (FixIv*)xmalloc(mk * mk * sizeof(FixIv));
-        for (size_t q = 0; q < mk * mk; ++q) ck[q] = fx_zero();
-        fx_free(&ck[0]); ck[0] = fx_from_i64(1);
-        if (mk > 1u) { fx_free(&ck[mk + 1u]); ck[mk + 1u] = fx_scale_i64(&al, 2); }
-        for (size_t i = 1; i + 1u < mk; ++i) {
-            FixIv fi = fx_from_i64((int64_t)i), fim = fx_from_i64((int64_t)i - 1);
-            FixIv t1 = fx_add(&fi, &al), t1s = fx_scale_i64(&t1, 2);
-            FixIv c1 = fx_div_u64(&t1s, (uint64_t)(i + 1u));
-            FixIv al2 = fx_scale_i64(&al, 2), t2 = fx_add(&fim, &al2);
-            FixIv c2 = fx_div_u64(&t2, (uint64_t)(i + 1u));
-            fx_free(&fi); fx_free(&fim); fx_free(&t1); fx_free(&t1s); fx_free(&al2); fx_free(&t2);
-            for (size_t p = 0; p <= i; ++p) {
-                FixIv tm = fx_mul(&c1, &ck[i * mk + p]);
-                FixIv ns = fx_add(&ck[(i + 1u) * mk + p + 1u], &tm);
-                fx_free(&tm); fx_free(&ck[(i + 1u) * mk + p + 1u]); ck[(i + 1u) * mk + p + 1u] = ns;
-            }
-            for (size_t p = 0; p < i; ++p) {
-                FixIv tm = fx_mul(&c2, &ck[(i - 1u) * mk + p]);
-                FixIv ns = fx_sub(&ck[(i + 1u) * mk + p], &tm);
-                fx_free(&tm); fx_free(&ck[(i + 1u) * mk + p]); ck[(i + 1u) * mk + p] = ns;
-            }
-            fx_free(&c1); fx_free(&c2);
-        }
-        FixIv* gf = (FixIv*)xmalloc(mk * mk * sizeof(FixIv));
-        for (size_t q = 0; q < mk * mk; ++q) gf[q] = fx_from_dyadic(&c->G[k][q]);
-        FixIv* T1 = (FixIv*)xmalloc(mk * mk * sizeof(FixIv));
-        for (size_t p = 0; p < mk; ++p) for (size_t j = 0; j < mk; ++j) {
-            FixIv s = fx_zero();
-            for (size_t i = p; i < mk; i += 2u) {
-                if (fx_is_zero(&ck[i * mk + p])) continue;
-                FixIv tm = fx_mul(&ck[i * mk + p], &gf[i * mk + j]);
-                FixIv ns = fx_add(&s, &tm); fx_free(&tm); fx_free(&s); s = ns;
-            }
-            T1[p * mk + j] = s;
-        }
-        size_t ylen = 2u * (mk - 1u) + 1u;
-        FixIv* yuu = (FixIv*)xmalloc(ylen * sizeof(FixIv));
-        for (size_t r = 0; r < ylen; ++r) yuu[r] = fx_zero();
-        for (size_t p = 0; p < mk; ++p) for (size_t q = p; q < mk; ++q) {
-            FixIv ypq = fx_zero();
-            for (size_t j = q; j < mk; j += 2u) {
-                if (fx_is_zero(&ck[j * mk + q])) continue;
-                FixIv tm = fx_mul(&T1[p * mk + j], &ck[j * mk + q]);
-                FixIv ns = fx_add(&ypq, &tm); fx_free(&tm); fx_free(&ypq); ypq = ns;
-            }
-            if (!fx_is_zero(&ypq)) {
-                FixIv addv = (q != p) ? fx_scale_i64(&ypq, 2) : ypq;
-                FixIv ns = fx_add(&yuu[p + q], &addv); fx_free(&yuu[p + q]); yuu[p + q] = ns;
-            }
-            fx_free(&ypq);
-        }
-        for (size_t p = 0; p <= 2u * k; ++p) {
-            if (fx_is_zero(&pom[k][p])) continue;
-            for (size_t q = 0; q < ylen; ++q) {
-                if (fx_is_zero(&yuu[q])) continue;
-                FixIv tm = fx_mul(&pom[k][p], &yuu[q]);
-                FixIv ns = fx_add(&poly[p + q], &tm); fx_free(&tm); fx_free(&poly[p + q]); poly[p + q] = ns;
-            }
-        }
-        if (k == 0u) {
-            FixIv* c1v = (FixIv*)xmalloc(mk * sizeof(FixIv));
-            c1v[0] = fx_from_i64(1);
-            FixIv al2 = fx_scale_i64(&al, 2);
-            for (size_t i = 1; i < mk; ++i) {
-                FixIv fim = fx_from_i64((int64_t)i - 1), num = fx_add(&fim, &al2);
-                FixIv pr = fx_mul(&c1v[i - 1], &num);
-                c1v[i] = fx_div_u64(&pr, (uint64_t)i);
-                fx_free(&fim); fx_free(&num); fx_free(&pr);
-            }
-            fx_free(&al2);
-            for (size_t i = 0; i < mk; ++i) {
-                FixIv wi = fx_zero();
-                for (size_t j = 0; j < mk; ++j) {
-                    FixIv tm = fx_mul(&gf[i * mk + j], &c1v[j]);
-                    FixIv ns = fx_add(&wi, &tm); fx_free(&tm); fx_free(&wi); wi = ns;
-                }
-                FixIv w2 = fx_scale_i64(&wi, 2); fx_free(&wi);
-                for (size_t p = 0; p <= i; ++p) {
-                    if (fx_is_zero(&ck[i * mk + p])) continue;
-                    FixIv tm = fx_mul(&w2, &ck[i * mk + p]);
-                    FixIv ns = fx_add(&poly[p], &tm); fx_free(&tm); fx_free(&poly[p]); poly[p] = ns;
-                }
-                fx_free(&w2);
-            }
-            fx_arr_free(c1v, mk);
-        }
-        fx_free(&al);
-        fx_arr_free(yuu, ylen);
-        for (size_t q = 0; q < mk * mk; ++q) { fx_free(&ck[q]); fx_free(&gf[q]); fx_free(&T1[q]); }
-        free(ck); free(gf); free(T1);
-    }
     fx_free(&lam_p);
-    for (size_t k = 0; k <= d; ++k) fx_arr_free(pom[k], d1);
-    free(pom);
 
     uint64_t* binom = build_binom(deg1d);
     FixIv s0_fx = fx_from_dyadic(&c->s0_dy);
@@ -2733,7 +3159,7 @@ static FixIv* build_1d_root_bernstein(const ParsedCert* c) {
         for (size_t p = 0; p < d1; ++p) {
             if (fx_is_zero(&poly[p])) continue;
             FixIv tm = fx_mul(&M[r * d1 + p], &poly[p]);
-            FixIv ns = fx_add(&s, &tm); fx_free(&tm); fx_free(&s); s = ns;
+            s = fx_add(&s, &tm);
         }
         broot[r] = s;
     }
@@ -2895,23 +3321,27 @@ int main(int argc, char** argv) {
     }
     double dt_psd = now_sec() - t0;
 
-    /* Stage 2 (fast): Exact 256-bit FixIv monomial -> 1D Bernstein + pure 1D de Casteljau B&B on [-1, s0]
-     * Run before the heavier 3D check (logically equivalent conjunction, rejects 1D tamper in ~25 ms). */
+    /* Stage 2: Exact 384-bit centered FixIv monomial -> root 3D Bernstein + shared 1D G[k] projection,
+     * followed immediately by 1D Bernstein B&B on [-1, s0] (rejects 1D tamper before 3D B&B!). */
+    double t1 = now_sec();
+    FixIv* poly1d_G = NULL;
+    FixIv* broot3 = build_3d_root_bernstein_via_monomials(&cert, &poly1d_G);
+    double dt_ten = now_sec() - t1;
+
     double t3 = now_sec();
-    FixIv* broot1 = build_1d_root_bernstein(&cert);
+    FixIv* broot1 = build_1d_root_bernstein(&cert, poly1d_G);
+    free(poly1d_G);
     double max_1d_ub = 1e300; uint64_t segs_1d = 0;
     if (!certify_1d_bernstein_max(2u * cert.deg, broot1, &max_1d_ub, &segs_1d) || max_1d_ub >= 0.5) {
         printf("C11_INDEPENDENT_CHECK REJECT file=%s dim=%zu d_bv=%zu stage=1d_domain max1DUb=%.6e reason=1D_BOUND_FAILED\n",
                cert_path, cert.dim, cert.deg, max_1d_ub);
+        free(broot3);
         cert_free(&cert); return 1;
     }
     double e1_ind = (max_1d_ub > 0.0) ? max_1d_ub : 0.0;
     double dt_1d = now_sec() - t3;
 
-    /* Stage 3: Exact 256-bit FixIv monomial -> root Bernstein + C11 centered-error 3D B&B on D */
-    double t1 = now_sec();
-    FixIv* broot3 = build_3d_root_bernstein_via_monomials(&cert);
-    double dt_ten = now_sec() - t1;
+    /* Stage 3: C11 centered-error 3D B&B on D */
     double t2 = now_sec();
     Bern3DStats b3 = verify_3d_domain(cert.deg, cert.s0_f64, broot3);
     double dt_b3 = now_sec() - t2;

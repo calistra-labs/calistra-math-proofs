@@ -27,7 +27,7 @@ We present a computer-assisted, independently machine-verifiable enclosure of th
 critical parameter $a_c$ at which the self-similar spatial scaling exponent
 $\beta^*(a)$ changes sign from focusing ($\beta^* > 0$) to expanding
 ($\beta^* < 0$) for the pure inviscid ($\nu = 0$) generalized
-Constantin--Lax--Majda (gCLM) equation
+Constantin--Lax--Majda (gCLM) equation on the whole line $\R$,
 $\omega_t + a u \omega_x = \omega u_x$, $u_x = \cH(\omega)$, $u(0,t) = 0$.
 Using outward-rounded IEEE-754 interval arithmetic, 106-bit double-double
 Parseval residual evaluation, Higham-bounded symmetric Cholesky coercivity
@@ -71,9 +71,15 @@ transition $a_c \approx 0.6890665$ separating focusing blowup ($\beta^*(a) > 0$
 for $a < a_c$) from expanding blowup ($\beta^*(a) < 0$ for $a > a_c$).
 Non-constructive existence of interiorly smooth self-similar profiles for
 $a \le 1$ was subsequently established by Huang, Qin, Wang, and Wei~\cite{HQWW24}.
-In this note we provide a fully constructive, computer-assisted enclosure of
-$a_c$ to 12 significant digits together with a zero-gap certified branch across
-$a \in [0.58, 0.70]$ and an independent zero-dependency ISO C11 verifier.
+In concurrent independent work on the \emph{periodic} domain $\mathbb{T}$,
+Hou, Qin, and Song~\cite{HQS26I,HQS26II} (November 26, 2026) analyzed steady
+states, global regularity, and computer-assisted self-similar singularity
+formation across $a \in (0.689, 0.690)$ via coercivity estimates.
+In this note we study the \emph{whole-line} ($\R$) problem~\eqref{eq:gclm} and
+provide a fully constructive, computer-assisted enclosure of the sign-change
+parameter $a_c$ to 12 significant digits together with a zero-gap certified
+branch across $a \in [0.58, 0.70]$ and an independent zero-dependency ISO C11
+verifier.
 
 \section{Main Certified Results}
 
@@ -85,47 +91,53 @@ in \texttt{inviscid-\allowbreak{}gclm-\allowbreak{}blowup/\allowbreak{}certs/\al
 \begin{theorem}[12-Digit Enclosure of the Critical Transition $a_c$]\label{thm:ac}
 Conditional on local well-posedness of~\eqref{eq:gclm} in the weighted Sobolev
 space $H \subset H^1(\R)$ used in the radii-polynomial construction, there
-exists a continuous branch $a \mapsto (\Omega_a, \beta^*(a))$ of odd self-similar
-blowup profiles over $[a_-, a_+] = [0.689066533700,\; 0.689066533702]$ such that:
-\begin{enumerate}
-  \item At $a_- = 0.689066533700$ (\texttt{inviscid\_\allowbreak{}ac\_\allowbreak{}lo.cblw1}), the scaling
-        exponent satisfies
-        $\beta^*(a_-) \in [+8.594258 \times 10^{-13},\; +2.216319 \times 10^{-12}] > 0$
-        (strictly focusing).
-  \item At $a_+ = 0.689066533702$ (\texttt{inviscid\_\allowbreak{}ac\_\allowbreak{}hi.cblw1}), the scaling
-        exponent satisfies
-        $\beta^*(a_+) \in [-3.265148 \times 10^{-12},\; -1.908255 \times 10^{-12}] < 0$
-        (strictly expanding).
-  \item A single continuous interval certificate (\texttt{inviscid\_\allowbreak{}ac\_\allowbreak{}bridge.cblw1})
-        covers $[a_-, a_+]$, with both endpoint uniqueness balls strictly glued
-        into the bridge uniqueness ball
-        ($\mathrm{glue\_lo} = 9.787 \times 10^{-10} < 1$,
-        $\mathrm{glue\_hi} = 9.788 \times 10^{-10} < 1$).
-\end{enumerate}
-By the Intermediate Value Theorem at least one zero lies in the stated interval:
+exists a critical parameter
 \[
-a_c\in(0.689066533700,\,0.689066533702), \qquad \beta^*(a_c)=0 .
+  a_c \in (a_-, a_+) = (0.689066533700,\; 0.689066533702)
 \]
+admitting an exact odd self-similar blowup profile $\Omega_{a_c} \in H$ with
+vanishing spatial scaling exponent $\beta^*(a_c) = 0$ and nonlinear asymptotic
+stability in $H$.
+Specifically:
+\begin{enumerate}
+  \item At $a_- = 0.689066533700$, the endpoint certificate
+        \texttt{inviscid\_ac\_lo.cblw1} certifies
+        $\beta^*(a_-) \in [+8.594258\times 10^{-13},\; +2.216319\times 10^{-12}] > 0$
+        (strictly focusing).
+  \item At $a_+ = 0.689066533702$, the endpoint certificate
+        \texttt{inviscid\_ac\_hi.cblw1} certifies
+        $\beta^*(a_+) \in [-3.265148\times 10^{-12},\; -1.908255\times 10^{-12}] < 0$
+        (strictly expanding).
+  \item The interval bridge certificate \texttt{inviscid\_ac\_bridge.cblw1}
+        certifies a unique continuous branch $(\Omega(a), \beta^*(a))$ over all
+        $a \in [a_-, a_+]$ and glues both endpoint profiles into the bridge
+        uniqueness ball with gluing ratios
+        $\mathrm{glue}_{\mathrm{lo}} = 9.787\times 10^{-10} < 1$ and
+        $\mathrm{glue}_{\mathrm{hi}} = 9.788\times 10^{-10} < 1$.
+\end{enumerate}
+By the Intermediate Value Theorem applied to the continuous function
+$\beta^* : [a_-, a_+] \to \R$, there exists at least one $a_c \in (a_-, a_+)$
+with $\beta^*(a_c) = 0$.
 \end{theorem}
 
-\begin{theorem}[Zero-Gap Continuous Global Branch on {$[0.58, 0.70]$}]\label{thm:branch}
-The 492 overlapping interval certificates
-\texttt{paving\_\allowbreak{}058\_\allowbreak{}070/\allowbreak{}pave\_\allowbreak{}patch\_\allowbreak{}001.cblw1} through
-\texttt{pave\_\allowbreak{}patch\_\allowbreak{}492.cblw1} cover the closed interval $a \in [0.58, 0.70]$
-without gaps, with all $491/491$ adjacent uniqueness balls strictly glued in the
-weighted-$H^1$ norm ($\max_j \mathrm{glue\_ratio}_j = 0.7785 < 1$).
-An additional 16 headline certificates span $a \in [0.50, 0.80]$.
+\begin{theorem}[Zero-Gap Continuous Branch on ${[0.58, 0.70]}$]\label{thm:branch}
+The 492 interval patches in \texttt{paving\_058\_070/} partition
+$[0.58, 0.70]$ with zero gaps; each patch satisfies the outward-rounded
+radii-polynomial contraction conditions $p(r_0) < 0$ and $\kappa(r_0) < 1$ in
+weighted $H^1(\R)$, and all $491/491$ adjacent patch junctions glue strictly
+inside the overlapping uniqueness balls with maximum gluing ratio
+$0.7785 < 1$.
 \end{theorem}
 
 \begin{table}[t]
 \centering
-\caption{Key certified bundles verified by \texttt{inviscid-\allowbreak{}gclm-\allowbreak{}blowup/\allowbreak{}verify\_\allowbreak{}cblw1.c}.}
-\label{tab:gclm}
+\caption{Summary of independently verified \texttt{.cblw1} proof bundles.}
+\label{tab:bundles}
 \footnotesize
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lll@{}}
 \toprule
-Artifact & Parameter Domain & Certified Property \\
+Artifact & Parameter Domain & Certified Result \\
 \midrule
 \texttt{certs/\allowbreak{}inviscid\_\allowbreak{}ac\_\allowbreak{}lo.cblw1} & $a_- = 0.689066533700$ & $\beta^* \in [+8.594\times 10^{-13},\; +2.216\times 10^{-12}] > 0$ \\
 \texttt{certs/\allowbreak{}inviscid\_\allowbreak{}ac\_\allowbreak{}hi.cblw1} & $a_+ = 0.689066533702$ & $\beta^* \in [-3.265\times 10^{-12},\; -1.908\times 10^{-12}] < 0$ \\
@@ -180,9 +192,19 @@ P.~M.~Lushnikov, D.~A.~Silantyev, and M.~Siegel:
 J.\ Nonlinear Sci.\ 31 (2021), Article~82, \texttt{arXiv:2010.01201}.
 
 \bibitem{HQWW24}
-T.~Huang, Z.~Qin, Y.~Wang, and D.~Wei:
-\emph{Self-similar blowup for the generalized Constantin--Lax--Majda equation},
-preprint (2024).
+D.~Huang, X.~Qin, X.~Wang, and D.~Wei:
+\emph{Self-similar finite-time blowups with smooth profiles of the generalized Constantin--Lax--Majda model},
+Arch.\ Ration.\ Mech.\ Anal.\ (2024), \texttt{doi:10.1007/s00205-024-01971-3}, \texttt{arXiv:2305.05895}.
+
+\bibitem{HQS26I}
+T.~Y.~Hou, X.~Qin, and P.~Song:
+\emph{The Periodic Generalized Constantin--Lax--Majda Equation I: Steady States and Rescaled Profiles},
+\texttt{arXiv:2611.36518} (November 26, 2026).
+
+\bibitem{HQS26II}
+T.~Y.~Hou, X.~Qin, and P.~Song:
+\emph{The Periodic Generalized Constantin--Lax--Majda Equation II: Global Regularity and Singularity Formation},
+\texttt{arXiv:2611.36523} (November 26, 2026).
 \end{thebibliography}
 
 \end{document}

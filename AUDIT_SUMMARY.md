@@ -46,7 +46,7 @@ Assuming local well-posedness in the weighted space, the IVT proves at least one
   numerically by Lushnikov, Silantyev, and Siegel (2021), plus the zero-gap continuous
   globally stable branch across $a \in [0.58, 0.70]$ (`492` patches, `491/491` glued) and
   `16` headline bundles spanning $[0.50, 0.80]$, verified independently in ISO C11 by
-  `inviscid-gclm-blowup/verify_cblw1.c`.
+  `inviscid-gclm-blowup/verify_cblw1.c`. Whole-line ($\mathbb{R}$) existence for $a \le 1$ was previously established non-constructively by D. Huang, X. Qin, X. Wang, and D. Wei (2024, `arXiv:2305.05895`); concurrent independent work by T. Y. Hou, X. Qin, and P. Song (`arXiv:2611.36518`, `arXiv:2611.36523`, November 26, 2026) analyzes the **periodic** gCLM equation across $a \in (0.689, 0.690)$.
 - Lean 4 export check: `inviscid_ac_bridge.lean4export.jsonl` (18 declarations, format v3.1.0)
   is included with explicit disclosure that it encodes only the final scalar contraction
   inequality ($p(r_0) < 0$, $\kappa(r_0) < 1$), not a Lean 4 formalization of the weighted-$H^1$
