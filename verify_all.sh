@@ -41,6 +41,7 @@ if [ "$CHECK_SHA" -eq 1 ] && [ -f "$ROOT/SHA256SUMS" ]; then
 fi
 
 CFLAGS="-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror"
+CFLAGS_QD="$CFLAGS -fno-fast-math -ffp-contract=off"
 
 # Pre-generate 5 tampered BV3 certificates once (shared read-only across compilers)
 TDIR="$TMP/bv3_tamper"
@@ -75,10 +76,13 @@ run_compiler_pass() {
   P_C1=$!
   "$CC" $CFLAGS "$ROOT/inviscid-gclm-blowup/verify_cblw1.c" -lm -o "$TMP/verify_cblw1_$CC" &
   P_C2=$!
+  "$CC" $CFLAGS_QD "$ROOT/constant-weight-codes/verify_cw.c" -lm -o "$TMP/verify_cw_$CC" &
+  P_C3=$!
   wait "$P_C1"
   wait "$P_C2"
+  wait "$P_C3"
 
-  # Overlap ALL BV3 records (d=12..23, 25..27, 29) + 6 BV3 tamper probes + 16 CBLW1 headline/tamper + IVT + 492-patch chain!
+  # Overlap ALL BV3 records (d=12..23, 25..27, 29) + 6 BV3 tamper probes + 16 CBLW1 + IVT + 492-patch chain + A(25,12,10)
   BV3_PIDS=""
   for pair in "12:1354" "13:2063" "14:3172" "15:4852" "16:7314" "17:10957" "18:16380" "19:24378" "20:36128" "21:53423" "22:80638" "23:122092" "25:264296" "26:366121" "27:521195" "29:1075058"; do
     D=${pair%%:*}
@@ -87,6 +91,10 @@ run_compiler_pass() {
       > "$TMP/bv3_${CC}_d${D}.log" 2>&1 &
     BV3_PIDS="$BV3_PIDS $!"
   done
+
+  "$TMP/verify_cw_$CC" verify-csdp1 "$ROOT/constant-weight-codes/certs/A_25_12_10_k4_wr35.csdp1" --tamper-test \
+    > "$TMP/cw_${CC}.log" 2>&1 &
+  CW_PID=$!
 
   CHAIN_PIDS=""
   if [ "$SERIAL_CHAIN" -eq 1 ]; then
@@ -135,17 +143,18 @@ run_compiler_pass() {
 
   BFAIL=0; for pid in $BV3_PIDS; do if ! wait "$pid"; then BFAIL=1; fi; done
   TFAIL=0; for pid in $TAMP_PIDS; do if ! wait "$pid"; then TFAIL=1; fi; done
+  CWFAIL=0; if ! wait "$CW_PID"; then CWFAIL=1; fi
   HFAIL=0; for pid in $HEAD_PIDS; do if ! wait "$pid"; then HFAIL=1; fi; done
   if ! wait "$IVT_PID"; then HFAIL=1; fi
   CFAIL=0; for pid in $CHAIN_PIDS; do if ! wait "$pid"; then CFAIL=1; fi; done
 
-  echo "--- [1/2] Kissing-Number Upper Bounds (d = 12..23, 25..27, 29; 16 exact dyadic certs + 6 tamper probes) ---"
+  echo "--- [1/3] Kissing-Number Upper Bounds (d = 12..23, 25..27, 29; 16 exact dyadic certs + 6 tamper probes) ---"
   for D in 12 13 14 15 16 17 18 19 20 21 22 23 25 26 27 29; do cat "$TMP/bv3_${CC}_d${D}.log"; done
   if [ "$BFAIL" -ne 0 ]; then echo "ERROR: BV3 verification failed ($CC)!" >&2; exit 1; fi
   if [ "$TFAIL" -ne 0 ]; then echo "ERROR: a BV3 tamper probe was NOT rejected ($CC)!" >&2; exit 1; fi
   echo "BV3_TAMPER ($CC): 6/6 tamper modes rejected on kissing_d12.cert.json"
 
-  echo "--- [2/2] Pure-Inviscid gCLM Self-Similar PDE Blowup (16 headline + IVT + 492-patch chain + tamper) ---"
+  echo "--- [2/3] Pure-Inviscid gCLM Self-Similar PDE Blowup (16 headline + IVT + 492-patch chain + tamper) ---"
   IDX=1
   while [ "$IDX" -le "$HCOUNT" ]; do
     grep -E '^\[C11 (VERIFY|BETA|TAMPER)' "$TMP/cblw1_${CC}_${IDX}.log" | head -n 3
@@ -175,12 +184,14 @@ run_compiler_pass() {
     echo "[C11 CHAIN AGGREGATE] unique_patches=492/492 overlapping_chunks=8/8 glued=491/491 -> PASS"
   fi
 
+  echo "--- [3/3] Constant-Weight Code Upper Bound A(25, 12, 10) <= 35 (212-bit Rump-QDI + 4/4 tamper) ---"
+  cat "$TMP/cw_${CC}.log"
+  if [ "$CWFAIL" -ne 0 ]; then echo "ERROR: Constant-weight code A(25,12,10) verification failed ($CC)!" >&2; exit 1; fi
+
   T_CC_END=$(date +%s)
   echo "Compiler $CC pass complete in $((T_CC_END - T_CC_START))s"
 }
 
-# Launch selected compiler passes concurrently so multi-core hosts saturate every core,
-# then print each compiler's deterministic report in order and check 7/7 hex-float parity!
 PASS_PIDS=""
 for CC in $COMPILERS; do
   run_compiler_pass "$CC" > "$TMP/pass_${CC}.log" 2>&1 &
@@ -200,7 +211,7 @@ if [ "$ANY_FAIL" -ne 0 ]; then
 fi
 
 if [ "$COMPILERS" = "gcc clang" ]; then
-  for D in 12 13 14 15 16 17 18; do
+  for D in 12 13 14 15 16 17 18 19 20 21 22 23 25 26 27 29; do
     LG=$(grep 'derived_bound:' "$TMP/bv3_gcc_d${D}.log")
     LC=$(grep 'derived_bound:' "$TMP/bv3_clang_d${D}.log")
     BG=${LG#*final_ub<=}; BG=${BG%% *}
@@ -210,7 +221,7 @@ if [ "$COMPILERS" = "gcc clang" ]; then
       exit 1
     fi
   done
-  echo "DUAL_COMPILER_PARITY: 7/7 BV3 hex-float bounds bit-for-bit identical across gcc and clang"
+  echo "DUAL_COMPILER_PARITY: 16/16 BV3 hex-float bounds bit-for-bit identical across gcc and clang"
 fi
 
 T_ALL_END=$(date +%s)

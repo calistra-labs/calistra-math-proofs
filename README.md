@@ -1,6 +1,6 @@
 # Calistra Labs — Independently Verified Mathematical Proof Certificates
 
-Sixteen exact kissing-number certificates (`d = 12..23, 25..27, 29`) and a computer-assisted study of the inviscid 1D gCLM equation are accompanied by strict ISO C11
+Sixteen exact kissing-number certificates (`d = 12..23, 25..27, 29`), a 212-bit outward-rounded constant-weight coding upper-bound proof (`A(25, 12, 10) <= 35`), and a computer-assisted study of the inviscid 1D gCLM equation are accompanied by strict ISO C11
 verifiers compiled under both `gcc` and `clang` with
 `-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror`.
 
@@ -16,9 +16,18 @@ library, or internal codebase.
    Sixteen exact lossless dyadic Bachoc–Vallentin 3-point SDP certificates
    (`bv3_exact_certificate_v1`, Theorem 4.2 of Bachoc & Vallentin, *J. Amer. Math. Soc.*
    21, 2008) covering $d = 12\text{--}23,\, 25\text{--}27,\, 29$ (`d_BV = 22..26`). Against Henry Cohn’s live December 8, 2026 MIT table (which already incorporated our Dec 6 commit `ffaa8b06804a964c54fee3acef3be049177bd57b` for $d = 15\text{--}18$), thirteen dimensions are strictly lowered (`d = 14, 16..23, 25..27, 29`, combined new reduction of **4,977**; cumulative **5,002** across 14 dimensions vs. the pre-Dec 6 baseline). [MIT table](https://cohn.mit.edu/kissing-numbers/) · [Cai et al. certificates](https://github.com/jyyskywalker/Kissing_Number_Numeric_Upper_Bound/tree/521f79881183fc4852e0b096de0bebd6321d596d) · [Hashimoto certificates](https://doi.org/10.5281/zenodo.24815979)
+2. **Pure-Inviscid 1D gCLM Self-Similar PDE Blowup (`inviscid-gclm-blowup/`)** —
    Outward-rounded weighted-$H^1$ radii-polynomial proof bundles (`.cblw1`) for the pure
    inviscid ($\nu = 0$) generalized Constantin–Lax–Majda equation
    $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$. Assuming local well-posedness in the weighted space, the endpoint signs and continuous bridge enclose at least one zero of $\beta^*$ in $(0.689066533700,\,0.689066533702)$. The verifier checks 492 patches and 491 junctions on $[0.58,0.70]$. The Lean export covers the final scalar contraction inequalities.
+3. **Constant-Weight Code Upper Bound `A(25, 12, 10) <= 35` (`constant-weight-codes/`)** —
+   Outward-rounded 212-bit Quad-Double (Rump-QDI) 4-point Polak $B_4$ + 3-point $M_0$ +
+   Dual-Hahn SDP certificate (`666` PSD blocks, `2,228` quadruple orbits,
+   `outward_U = 35.497762636581`, `pen = 0.00e+00`, `minPD = 2.03e-14`), tightening the
+   13-year-old live bound $A(25, 12, 10) \le 36$ (Kim & Toan, 2013) on Andries Brouwer’s
+   constant-weight table (`Andw.html`, verified Dec 8, 2026) to **$A(25, 12, 10) \le 35$**.
+   Verified from raw `(n, d, w) = (25, 12, 10)` with from-scratch Terwilliger / Dual-Hahn
+   constraint regeneration and 4/4 active tamper rejection by `constant-weight-codes/verify_cw.c`.
 
 ---
 
@@ -84,7 +93,20 @@ $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, $u(0,t) = 0
 
 ---
 
-## 3. Paper & Forensic Audit Documentation
+## 3. Constant-Weight Code Upper Bound `A(25, 12, 10) <= 35` (`constant-weight-codes/`)
+
+| Instance | Live Brouwer Table (`Andw.html`, Dec 8, 2026) | **Calistra Certified Bound** | Formulation | Independent C11 Certificate |
+|---|---|---|---|---|
+| **`A(25, 12, 10)`** | `<= 36` (Kim & Toan, 2013) | **`<= 35`** (`outward_U = 35.497762636581`) | 4-pt Polak $B_4$ + 3-pt $M_0$ + Dual-Hahn (`666` blocks, `2,228` orbits) | `constant-weight-codes/certs/A_25_12_10_k4_wr35.csdp1` |
+
+**Independent C11 verification (`constant-weight-codes/verify_cw.c`):**
+1. Regenerates every Terwilliger, Polak 4-point $B_4$, and Johnson Dual-Hahn constraint matrix (`F0`, `F_tau`, `objW`) directly from `(n, d, w) = (25, 12, 10)` in 212-bit Quad-Double arithmetic (`regen=EXACT`; zero trust in stored constraint matrices).
+2. Certifies strict positive definiteness of all 666 witness blocks via outward-rounded 212-bit QDI Cholesky (`minPD = 2.03e-14`, `pen = 0.00e+00`) and evaluates the exact dual upper bound (`outward_U = 35.497762636581 < 36`, proving $A(25, 12, 10) \le 35$).
+3. `--tamper-test` enforces 4/4 active tamper rejections (payload checksum corruption, non-PD witness perturbation, forged integer bound, and forged `F0`/`F_tau` constraint matrix with re-signed hash).
+
+---
+
+## 4. Paper & Forensic Audit Documentation
 
 - `paper/calistra-kissing-upper-bounds-7d.tex` documents seven certificates and their comparison with the December 6, 2026 MIT table.
 - `paper/calistra-inviscid-gclm-ac.tex` — arXiv-ready (`math.AP`) LaTeX note documenting the 12-digit inviscid 1D gCLM critical-transition enclosure $a_c \in (0.689066533700, 0.689066533702)$ and 492-patch continuous global branch.
