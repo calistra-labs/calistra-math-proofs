@@ -1,6 +1,6 @@
 # Calistra Labs — Independently Verified Mathematical Proof Certificates
 
-Seven exact kissing-number certificates and a computer-assisted study of the inviscid 1D gCLM equation are accompanied by strict ISO C11
+Sixteen exact kissing-number certificates (`d = 12..23, 25..27, 29`) and a computer-assisted study of the inviscid 1D gCLM equation are accompanied by strict ISO C11
 verifiers compiled under both `gcc` and `clang` with
 `-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror`.
 
@@ -12,11 +12,10 @@ library, or internal codebase.
 
 ## Results
 
-1. **Kissing-Number Upper Bounds in Seven Dimensions (`kissing-upper-bounds/`)** —
-   Seven exact lossless dyadic Bachoc–Vallentin 3-point SDP certificates
+1. **Kissing-Number Upper Bounds in Sixteen Dimensions (`kissing-upper-bounds/`)** —
+   Sixteen exact lossless dyadic Bachoc–Vallentin 3-point SDP certificates
    (`bv3_exact_certificate_v1`, Theorem 4.2 of Bachoc & Vallentin, *J. Amer. Math. Soc.*
-   21, 2008) give integer upper bounds of 1,354, 2,063, 3,173, 4,852, 7,316, 10,966 and 16,393 for dimensions 12 through 18. The first three match Henry Cohn’s December 6, 2026 table. The last four lower the prior entries by 1, 3, 8 and 13, a combined reduction of **25** (now incorporated into Henry Cohn’s live MIT table for $d = 15\text{--}18$). [MIT table](https://cohn.mit.edu/kissing-numbers/) · [Cai et al. certificates](https://github.com/jyyskywalker/Kissing_Number_Numeric_Upper_Bound/tree/521f79881183fc4852e0b096de0bebd6321d596d) · [Hashimoto certificates](https://doi.org/10.5281/zenodo.24815979)
-2. **Pure-Inviscid 1D gCLM Self-Similar PDE Blowup & Critical Transition (`inviscid-gclm-blowup/`)** —
+   21, 2008) covering $d = 12\text{--}23,\, 25\text{--}27,\, 29$ (`d_BV = 22..26`). Against Henry Cohn’s live December 8, 2026 MIT table (which already incorporated our Dec 6 commit `ffaa8b06804a964c54fee3acef3be049177bd57b` for $d = 15\text{--}18$), thirteen dimensions are strictly lowered (`d = 14, 16..23, 25..27, 29`, combined new reduction of **4,977**; cumulative **5,002** across 14 dimensions vs. the pre-Dec 6 baseline). [MIT table](https://cohn.mit.edu/kissing-numbers/) · [Cai et al. certificates](https://github.com/jyyskywalker/Kissing_Number_Numeric_Upper_Bound/tree/521f79881183fc4852e0b096de0bebd6321d596d) · [Hashimoto certificates](https://doi.org/10.5281/zenodo.24815979)
    Outward-rounded weighted-$H^1$ radii-polynomial proof bundles (`.cblw1`) for the pure
    inviscid ($\nu = 0$) generalized Constantin–Lax–Majda equation
    $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$. Assuming local well-posedness in the weighted space, the endpoint signs and continuous bridge enclose at least one zero of $\beta^*$ in $(0.689066533700,\,0.689066533702)$. The verifier checks 492 patches and 491 junctions on $[0.58,0.70]$. The Lean export covers the final scalar contraction inequalities.
@@ -36,28 +35,36 @@ sha256sum -c SHA256SUMS
 ---
 
 ## 1. Kissing-Number Upper Bounds (`kissing-upper-bounds/`)
-
 Comparison against Henry Cohn's public table of kissing-number bounds
-(`https://cohn.mit.edu/kissing-numbers/`, accessed December 2026; compiling
-Bachoc–Vallentin 2008, Mittelmann–Vallentin 2010, Machado–de Oliveira Filho 2018,
-Dostert–de Laat–Moustrou 2021, and Nyam-Osor 2026). Lower bounds shown for context
-include Takhanov et al. (`arXiv:2606.18984`) for $d=12$.
+(`https://cohn.mit.edu/kissing-numbers/`, live snapshot verified December 8, 2026;
+compiling Bachoc–Vallentin 2008, Mittelmann–Vallentin 2010, Machado–de Oliveira Filho 2018,
+Dostert–de Laat–Moustrou 2021, Leijenhorst–de Laat 2024, Nyam-Osor 2026, Hashimoto 2026,
+and Kremer 2026 for $d=15\text{--}18$). Lower bounds shown for context match the December 8, 2026 MIT table.
 
-| Dim $d$ | Degree $d_{\mathrm{BV}}$ | Known Lower | MIT Upper (2026-12-06) | Certified Upper (Real) | **Certified Int Upper** | Delta | Certificate File |
+| Dim $d$ | Degree $d_{\mathrm{BV}}$ | Known Lower | MIT Upper (2026-12-08) | Certified Upper (Real) | **Certified Int Upper** | Delta vs MIT | Certificate File |
 |---:|---:|---:|---:|---:|---:|---:|---|
 | 12 | 23 | 841 | 1,354 | `1354.911537` (`0x1.52ba56a0d6177p+10`) | **1,354** | **0** | `certs/kissing_d12.cert.json` |
 | 13 | 22 | 1,154 | 2,063 | `2063.548447` (`0x1.01f18ce02b12fp+11`) | **2,063** | **0** | `certs/kissing_d13.cert.json` |
-| 14 | 22 | 1,932 | 3,173 | `3173.570676` (`0x1.8cb242fad681p+11`) | **3,173** | **0** | `certs/kissing_d14.cert.json` |
-| 15 | 22 | 2,564 | 4,853 | `4852.962653` (`0x1.2f4f6706d882fp+12`) | **4,852** | **-1** | `certs/kissing_d15.cert.json` |
-| 16 | 22 | 4,320 | 7,319 | `7316.564870` (`0x1.c94909b4a5d3dp+12`) | **7,316** | **-3** | `certs/kissing_d16.cert.json` |
-| 17 | 22 | 5,730 | 10,974 | `10966.325542` (`0x1.56b29ab59be9ap+13`) | **10,966** | **-8** | `certs/kissing_d17.cert.json` |
-| 18 | 22 | 8,358 | 16,406 | `16393.516869` (`0x1.0026114633534p+14`) | **16,393** | **-13** | `certs/kissing_d18.cert.json` |
+| 14 | 26 | 1,932 | 3,173 | `3172.943025` (`0x1.8c9e2d435042fp+11`) | **3,172** | **-1** | `certs/kissing_d14.cert.json` |
+| 15 | 22 | 2,564 | 4,852 | `4852.962653` (`0x1.2f4f6706d882fp+12`) | **4,852** | **0** *(prev -1)* | `certs/kissing_d15.cert.json` |
+| 16 | 24 | 4,320 | 7,316 | `7314.487387` (`0x1.c927cc5680b23p+12`) | **7,314** | **-2** | `certs/kissing_d16.cert.json` |
+| 17 | 24 | 5,730 | 10,966 | `10957.478418` (`0x1.566bd3cca42c4p+13`) | **10,957** | **-9** | `certs/kissing_d17.cert.json` |
+| 18 | 24 | 8,358 | 16,393 | `16380.375960` (`0x1.ffe301f7927efp+13`) | **16,380** | **-13** | `certs/kissing_d18.cert.json` |
+| 19 | 24 | 12,460 | 24,417 | `24378.417885` (`0x1.7ce9abea22db3p+14`) | **24,378** | **-39** | `certs/kissing_d19.cert.json` |
+| 20 | 24 | 19,448 | 36,195 | `36128.800317` (`0x1.1a4199c32843fp+15`) | **36,128** | **-67** | `certs/kissing_d20.cert.json` |
+| 21 | 24 | 31,560 | 53,524 | `53423.487879` (`0x1.a15ef9cb533bfp+15`) | **53,423** | **-101** | `certs/kissing_d21.cert.json` |
+| 22 | 24 | 49,896 | 80,810 | `80638.116741` (`0x1.3afe1de2b56d7p+16`) | **80,638** | **-172** | `certs/kissing_d22.cert.json` |
+| 23 | 24 | 93,150 | 122,351 | `122092.010624` (`0x1.dcec02b83c9b4p+16`) | **122,092** | **-259** | `certs/kissing_d23.cert.json` |
+| 25 | 24 | 197,586 | 265,006 | `264296.506972` (`0x1.021a20723a778p+18`) | **264,296** | **-710** | `certs/kissing_d25.cert.json` |
+| 26 | 24 | 201,214 | 367,775 | `366121.474259` (`0x1.658a5e5a405cfp+18`) | **366,121** | **-1,654** | `certs/kissing_d26.cert.json` |
+| 27 | 22 | 210,108 | 522,212 | `521195.064102` (`0x1.fcfac41a4153bp+18`) | **521,195** | **-1,017** | `certs/kissing_d27.cert.json` |
+| 29 | 22 | 232,272 | 1,075,991 | `1075058.741616` (`0x1.06772bdda8e5cp+20`) | **1,075,058** | **-933** | `certs/kissing_d29.cert.json` |
 
 **Independent C11 verification (`kissing-upper-bounds/verify_bv3.c`):**
 1. Parses exact dyadic rationals in $\mathbb{Z}[1/2]$ directly from lossless ASCII C99 hex-float pairs `[hi, lo]`.
 2. Verifies exact strict positive definiteness of every matrix $G_0, \dots, G_{d_{\mathrm{BV}}}$ and $b$ via exact arbitrary-precision fraction-free Bareiss $L D L^\top$ factorization with per-entry self-certifying integer Schur-complement identity $p_k M^{(k+1)}_{ij} + M^{(k)}_{ki} M^{(k)}_{kj} = M^{(k)}_{kk} M^{(k)}_{ij}$ and strictly positive pivots $p_{k+1} > 0$, plus exact $a_k \ge 0$.
 3. Reconstructs the 3-variable Bachoc–Vallentin polynomial $T(u,v,t)$ and root 3D Bernstein tensor on $[-1, 1/2]^3$ in exact 256-bit fixed-point arithmetic (`2^-256` quantum), then proves $T(u,v,t) \le 0$ on the entire Gram-determinant domain $D$ via rigorous IEEE-754 centered-error outward 3D de Casteljau branch-and-bound (with startup IEEE-754 binary64 self-test).
-4. Reconstructs $g(u)+1$ on $[-1, 1/2]$ in 256-bit fixed-point arithmetic and proves $g(u)+1 \le 0$ via pure 1D Bernstein de Casteljau branch-and-bound (`e1 = 0` on all 7 certificates), deriving the integer upper bound directly from Theorem 4.2.
+4. Reconstructs $g(u)+1$ on $[-1, 1/2]$ in 256-bit fixed-point arithmetic and proves $g(u)+1 \le 0$ via pure 1D Bernstein de Casteljau branch-and-bound (`e1 = 0` on all 16 certificates), deriving the integer upper bound directly from Theorem 4.2.
 5. `verify_all.sh` additionally runs a 6-mode tamper-rejection check (`t1_neg_a`, `t2_nonpd_G0`, `t3_nonpd_b`, `t4_3d_viol`, `t5_1d_viol`, `t6_bound_viol`).
 
 ---

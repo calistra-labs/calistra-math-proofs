@@ -78,9 +78,9 @@ run_compiler_pass() {
   wait "$P_C1"
   wait "$P_C2"
 
-  # Overlap ALL BV3 records (d=12..18) + 6 BV3 tamper probes + 16 CBLW1 headline/tamper + IVT + 492-patch chain!
+  # Overlap ALL BV3 records (d=12..23, 25..27, 29) + 6 BV3 tamper probes + 16 CBLW1 headline/tamper + IVT + 492-patch chain!
   BV3_PIDS=""
-  for pair in "12:1354" "13:2063" "14:3173" "15:4852" "16:7316" "17:10966" "18:16393"; do
+  for pair in "12:1354" "13:2063" "14:3172" "15:4852" "16:7314" "17:10957" "18:16380" "19:24378" "20:36128" "21:53423" "22:80638" "23:122092" "25:264296" "26:366121" "27:521195" "29:1075058"; do
     D=${pair%%:*}
     E=${pair##*:}
     "$TMP/verify_bv3_$CC" "$ROOT/kissing-upper-bounds/certs/kissing_d${D}.cert.json" --expect-int "$E" \
@@ -139,8 +139,8 @@ run_compiler_pass() {
   if ! wait "$IVT_PID"; then HFAIL=1; fi
   CFAIL=0; for pid in $CHAIN_PIDS; do if ! wait "$pid"; then CFAIL=1; fi; done
 
-  echo "--- [1/2] Kissing-Number Upper Bounds (d = 12..18, 7 exact dyadic certs + 6 tamper probes) ---"
-  for D in 12 13 14 15 16 17 18; do cat "$TMP/bv3_${CC}_d${D}.log"; done
+  echo "--- [1/2] Kissing-Number Upper Bounds (d = 12..23, 25..27, 29; 16 exact dyadic certs + 6 tamper probes) ---"
+  for D in 12 13 14 15 16 17 18 19 20 21 22 23 25 26 27 29; do cat "$TMP/bv3_${CC}_d${D}.log"; done
   if [ "$BFAIL" -ne 0 ]; then echo "ERROR: BV3 verification failed ($CC)!" >&2; exit 1; fi
   if [ "$TFAIL" -ne 0 ]; then echo "ERROR: a BV3 tamper probe was NOT rejected ($CC)!" >&2; exit 1; fi
   echo "BV3_TAMPER ($CC): 6/6 tamper modes rejected on kissing_d12.cert.json"
