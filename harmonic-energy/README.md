@@ -1,12 +1,12 @@
 # Minimal Harmonic Energy World Records on $S^{n-1}$ (`harmonic-energy/`)
 
-Nineteen explicit $N$-point unit-sphere configurations $x_1, \dots, x_N \in S^{n-1}$ strictly improving the best known minimal harmonic energy upper bounds in Henry Cohn's live MIT table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8, 2026; all `1,597/1,597` non-optimal rows swept across $3 \le n \le 32$), paired with **19/19 (100%) zero-trust two-sided formal lower-bound proofs** (106-bit DDI 2-point Delsarte + zero-trust global 3D Bachoc–Vallentin `Delta_3^o` certificates up through dimension $n = 32, s = 30$, with **9** high-dimensional records strictly beating 2-point Delsarte formally in 3D across 11D, 17D, 18D, 20D, 21D, and 32D):
+Twenty explicit $N$-point unit-sphere configurations $x_1, \dots, x_N \in S^{n-1}$ strictly improving the best known minimal harmonic energy upper bounds in Henry Cohn's live MIT table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8–9, 2026; Wave-1 full table sweep plus Wave-2 multi-H100 sweep with $Z_p \times Z_2^k$ / negacyclic $Z_{2p} \times Z_2^k$ Palais quotients and Naimark Complement Dual Tight-Frame optimization across $3 \le n \le 32$), paired with **20/20 (100%) zero-trust two-sided formal lower-bound proofs** (106-bit DDI 2-point Delsarte + zero-trust global 3D Bachoc–Vallentin `Delta_3^o` certificates up through dimension $n = 32, s = 30$, with **10** high-dimensional records strictly beating 2-point Delsarte formally in 3D across 11D, 17D, 18D, 20D, 21D, and 32D):
 
 $$E_n(X) = \sum_{1 \le i < j \le N} \|x_i - x_j\|_2^{-(n-2)}.$$
 
 Every configuration is stored in lossless IEEE-754 double-double hex-float (`HEV1`) format with unit-sphere accuracy $\max_i \bigl|\|x_i\|_2 - 1\bigr| \le 1.10 \times 10^{-31}$ and Riemannian gradient norm $\|\operatorname{grad} E_n(X)\|_\infty < 10^{-29}$, and is independently certified from scratch by the standalone zero-dependency ISO C11 outward-rounded 106-bit Error-Free Transform (EFT) Double-Double Interval (DDI) verifier `harmonic_energy_c11_verifier.c`.
 
-## Summary of 19 Certified World Records (vs. Live MIT Table, Dec 8, 2026)
+## Summary of 20 Certified World Records (vs. Live MIT Table, Dec 8–9, 2026)
 
 | Dim $n$ | Points $N$ | Exponent $s = n - 2$ | Live MIT Energy $E_{\text{MIT}}$ | MIT Ref | **Calistra Rigorous Upper Bound $E_{\text{hi}}$** | **Strict Improvement $\Delta = E_{\text{hi}} - E_{\text{MIT}}$** | Max $\lvert\|x_i\|-1\rvert$ | Max $\|\operatorname{grad} E_n\|$ | Certificate |
 |---:|---:|---:|---:|:---:|---:|---:|---:|---:|---|
@@ -26,17 +26,20 @@ Every configuration is stored in lossless IEEE-754 double-double hex-float (`HEV
 | 18 | 63 | 16 | `13.1908994549` | `[41]` | **`13.166836643584`** | **`-0.0240628113`** | `6.38e-32` | `1.17e-31` | `certificates/harmonic_n18_N63.hev1.txt` |
 | 18 | 64 | 16 | `13.7319579312` | `[41]` | **`13.664552526882`** | **`-0.0674054043`** | `7.86e-32` | `1.19e-31` | `certificates/harmonic_n18_N64.hev1.txt` |
 | 20 | 62 | 18 | `6.1800039402` | `[4]` | **`6.169379418493`** | **`-0.0106245217`** | `7.07e-32` | `9.21e-30` | `certificates/harmonic_n20_N62.hev1.txt` |
-| 20 | 120 | 18 | `36.6447542436` | `[18]` | **`36.010555374959`** | **`-0.6341988686`** | `7.57e-32` | `1.16e-30` | `certificates/harmonic_n20_N120.hev1.txt` |
+| 20 | 120 | 18 | `36.6447542436` | `[18]` | **`35.147286703722`** | **`-1.4974675399`** | `7.77e-32` | `2.57e-31` | `certificates/harmonic_n20_N120.hev1.txt` |
 | 21 | 63 | 19 | `4.4876312159` | `[5]` | **`4.473626260377`** | **`-0.0140049555`** | `7.39e-32` | `5.07e-32` | `certificates/harmonic_n21_N63.hev1.txt` |
+| 21 | 64 | 19 | `4.6923257617` | `[4]` | **`4.645072354675`** | **`-0.0472534070`** | `8.07e-32` | `4.66e-32` | `certificates/harmonic_n21_N64.hev1.txt` |
 | 32 | 80 | 30 | `0.1573625129` | `[18]` | **`0.156994815027`** | **`-0.0003676979`** | `1.10e-31` | `1.04e-31` | `certificates/harmonic_n32_N80.hev1.txt` |
 
-Note: `(12, 63)` improves upon our own initial published world record (`110.523838667923`, commit `3ec15b243053`) by a further `-0.0814808017` via a 3-orbit `[48, 12, 3]` configuration, and `(16, 256)` improves upon our own prior published world record (`887.221509352305`, commit `11d56f94ac15`) by a further `-1.6100693139` (independently reproduced to all 24 printed digits across `212,992` and `278,528` H100 restarts). All nineteen records clear Henry Cohn's 10-decimal-place ceiling-rounded MIT table entries by margins of $3.68 \times 10^{-4}$ to $6.94$ ($3.7 \times 10^6\times$ to $6.9 \times 10^{10}\times$ above table rounding).
+Notes:
+- **Wave 2 (`Z_5 x Z_2^k` / `Z_p x Z_2^k` Palais quotients & Naimark Complement Dual Tight-Frame sweep):** added brand-new world record #20 **`(21, 64)`** (`4.645072354675` vs MIT `[4]` `4.6923257617`, `-1.01%`) and further shattered **`(20, 120)`** from our Wave-1 world record (`36.010555374959`) down to **`35.147286703722`** (`-0.8632686712` below Wave 1, **`-1.4974675399` / `-4.09%` below MIT `[18]`**). Additionally, our exact $E_8$-seeded Naimark Complement Dual Tight-Frame solver matched all seven remaining `[18]` $N = 2n+16$ diagonal entries `(25, 66)..(31, 78)` to 11 decimal places (`grad ~ 4e-33`), confirming their $E_8$-dual structure while `(32, 80)` beats it.
+- Earlier Wave-1 refinements: `(12, 63)` improved upon our initial `110.523838667923` (`3ec15b243053`) by `-0.0814808017` via a 3-orbit `[48, 12, 3]` configuration, and `(16, 256)` improved upon our prior `887.221509352305` (`11d56f94ac15`) by `-1.6100693139`. All twenty records clear Henry Cohn's 10-decimal-place ceiling-rounded MIT table entries by margins of $3.68 \times 10^{-4}$ to $6.94$ ($3.7 \times 10^6\times$ to $6.9 \times 10^{10}\times$ above table rounding).
 
-## Certified Two-Sided Lower Bounds (19/19 106-Bit DDI 2-Point & Zero-Trust Global 3D Bachoc–Vallentin)
+## Certified Two-Sided Lower Bounds (20/20 106-Bit DDI 2-Point & Zero-Trust Global 3D Bachoc–Vallentin)
 
-Raw machine-verified receipt ledger: [`lower-bounds/world_records_19_two_sided_3d_proofs.txt`](lower-bounds/world_records_19_two_sided_3d_proofs.txt).
+Raw machine-verified receipt ledger: [`lower-bounds/world_records_20_two_sided_3d_proofs.txt`](lower-bounds/world_records_20_two_sided_3d_proofs.txt) (superset of `world_records_19_two_sided_3d_proofs.txt`).
 
-Every one of the 19 sealed world-record configurations above is enclosed from **below** by two independent zero-trust formal proofs (`cert2Ddi=1, tamper=1, psdDdi=1, cert3d=1, tamper3d=1`, verified on AMD Zen 5 with `D = 14`, `dBV = 3`, scale-invariant $1/f(0) = 2^{s/2}$ 106-bit DD dual SDP rescaling, 106-bit DDI Cholesky $F_k \succeq 0$, 106-bit DDI Chebyshev-to-Bernstein minorants + 4-octant per-axis $[-1,0]/[0,u_{\text{body}}]$ decomposition, globally-sound 106-bit DDI cubic Taylor $T_3(x; x_0)$ collar minorants, and zero-trust 3D Bernstein tensor replay over all of $\Delta_3^\circ$). Rows marked **bold** strictly beat the 2-point Delsarte lower bound formally in 3D (**9 / 19** across 11D, 17D, 18D, 20D, 21D, and 32D):
+Every one of the 20 sealed world-record configurations above is enclosed from **below** by two independent zero-trust formal proofs (`cert2Ddi=1, tamper=1, psdDdi=1, cert3d=1, tamper3d=1`, verified on AMD Zen 5 with `D = 14`, `dBV = 3`, scale-invariant $1/f(0) = 2^{s/2}$ 106-bit DD dual SDP rescaling, 106-bit DDI Cholesky $F_k \succeq 0$, 106-bit DDI Chebyshev-to-Bernstein minorants + 4-octant per-axis $[-1,0]/[0,u_{\text{body}}]$ decomposition, globally-sound 106-bit DDI cubic Taylor $T_3(x; x_0)$ collar minorants, and zero-trust 3D Bernstein tensor replay over all of $\Delta_3^\circ$). Rows marked **bold** strictly beat the 2-point Delsarte lower bound formally in 3D (**10 / 20** across 11D, 17D, 18D, 20D, 21D, and 32D):
 
 | Dim $n$ | Points $N$ | $s$ | 106-Bit DDI 2-Pt `LB2_DDI` | **Zero-Trust 3D `PROVED_3D`** | **3D Gain vs 2-Pt** | **Best Rigorous Lower Bound** | **Rigorous Upper Bound $E_{\text{hi}}$** | 3D Leaves | 3D Cert Time |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -56,8 +59,9 @@ Every one of the 19 sealed world-record configurations above is enclosed from **
 | **18** | **63** | **16** | `11.797305477165` | **`12.201967169461`** | **`+0.404662`** | **`12.201967169461`** | `13.166836643584` | `994` | `4.91 s` |
 | **18** | **64** | **16** | `12.332480447954` | **`12.566010484362`** | **`+0.233530`** | **`12.566010484362`** | `13.664552526882` | `1,336` | `4.22 s` |
 | **20** | **62** | **18** | `5.265063105558` | **`5.734635700850`** | **`+0.469573`** | **`5.734635700850`** | `6.169379418493` | `1,124` | `2.42 s` |
-| 20 | 120 | 18 | `33.254271714454` | `32.532795097344` | `-0.721477` | `33.254271714454` | `36.010555374959` | `44,252` | `15.25 s` |
+| 20 | 120 | 18 | `33.254271714454` | `32.532795097344` | `-0.721477` | `33.254271714454` | `35.147286703722` | `44,252` | `15.25 s` |
 | **21** | **63** | **19** | `3.762820438166` | **`4.119847876998`** | **`+0.357027`** | **`4.119847876998`** | `4.473626260377` | `184` | `2.31 s` |
+| **21** | **64** | **19** | `3.939791093676` | **`4.318555111479`** | **`+0.378764`** | **`4.318555111479`** | `4.645072354675` | `840` | `1.83 s` |
 | **32** | **80** | **30** | `0.117340685709` | **`0.124504126070`** | **`+0.007163`** | **`0.124504126070`** | `0.156994815027` | `125` | `4.34 s` |
 
 ## Notable Multi-Orbit Symmetry Structures
@@ -66,7 +70,7 @@ Every newly discovered configuration is non-antipodal (`0` antipodal pairs), inc
 - `(7, 63)`: 3 orbits `[14, 14, 35]` (exact spherical 2-design, covariance spectrum $9 I_7$).
 - `(11, 61)`: 5 orbits `[1, 4, 8, 16, 32]`; `(12, 62)`: 5 orbits `[2, 4, 8, 16, 32]`; `(17, 60)`: 4 orbits `[4, 8, 16, 32]`.
 - `(12, 63)`: 3 orbits `[48, 12, 3]`; `(18, 63)`: 6 orbits `[24, 12, 12, 6, 6, 3]`; `(18, 64)`: 3 orbits `[45, 18, 1]`.
-- `(20, 62)`: 5 orbits `[5, 5, 10, 12, 30]`.
+- `(20, 62)`: 5 orbits `[5, 5, 10, 12, 30]`; `(20, 120)`: Wave-2 $Z_5 \times Z_2^k$ Palais multi-shell (`35.147286703722`, `-4.09%` below MIT).
 - `(32, 80)`: 3 orbits `[32, 24, 24]`.
 
 ## Analytic Soundness Controls & Active 4/4 Tamper Rejection
