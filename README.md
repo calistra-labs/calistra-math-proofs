@@ -186,18 +186,23 @@ $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, $u(0,t) = 0
 
 ## 5. Minimal Harmonic Energy World Records on $S^{n-1}$ (`harmonic-energy/`)
 
-Eleven explicit $N$-point unit-sphere configurations strictly improving Henry Cohn's live MIT Minimal Harmonic Energy table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8, 2026) across dimensions $n \in \{7, 10, 11, 12, 17, 18, 20\}$ ($N \in \{60, 61, 62, 63, 64\}$), polished to 106-bit Double-Double precision ($\max_i |\|x_i\|_2 - 1| < 8 \times 10^{-32}$, $\|\operatorname{grad} E_n\|_\infty < 10^{-29}$) and independently certified from lossless hex-float coordinates by the standalone zero-dependency ISO C11 outward-rounded 106-bit EFT DDI verifier `harmonic-energy/harmonic_energy_c11_verifier.c` (4/4 analytic controls + 4/4 active `--tamper-test` rejection):
+Sixteen explicit $N$-point unit-sphere configurations strictly improving Henry Cohn's live MIT Minimal Harmonic Energy table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8, 2026) across dimensions $n \in \{7, 10, 11, 12, 16, 17, 18, 20, 32\}$ ($N \in \{60..64, 80, 256\}$), polished to 106-bit Double-Double precision ($\max_i |\|x_i\|_2 - 1| \le 1.10 \times 10^{-31}$, $\|\operatorname{grad} E_n\|_\infty < 10^{-29}$) and independently certified from lossless hex-float coordinates by the standalone zero-dependency ISO C11 outward-rounded 106-bit EFT DDI verifier `harmonic-energy/harmonic_energy_c11_verifier.c` (4/4 analytic controls + 4/4 active `--tamper-test` rejection):
 
 - **`n=7, N=63`**: `580.205825234758 < 580.5552292483` (`-0.349404`, ref `[4]`)
 - **`n=10, N=64`**: `227.447372699231 < 227.4787241360` (`-0.031351`, ref `[4]`)
 - **`n=11, N=61`**: `143.485817880225 < 143.7009592397` (`-0.215141`, ref `[4]`)
 - **`n=11, N=62`**: `149.508415069700 < 149.5890128335` (`-0.080598`, ref `[4]`)
+- **`n=12, N=61`**: `102.227157576573 < 102.2526006266` (`-0.025443`, ref `[4]`)
 - **`n=12, N=62`**: `106.250035149053 < 106.5309652321` (`-0.280930`, ref `[4]`)
-- **`n=12, N=63`**: `110.523838667923 < 110.7109666530` (`-0.187128`, ref `[4]`)
+- **`n=12, N=63`**: `110.442357866235 < 110.7109666530` (`-0.268609`, ref `[4]`, improved over prior `110.523839`)
 - **`n=12, N=64`**: `114.856138058405 < 114.9164843912` (`-0.060346`, ref `[4]`)
+- **`n=16, N=256`**: `887.221509352305 < 892.5484983477` (`-5.326989`, ref `[43]`)
 - **`n=17, N=60`**: `16.548434919636 < 16.5852280982` (`-0.036793`, ref `[41]`)
 - **`n=17, N=61`**: `17.307362023588 < 17.3109753324` (`-0.003613`, ref `[5]`)
 - **`n=18, N=62`**: `12.673732910016 < 12.6826382799` (`-0.008905`, ref `[41]`)
+- **`n=18, N=63`**: `13.166836643584 < 13.1908994549` (`-0.024063`, ref `[41]`)
+- **`n=18, N=64`**: `13.664552526882 < 13.7319579312` (`-0.067405`, ref `[41]`)
 - **`n=20, N=62`**: `6.169379418493 < 6.1800039402` (`-0.010625`, ref `[4]`)
+- **`n=32, N=80`**: `0.156994815027 < 0.1573625129` (`-0.000368`, ref `[18]`, 32D final MIT table row)
 
 Compile and run `harmonic-energy/harmonic_energy_c11_verifier.c` (`cc -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror`) against `--self-test --tamper-test`, `controls/*.hev1.txt`, and `certificates/*.hev1.txt` (see `harmonic-energy/README.md`).
