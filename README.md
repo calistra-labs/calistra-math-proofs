@@ -1,6 +1,6 @@
 # Calistra Labs — Independently Verified Mathematical Proof Certificates
 
-Exact kissing-number certificates (Wave 1: 16 dims `d = 12..23, 25..27, 29`; Wave 2: 9 further improvements `d = 15, 27, 29, 30, 32..36`), **33 sphere packing density upper-bound certificates** (`d = 11..15, 17..23, 25..44, 46` plus exact `E_8` and `Leech` soundness controls), a 212-bit outward-rounded constant-weight coding upper-bound proof (`A(25, 12, 10) <= 35`), and a computer-assisted study of the inviscid 1D gCLM equation are accompanied by strict ISO C11 verifiers compiled with `-std=c11 -pedantic-errors -Wall -Wextra -Werror`.
+Exact kissing-number certificates (Wave 1: 16 dims `d = 12..23, 25..27, 29`; Wave 2: 9 further improvements `d = 15, 27, 29, 30, 32..36`; Wave 3: 3 further improvements `d = 28, 31, 38`), **37 sphere packing density upper-bound certificates** (`d = 10..15, 17..23, 25..48` plus exact `E_8` and `Leech` soundness controls), a 212-bit outward-rounded constant-weight coding upper-bound proof (`A(25, 12, 10) <= 35`), and a computer-assisted study of the inviscid 1D gCLM equation are accompanied by strict ISO C11 verifiers compiled with `-std=c11 -pedantic-errors -Wall -Wextra -Werror`.
 
 External peer review is pending. Every verifier checks its certificates from raw mathematical coefficients without relying on any external solver, multiprecision library, or internal codebase.
 
@@ -12,10 +12,10 @@ External peer review is pending. Every verifier checks its certificates from raw
    Sixteen exact lossless dyadic Bachoc–Vallentin 3-point SDP certificates
    (`bv3_exact_certificate_v1`, Theorem 4.2 of Bachoc & Vallentin, *J. Amer. Math. Soc.*
    21, 2008) covering $d = 12\text{--}23,\, 25\text{--}27,\, 29$ (`d_BV = 22..26`). Against Henry Cohn’s December 8, 2026 MIT table (which already incorporated our Dec 6 commit `ffaa8b06804a964c54fee3acef3be049177bd57b` for $d = 15\text{--}18$), thirteen dimensions were strictly lowered (`d = 14, 16..23, 25..27, 29`, combined new reduction of **4,977**; cumulative **5,002** across 14 dimensions vs. the pre-Dec 6 baseline). [MIT table](https://cohn.mit.edu/kissing-numbers/) · [Cai et al. certificates](https://github.com/jyyskywalker/Kissing_Number_Numeric_Upper_Bound/tree/521f79881183fc4852e0b096de0bebd6321d596d) · [Hashimoto certificates](https://doi.org/10.5281/zenodo.24815979)
-2. **Kissing-Number Upper Bounds — Wave 2 (`kissing-upper-bounds/wave2/`)** —
-   Nine further exact dyadic Bachoc–Vallentin 3-point SDP certificates (`d_BV = 26` for $d = 15$, `d_BV = 24` for $d = 27, 29, 30, 32, 33, 34, 35, 36$) strictly improving on the live December 8, 2026 MIT table (including Wave 1) by a combined **87,199** (`tau(15) <= 4,851`, `tau(27) <= 519,809`, `tau(29) <= 1,073,065`, `tau(30) <= 1,535,145`, `tau(32) <= 3,157,062`, `tau(33) <= 4,488,275`, `tau(34) <= 6,415,039`, `tau(35) <= 9,129,495`, `tau(36) <= 12,987,549`), all verified with `e1 = 0` and 6/6 active tamper rejection by `kissing-upper-bounds/wave2/verify_bv3_v2.c`.
+2. **Kissing-Number Upper Bounds — Wave 2 & Wave 3 (`kissing-upper-bounds/wave2/`, `kissing-upper-bounds/wave3/`)** —
+   Nine Wave 2 exact dyadic Bachoc–Vallentin 3-point SDP certificates (`d_BV = 26` for $d = 15$, `d_BV = 24` for $d = 27, 29, 30, 32..36$; combined **-87,199**) plus three Wave 3 exact dyadic certificates (`d_BV = 24` for $d = 28, 31, 38$; combined **-154,932**: `tau(28) <= 749,409`, `tau(31) <= 2,211,182`, `tau(38) <= 26,346,940`), bringing total strict kissing-number improvements across Waves 1–3 to **23 of 34 open dimensions** (`67.6%`) in $d = 14\text{--}48$. All Wave 2 and Wave 3 certificates independently pass `kissing-upper-bounds/wave2/verify_bv3_v2.c` (`e1 = 0`, 6/6 tamper rejection), and all Wave 3 certificates additionally pass the upgraded 384-bit `FixIv` pre-split verifier `kissing-upper-bounds/wave3/verify_bv3_v3.c` (`maxErr <= 2.15e-17`).
 3. **Sphere Packing Density Upper Bounds (`sphere-packing-upper-bounds/`)** —
-   **33 exact 106-bit Double-Double Cohn–de Laat–Salmon 3-point SDP certificates** (`calistra-sp3-cds-v1`, Theorem 2.4 of Cohn, de Laat & Salmon, *Three-point bounds for sphere packing*, 2022) strictly improving **33 of the 39 open dimensions** (`84.6%`) on Henry Cohn’s live December 8, 2026 MIT sphere packing table (`https://cohn.mit.edu/sphere-packing/`, previously held by A. Kravatskiy, 2026) across $d = 11\text{--}15,\, 17\text{--}23,\, 25\text{--}44,\, 46$ — including **20 consecutive dimensions $d = 25\text{--}44$** — accompanied by both exact lattice soundness controls **$E_8$ ($d = 8$)** and **Leech ($\Lambda_{24}$, $d = 24$)**. Every certificate passes zero-trust offline verification with exact arbitrary-precision BigInt Bareiss PD, exact Error-Free-Transform (`twoSum`/`twoProd`) 106-bit DDI Laguerre + scaled Möbius–Bernstein tail proofs, exact All-Scale Reduction triangle proofs, and 6/6 active tamper rejection in `sphere-packing-upper-bounds/verify_sp3.c`.
+   **37 exact 106-bit Double-Double Cohn–de Laat–Salmon 3-point SDP certificates** (`calistra-sp3-cds-v1`, Theorem 2.4 of Cohn, de Laat & Salmon, *Three-point bounds for sphere packing*, 2022) strictly improving **37 of the 39 open dimensions** (`94.9%`, and **33 of 34 = `97.1%`** in $d = 14\text{--}48$) on Henry Cohn’s live December 8, 2026 MIT sphere packing table (`https://cohn.mit.edu/sphere-packing/`, previously held by A. Kravatskiy, 2026) across $d = 10\text{--}15,\, 17\text{--}23,\, 25\text{--}48$ — including **24 consecutive dimensions $d = 25\text{--}48$** and the first multi-shell ($m_r = 2$) 3-point world-record certificate at $d = 10$ — accompanied by both exact lattice soundness controls **$E_8$ ($d = 8$)** and **Leech ($\Lambda_{24}$, $d = 24$)**. Every certificate passes zero-trust offline verification with exact arbitrary-precision BigInt Bareiss PD, exact Error-Free-Transform (`twoSum`/`twoProd`) 106-bit DDI Laguerre + scaled Möbius–Bernstein tail proofs, exact triangle proofs, and 6/6 active tamper rejection in `sphere-packing-upper-bounds/verify_sp3.c` ($m_r = 1$) and `sphere-packing-upper-bounds/verify_sp3_v2.c` ($m_r \ge 1$, 35× faster on $d \ge 45$).
 4. **Pure-Inviscid 1D gCLM Self-Similar PDE Blowup (`inviscid-gclm-blowup/`)** —
    Outward-rounded weighted-$H^1$ radii-polynomial proof bundles (`.cblw1`) for the pure inviscid ($\nu = 0$) generalized Constantin–Lax–Majda equation $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$. Assuming local well-posedness in the weighted space, the endpoint signs and continuous bridge enclose at least one zero of $\beta^*$ in $(0.689066533700,\,0.689066533702)$. The verifier checks 492 patches and 491 junctions on $[0.58,0.70]$. The Lean export covers the final scalar contraction inequalities.
 5. **Constant-Weight Code Upper Bound `A(25, 12, 10) <= 35` (`constant-weight-codes/`)** —
@@ -30,6 +30,7 @@ Every certificate and tamper-rejection test is verified offline with strict ISO 
 ```sh
 sh verify_all.sh              # Wave 1 Kissing (16 dims) + gCLM (492 patches) + A(25,12,10)
 sh verify_wave2_and_sp3.sh    # Wave 2 Kissing (9 dims) + SP3-CDS Controls (E_8, Leech) + Sphere Packing (33 dims)
+sh verify_wave3.sh            # Wave 3 Kissing (d = 28, 31, 38) + SP3-CDS Controls + Sphere Packing (d = 10, 45, 47, 48)
 sha256sum -c SHA256SUMS
 ```
 
@@ -81,18 +82,32 @@ Comparison against Henry Cohn’s live December 8, 2026 MIT table (`https://cohn
 
 **Combined Wave 2 reduction over live MIT table:** **-87,199** across 9 dimensions.
 
-**Independent C11 verification (`kissing-upper-bounds/verify_bv3.c` & `kissing-upper-bounds/wave2/verify_bv3_v2.c`):**
+**Independent C11 verification (`kissing-upper-bounds/verify_bv3.c`, `kissing-upper-bounds/wave2/verify_bv3_v2.c`, & `kissing-upper-bounds/wave3/verify_bv3_v3.c`):**
 1. Parses exact dyadic rationals in $\mathbb{Z}[1/2]$ directly from lossless ASCII C99 hex-float pairs `[hi, lo]`.
 2. Verifies exact strict positive definiteness of every matrix $G_0, \dots, G_{d_{\mathrm{BV}}}$ and $b$ via exact arbitrary-precision fraction-free Bareiss $L D L^\top$ factorization with per-entry self-certifying integer Schur-complement identity $p_k M^{(k+1)}_{ij} + M^{(k)}_{ki} M^{(k)}_{kj} = M^{(k)}_{kk} M^{(k)}_{ij}$ and strictly positive pivots $p_{k+1} > 0$, plus exact $a_k \ge 0$.
-3. Reconstructs the 3-variable Bachoc–Vallentin polynomial $T(u,v,t)$ and root 3D Bernstein tensor on $[-1, 1/2]^3$ in exact 256-bit fixed-point arithmetic (`2^-256` quantum), then proves $T(u,v,t) \le 0$ on the entire Gram-determinant domain $D$ via rigorous IEEE-754 centered-error outward 3D de Casteljau branch-and-bound (with startup IEEE-754 binary64 self-test).
+3. Reconstructs the 3-variable Bachoc–Vallentin polynomial $T(u,v,t)$ and root 3D Bernstein tensor on $[-1, 1/2]^3$ in exact 256-bit fixed-point arithmetic (`2^-256` quantum; `verify_bv3_v3.c` adds exact 384-bit `FixIv` pre-splitting for high-magnitude boxes and lowers the DD-to-double handoff to `max_mag <= 1e-3`, tightening enclosures by $>1{,}000\times$ to `maxErr <= 2.15e-17`), then proves $T(u,v,t) \le 0$ on the entire Gram-determinant domain $D$ via rigorous IEEE-754 centered-error outward 3D de Casteljau branch-and-bound (with startup IEEE-754 binary64 self-test).
 4. Reconstructs $g(u)+1$ on $[-1, 1/2]$ in 256-bit fixed-point arithmetic and proves $g(u)+1 \le 0$ via pure 1D Bernstein de Casteljau branch-and-bound (`e1 = 0` on all certificates), deriving the integer upper bound directly from Theorem 4.2.
 5. Active 6-mode tamper-rejection check (`t1_neg_a`, `t2_nonpd_G0`, `t3_nonpd_b`, `t4_3d_viol`, `t5_1d_viol`, `t6_bound_viol`).
 
 ---
 
+## 1b-2. Kissing-Number Upper Bounds — Wave 3 (`kissing-upper-bounds/wave3/`)
+
+Three further exact dyadic Bachoc–Vallentin 3-point SDP certificates (`d_BV = 24`) strictly improving Henry Cohn’s live December 8, 2026 MIT table (`https://cohn.mit.edu/kissing-numbers/`). All 3 certificates independently pass both `kissing-upper-bounds/wave2/verify_bv3_v2.c` (`exact_rational_ldlt_pd=PASS`, `3d_domain_T_le_0=PASS`, `1d_bernstein_g_plus_1=PASS`, `e1 = 0`, 6/6 tamper rejection) and `kissing-upper-bounds/wave3/verify_bv3_v3.c` (exact 384-bit `FixIv` pre-split, `maxErr <= 2.15e-17`).
+
+| Dim $d$ | Degree $d_{\mathrm{BV}}$ | Known Lower | Live MIT Upper (2026-12-08) | Certified Real Upper | **Certified Int Upper** | Delta vs Live MIT | Certificate File |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 28 | 24 | 223,528 | 752,292 | `749409.613589` (`0x1.6dec33a2861bbp+19`) | **749,409** | **-2,883** | `wave3/certs/kissing_d28.cert.json` |
+| 31 | 24 | 251,536 | 2,213,487 | `2211182.602436` (`0x1.0deb74d1ca054p+21`) | **2,211,182** | **-2,305** | `wave3/certs/kissing_d31.cert.json` |
+| 38 | 24 | 662,556 | 26,496,684 | `26346940.055225` (`0x1.9205bc0e23345p+24`) | **26,346,940** | **-149,744** | `wave3/certs/kissing_d38.cert.json` |
+
+**Combined Wave 3 reduction over live MIT table:** **-154,932** across 3 dimensions (**23 of 34 open dimensions** improved across Waves 1–3 in $d = 14\text{--}48$).
+
+---
+
 ## 1c. Sphere Packing Density Upper Bounds (`sphere-packing-upper-bounds/`)
 
-Comparison against Henry Cohn’s live December 8, 2026 MIT sphere packing table (`https://cohn.mit.edu/sphere-packing/`, where all 39 open dimensions $n \in \{9\text{--}23, 25\text{--}48\}$ are currently held by A. Kravatskiy, 2026). All certificates use the Cohn–de Laat–Salmon 3-point bound (Theorem 2.4, cyclic single-shell kernel $h(v) = v^a e^{-b(v-1)}$ with $b \ge a$, jointly optimized $(f, Q)$ in 106-bit Double-Double arithmetic) and independently pass `sphere-packing-upper-bounds/verify_sp3.c` (`exact_bigint_pd=PASS`, `pair_compact=PASS`, `pair_tail=PASS`, `tri=(PASS,PASS,PASS,PASS)`, `active_tamper_rejection=6/6`).
+Comparison against Henry Cohn’s live December 8, 2026 MIT sphere packing table (`https://cohn.mit.edu/sphere-packing/`, where all 39 open dimensions $n \in \{9\text{--}23, 25\text{--}48\}$ are currently held by A. Kravatskiy, 2026). All certificates use the Cohn–de Laat–Salmon 3-point bound (Theorem 2.4, jointly optimized $(f, Q)$ in 106-bit Double-Double arithmetic; single-shell $m_r = 1$ cyclic kernel $h(v) = v^a e^{-b(v-1)}$ with $b \ge a$ on $d = 11\text{--}15,\, 17\text{--}23,\, 25\text{--}48$, and multi-shell $m_r = 2$ kernel on $d = 10$). All 33 original $m_r = 1$ certificates pass `sphere-packing-upper-bounds/verify_sp3.c`, and all Wave 3 additions ($d = 10, 45, 47, 48$) plus exact controls pass `sphere-packing-upper-bounds/verify_sp3_v2.c` (`exact_bigint_pd=PASS`, `pair_compact=PASS`, `pair_tail=PASS`, `tri=(PASS,PASS,PASS,PASS)`, `active_tamper_rejection=6/6`).
 
 ### Exact Lattice Soundness Controls (`sphere-packing-upper-bounds/controls/`)
 
@@ -101,10 +116,11 @@ Comparison against Henry Cohn’s live December 8, 2026 MIT sphere packing table
 | **$E_8$** | 8 | `0.2536695079010480` | **`<= 0.2536731562154692`** | `+0.0014%` | `0.442 s` | `controls/sp3_d8_E8_control.cert.json` |
 | **Leech ($\Lambda_{24}$)** | 24 | `0.0019295743094039` | **`<= 0.0019299999602681`** | `+0.0221%` | `2.365 s` | `controls/sp3_d24_Leech_control.cert.json` |
 
-### 33 Certified Improvements Over Live MIT Sphere Packing Table (`sphere-packing-upper-bounds/certs/`)
+### 37 Certified Improvements Over Live MIT Sphere Packing Table (`sphere-packing-upper-bounds/certs/`)
 
 | Dim $d$ | Radial $D$ | Angular $d_{\mathrm{ang}}$ | Live MIT Upper (2026-12-08) | **Calistra Certified Upper** | Improvement vs MIT | Certificate File |
 |---:|---:|---:|---:|---:|---:|---|
+| 10 *(mr=2)* | 75 | 22 | `0.1433302815657680` | **`<= 0.1432401675075373`** | **-0.063%** | `certs/sp3_d10.cert.json` |
 | 11 | 65 | 18 | `0.1066389960195138` | **`<= 0.1065561531045340`** | **-0.078%** | `certs/sp3_d11.cert.json` |
 | 12 | 65 | 20 | `0.0795031060367749` | **`<= 0.0793389817999040`** | **-0.206%** | `certs/sp3_d12.cert.json` |
 | 13 | 65 | 20 | `0.0599050256891010` | **`<= 0.0598323217401140`** | **-0.121%** | `certs/sp3_d13.cert.json` |
@@ -137,13 +153,16 @@ Comparison against Henry Cohn’s live December 8, 2026 MIT sphere packing table
 | 42 | 85 | 36 | `0.0000036195942903` | **`<= 0.0000036171520544`** | **-0.067%** | `certs/sp3_d42.cert.json` |
 | 43 | 85 | 36 | `0.0000026096189902` | **`<= 0.0000026024976074`** | **-0.273%** | `certs/sp3_d43.cert.json` |
 | 44 | 95 | 38 | `0.0000018326064498` | **`<= 0.0000018263411403`** | **-0.342%** | `certs/sp3_d44.cert.json` |
+| 45 | 95 | 38 | `0.0000012613300683` | **`<= 0.0000012602037664`** | **-0.089%** | `certs/sp3_d45.cert.json` |
 | 46 | 95 | 38 | `0.0000008712449980` | **`<= 0.0000008712246778`** | **-0.002%** | `certs/sp3_d46.cert.json` |
+| 47 | 95 | 38 | `0.0000005937695380` | **`<= 0.0000005915291370`** | **-0.377%** | `certs/sp3_d47.cert.json` |
+| 48 | 95 | 44 | `0.0000004069146857` | **`<= 0.0000004066849937`** | **-0.056%** | `certs/sp3_d48.cert.json` |
 
-**Independent C11 verification (`sphere-packing-upper-bounds/verify_sp3.c`):**
+**Independent C11 verification (`sphere-packing-upper-bounds/verify_sp3.c` & `sphere-packing-upper-bounds/verify_sp3_v2.c`):**
 1. Parses lossless ASCII C99 hex-float Double-Double pairs (`[hi, lo]`) directly into exact dyadic rationals in $\mathbb{Z}[1/2]$.
 2. Certifies strict positive definiteness of every Gram matrix ($Q_0$, $Q_1$, $G_{0,\text{aug}}$, and $G_l$ for $l = 1 \dots d_{\mathrm{ang}}$) via exact arbitrary-precision fraction-free Bareiss $L D L^\top$ factorization.
 3. Reconstructs the radial Laguerre expansion $p(s)$ in exact Error-Free-Transform (`twoSum`/`twoProd`) 106-bit Double-Double Interval (DDI) arithmetic and certifies $p(s) \le 0$ on $[s_0, s_{\mathrm{cut}}]$ (mean-value-form DDI branch-and-bound) and on $[s_{\mathrm{cut}}, +\infty)$ (106-bit DDI shifted-Taylor scaled Möbius–Bernstein de Casteljau).
-4. For the single-shell $b \ge a$ cyclic kernel, certifies the exact All-Scale Reduction theorem globally across all $(T, u, t) \in [1, \infty) \times [1, \infty) \times [-1, 1]$: (i) $Q(t) \le -\delta_Q < 0$ on $[-1, 1/2]$, (ii) $Q(t) < 0$ or $Q'(t) > 0$ on $[1/2, 1]$, (iii) 2D $T = 1$ mean-value-form triangle inequality on $[1, u_{\max}] \times [-1, 1]$, and (iv) analytic $u \ge u_{\max}$ tail $< \delta_Q$, then derives $\Delta(d) \le \operatorname{vol}(B^d) (f(0) + K_{00}) / 2^d$ strictly outward.
+4. For the single-shell $b \ge a$ cyclic kernel ($m_r = 1$), certifies the exact All-Scale Reduction theorem globally across all $(T, u, t) \in [1, \infty) \times [1, \infty) \times [-1, 1]$: (i) $Q(t) \le -\delta_Q < 0$ on $[-1, 1/2]$, (ii) $Q(t) < 0$ or $Q'(t) > 0$ on $[1/2, 1]$, (iii) 2D $T = 1$ mean-value-form triangle inequality on $[1, u_{\max}] \times [-1, 1]$, and (iv) analytic $u \ge u_{\max}$ tail $< \delta_Q$; for multi-shell $m_r \ge 2$ (`d = 10`), `verify_sp3_v2.c` certifies the full 3D compact + 2D $(T, \theta)$ / $(u, \xi)$ tail + asymptotic triangle bounds using precomputed Gegenbauer tables, 4th-order Taylor polynomials (`35×` faster on $d \ge 45$), and 1D/2D/3D mean-value-form centering, then derives $\Delta(d) \le \operatorname{vol}(B^d) (f(0) + K_{00}) / 2^d$ strictly outward.
 5. `--tamper-test` enforces 6/6 active tamper rejections across PSD blocks, pair compact/tail inequalities, triangle inequalities, and claimed density bound.
 
 ---
