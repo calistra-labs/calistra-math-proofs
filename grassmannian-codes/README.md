@@ -60,10 +60,44 @@ Compile `verify_grassmannian.c` with any conforming ISO C11 compiler (`-O2 -std=
 for f in certs/*.cert.json; do ./verify_grassmannian "$f" || exit 1; done
 ```
 
+## Standalone Strict ISO C11 Newton–Kantorovich Exact-Existence Verifier (`verify_grassmannian_kant.c`)
+
+Independently of the solver and polar-enclosure checker, `verify_grassmannian_kant.c` is a standalone, zero-dependency strict ISO C11 verifier using compiler-independent 106-bit EFT double-double ball arithmetic (`ddi_t = {hi, lo, rad}`, no rounding-mode pragmas) that rigorously encloses the polar shift (`pShift`), tangent-complement orthogonality defect (`qShift`), orbit-match error (`orbErr`), entrywise Jacobian radii, and right-inverse defect `kappa >= ||I_M - J(Q) R||_inf` strictly outward to confirm `h_K = 2 rho_R eta L / (1 - kappa)^2 < 1` (exact attainment of the rational simplex bound via the Newton–Kantorovich theorem).
+
+```sh
+"$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off \
+   verify_grassmannian_kant.c -lm -o verify_grassmannian_kant
+
+./verify_grassmannian_kant certs/grassmannian_m6_n3_N17.cert.json 3:2:2:2:1:1:5
+./verify_grassmannian_kant certs/grassmannian_m7_n3_N23.cert.json 3:3:2:2:1:1:7
+./verify_grassmannian_kant certs/grassmannian_m10_n2_N28.cert.json 2:8:2:10:2:0:9
+./verify_grassmannian_kant certs/grassmannian_m16_n2_N49.cert.json 2:12:4:13:2:0:18
+./verify_grassmannian_kant --tamper-test certs/grassmannian_m6_n3_N17.cert.json 3:2:2:2:1:1:5
+./verify_grassmannian_kant --tamper-test certs/grassmannian_m10_n2_N28.cert.json 2:8:2:10:2:0:9
+```
+
+| Row | Exact Bound | Symmetry Action | `D / M` (slack) | `pShift` | `qShift` | `orbErr` | `eta` | `kappa` | `h_K` | Certified Ball |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Gr(3,6) N=17` | `51/32` | `Z_3(2,2,f=2[1,1],k=5)` | `51 / 45` (`+1`) | `<= 1.12e-32` | `<= 2.20e-16` | `<= 9.70e-33` | `<= 8.423e-31` | `<= 5.706e-12` | `6.834e-25` | `<= 1.164e-28` |
+| `Gr(3,7) N=23` | `138/77` | `Z_3(3,2,f=2[1,1],k=7)` | `92 / 85` (`+0`) | `<= 1.43e-32` | `<= 2.31e-16` | `<= 9.02e-33` | `<= 1.579e-30` | `<= 7.680e-11` | `2.547e-23` | `<= 8.364e-28` |
+| `Gr(2,10) N=28` | `224/135` | `Z_2(8,2,f=10[2,0],k=9)` | `264 / 235` (`+0`) | `<= 1.72e-32` | `<= 3.35e-16` | `<= 5.13e-289` | `<= 1.360e-30` | `<= 2.479e-09` | `7.517e-22` | `<= 3.821e-27` |
+| `Gr(2,16) N=49` | `343/192` | `Z_2(12,4,f=13[2,0],k=18)` | `764 / 692` (`+0`) | `<= 1.54e-32` | `<= 4.55e-16` | `<= 5.13e-289` | `<= 2.192e-30` | `<= 8.102e-08` | `7.156e-20` | `<= 3.578e-26` |
+
+Both active 4/4 `--tamper-test` suites (`Z_3` on `Gr(3,6) N=17` and `Z_2` on `Gr(2,10) N=28`) reject 4/4 attacks via distinct mathematical gates (orbit break `+1e-20` on `u_lo`, equivariant perturbation `+1e-6`, duplicate representative frame, and forged rational simplex numerator `+1`). See `kant_c11_verification_receipt.txt`.
+
+### Tightened Equivariant Submersion Census (770 Open Simplex-Range Rows, `m <= 16`)
+
+Applying exact involution-rank (`L_4 = min(n, a+b, 2c, m-n)`), `Z_3` quadratic trace-vs-chordal (`3 y - (2.25/L) y^2 >= d_c^2_*`), size-2 orbit subset-Welch, `Z_4` symmetric+skew overlap (`||U^T sigma U||_F^2 = ||M_sym||_F^2 + ||M_skew||_F^2`), and `D_3` reflection-fixed obstructions across the 3,511-row table yields:
+- `Z_2` (`slack >= 0`, all 770 open rows): **2** rows (`Gr(2,10) N=28`, `Gr(2,16) N=49`) — both permanently closed 100% above.
+- `Z_3` (`slack >= 0`, all 770 open rows): **3** rows (`Gr(3,6) N=17`, `Gr(3,7) N=23` — both permanently closed 100% above — plus `Gr(4,12) N=63`, `Z_3(0,6,f=9[0,2],k=18)`, `slack = +1`, open at residual `2.188e-3`).
+- `Z_4`, `D_3`, `V_4` (`slack >= 0`, open rows with `gap < 5e-3`, `N <= 90` plus focus records): `Z_4 = 1` (`Gr(2,16) N=49`, `slack = +2`, already closed via `Z_2`), `D_3 = 1` (`Gr(2,16) N=49`, `slack = +0`, already closed via `Z_2`), `V_4 = 0`.
+
 ## Directory Layout
 
-- `verify_grassmannian.c` — Standalone zero-dependency strict ISO C11 verifier (`-std=c11 -pedantic-errors -Wall -Wextra -Werror`).
+- `verify_grassmannian.c` — Standalone zero-dependency strict ISO C11 polar-enclosure verifier (`-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off`).
+- `verify_grassmannian_kant.c` — Standalone zero-dependency strict ISO C11 106-bit DDI Newton–Kantorovich exact-existence verifier (`Z_2`/`Z_3`).
 - `certs/grassmannian_m<m>_n<n>_N<N>.cert.json` — Exact 106-bit Double-Double hex-float proof certificates (`calistra-grassmannian-v1`).
 - `cohn-txt/<m>-<n>-<N>.txt` — Plain-decimal column-frame files formatted for submission to Henry Cohn's MIT table.
-- `c11_verification_receipt.txt` — Complete standalone C11 self-test, 4/4 tamper-test, 16/16 record verification log, and Newton–Kantorovich exact existence summary.
-- `SHA256SUMS.txt` — SHA-256 checksums for all 35 verified files in `grassmannian-codes/`.
+- `c11_verification_receipt.txt` — Standalone C11 polar-enclosure self-test, 4/4 tamper-test, and 16/16 record verification log.
+- `kant_c11_verification_receipt.txt` — Standalone C11 Newton–Kantorovich 4/4 exact-closure proofs and dual 4/4 tamper-test receipt (`Z_3` and `Z_2`).
+- `SHA256SUMS.txt` — SHA-256 checksums for all 37 verified files in `grassmannian-codes/`.
