@@ -417,8 +417,8 @@ static Iv iv_exp_pt(double x) {
     double rem = 1e-24;
     if (rm > 0.5) {
         double p = 1.0;
-        for (int m = 1; m <= 21; ++m) p *= rm / (double)m;
-        rem = p * 3.0;
+        for (int m = 1; m <= 21; ++m) p = mul_hi(p, div_hi(rm, (double)m));
+        rem = mul_hi(p, 3.0);
     }
     sum = iv_add(sum, iv_of(-rem, rem));
     double lo = ldexp(sum.lo, k); if (lo < 0.0) lo = 0.0;
@@ -447,8 +447,8 @@ static Iv iv_log_pt(double x) {
     double rem = 1e-22;
     if (um > 0.0) {
         double up = um;
-        for (int k = 0; k < 22; ++k) up *= um;
-        double den = 1.0 - um * um; if (den < 0.5) den = 0.5;
+        for (int k = 0; k < 22; ++k) up = mul_hi(up, um);
+        double den = sub_lo(1.0, mul_hi(um, um)); if (den < 0.5) den = 0.5;
         rem = div_hi(mul_hi(2.0, up), mul_lo(23.0, den));
     }
     const double l2 = 0.69314718055994528622676398299518041312694549560546875;
@@ -525,7 +525,7 @@ static DD dd_div(DD a, DD b) {
     DD s = dd_quick_two_sum(q1, q2);
     return dd_add(s, (DD){q3, 0.0});
 }
-static double dd_mag(DD a) { return add_hi(fabs(a.h), fabs(a.l)); }
+static double dd_abs_hi(DD a) { return add_hi(fabs(a.h), fabs(a.l)); }
 static DDI ddi_pt(double x) { DDI r = {{x, 0.0}, 0.0}; return r; }
 static DDI ddi_from_dd(double h, double l) {
     DD s = dd_two_sum(h, l);
@@ -557,32 +557,70 @@ static DDI ddi_mul(DDI a, DDI b) {
     DD y2 = dd_two_sum(y1.h, x3.h);
     DD t = dd_two_sum(p.l, y2.h);
     DD v = dd_two_sum(p.h, t.h);
-    double ma = dd_mag(a.v), mb = dd_mag(b.v);
+    double ma = dd_abs_hi(a.v), mb = dd_abs_hi(b.v);
     double dropped = add_hi(add_hi(add_hi(fabs(x1.l), fabs(x2.l)), add_hi(fabs(x3.l), fabs(y1.l))),
                             add_hi(fabs(y2.l), fabs(t.l)));
     double prop = add_hi(add_hi(mul_hi(ma, b.rad), mul_hi(mb, a.rad)), mul_hi(a.rad, b.rad));
     DDI out = {v, add_hi(prop, dropped)};
     return out;
 }
+static double ddi_abs_lo(DDI b) {
+    /* Rigorous lower bound on min_{y in [b]} |y| = max(0, |b.v.h + b.v.l| - b.rad).
+     * Exact Knuth TwoSum guarantees b.v.h + b.v.l == s.h + s.l in R with sign(s.h + s.l) == sign(s.h),
+     * handling opposite-sign limbs without overestimating |b.v|; exact EFT subtraction bounds |b.v| - b.rad. */
+    if (!isfinite(b.v.h) || !isfinite(b.v.l) || !isfinite(b.rad) || b.rad < 0.0) return 0.0;
+    DD s = dd_two_sum(b.v.h, b.v.l);
+    if (!isfinite(s.h) || !isfinite(s.l)) return 0.0;
+    if (s.h == 0.0 && s.l == 0.0) return 0.0;
+    DD ab = (s.h > 0.0 || (s.h == 0.0 && s.l > 0.0)) ? s : (DD){-s.h, -s.l};
+    DDI diff = ddi_sub((DDI){ab, 0.0}, ddi_pt(b.rad));
+    if (!isfinite(diff.v.h) || !isfinite(diff.v.l) || !isfinite(diff.rad)) return 0.0;
+    double mb_lo = sub_lo(add_lo(diff.v.h, diff.v.l), diff.rad);
+    return (isfinite(mb_lo) && mb_lo > 0.0) ? mb_lo : 0.0;
+}
 static bool ddi_div(DDI a, DDI b, DDI *out) {
-    double mb_lo = sub_lo(dd_mag(b.v), b.rad);
+    if (!isfinite(a.v.h) || !isfinite(a.v.l) || !isfinite(a.rad) || a.rad < 0.0) return false;
+    double mb_lo = ddi_abs_lo(b);
     if (!(mb_lo > 0.0)) return false;
-    DD q = dd_div(a.v, b.v);
-    double mq = dd_mag(q);
+    DD an = dd_two_sum(a.v.h, a.v.l);
+    DD bn = dd_two_sum(b.v.h, b.v.l);
+    if (!isfinite(an.h) || !isfinite(an.l) || !isfinite(bn.h) || !isfinite(bn.l) || bn.h == 0.0) return false;
+    DD q = dd_div(an, bn);
+    if (!isfinite(q.h) || !isfinite(q.l)) return false;
+    double mq = dd_abs_hi(q);
     /* Exact self-certifying residual identity: a_v/b_v - q = (a_v - q*b_v)/b_v */
-    DDI qa = ddi_mul(ddi_from_dd(q.h, q.l), ddi_from_dd(b.v.h, b.v.l));
-    DDI rem = ddi_sub(ddi_from_dd(a.v.h, a.v.l), qa);
-    double rem_hi = add_hi(dd_mag(rem.v), rem.rad);
+    DDI qa = ddi_mul(ddi_from_dd(q.h, q.l), ddi_from_dd(bn.h, bn.l));
+    DDI rem = ddi_sub(ddi_from_dd(an.h, an.l), qa);
+    double rem_hi = add_hi(dd_abs_hi(rem.v), rem.rad);
     double num = add_hi(add_hi(a.rad, mul_hi(mq, b.rad)), rem_hi);
     double r = div_hi(num, mb_lo);
     out->v = q;
     out->rad = r;
-    return isfinite(q.h) && isfinite(q.l) && isfinite(r);
+    return isfinite(q.h) && isfinite(q.l) && isfinite(r) && r >= 0.0;
 }
 static Iv ddi_to_iv(DDI a) {
     double lo = sub_lo(add_lo(a.v.h, a.v.l), a.rad);
     double hi = add_hi(add_hi(a.v.h, a.v.l), a.rad);
     return iv_of(lo, hi);
+}
+static bool verify_ddi_arithmetic_self_test(void) {
+    /* Adversarial opposite-sign limb test: 1 / ((1 - 2^-54) +/- (1 - 2^-53)).
+     * Exact lower divisor endpoint is 2^-54, so quotient upper endpoint must be >= 2^54. */
+    DDI one = ddi_pt(1.0);
+    DDI b_pos = {{1.0, -ldexp(1.0, -54)}, 1.0 - ldexp(1.0, -53)};
+    DDI q;
+    if (!ddi_div(one, b_pos, &q)) return false;
+    if (!(ddi_to_iv(q).hi >= ldexp(1.0, 54))) return false;
+    /* Symmetric negative opposite-sign limb test: 1 / ((-1 + 2^-54) +/- (1 - 2^-53)) <= -2^54. */
+    DDI b_neg = {{-1.0, ldexp(1.0, -54)}, 1.0 - ldexp(1.0, -53)};
+    if (!ddi_div(one, b_neg, &q)) return false;
+    if (!(ddi_to_iv(q).lo <= -ldexp(1.0, 54))) return false;
+    /* Zero-touching / zero-straddling opposite-sign divisors MUST be rejected. */
+    DDI b_zero = {{1.0, -ldexp(1.0, -54)}, 1.0 - ldexp(1.0, -54)};
+    if (ddi_div(one, b_zero, &q)) return false;
+    DDI b_straddle = {{1.0, -ldexp(1.0, -53)}, 1.0 - ldexp(1.0, -54)};
+    if (ddi_div(one, b_straddle, &q)) return false;
+    return true;
 }
 static Iv iv_vol_ball(uint32_t n) {
     Iv pi = iv_pi(), num = iv_pt(1.0), den = iv_pt(1.0), out;
@@ -1655,8 +1693,16 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
 }
 
 int main(int argc, char **argv) {
+    if (!verify_ddi_arithmetic_self_test()) {
+        fprintf(stderr, "SP3_C11_CHECK FAIL arithmetic_self_test\n");
+        return 3;
+    }
+    if (argc == 2 && strcmp(argv[1], "--self-test") == 0) {
+        printf("SP3_C11_SELF_TEST PASS (ddi_div opposite-sign limb + zero-straddle soundness verified)\n");
+        return 0;
+    }
     if (argc < 2) {
-        fprintf(stderr, "Usage: %s <sp3_cds.cert.json> [--tamper-test]\n", argv[0]);
+        fprintf(stderr, "Usage: %s <sp3_cds.cert.json> [--tamper-test] | --self-test\n", argv[0]);
         return 2;
     }
     const char *path = argv[1];

@@ -11,6 +11,7 @@ This directory packages **1,322 verified updates** to the live MIT Grassmannian 
 
 - **17 strictly improved lower-bound packings** exceeding the current table entries (margin $\Delta \in [+1.36 \times 10^{-9},\ +1.45 \times 10^{-4}]$), formatted in plain-decimal column-frame files `../cohn-txt/<m>-<n>-<N>.txt` and accompanied by exact 106-bit Double-Double hex-float certificates `../certs/grassmannian_m<m>_n<n>_N<N>.cert.json`.
 - **Zero-trust polar-enclosure verification:** Every packing is certified by `../verify_grassmannian.c` (`-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off`), which rigorously bounds the exact polar orthonormal factor $Q_i = U_i (U_i^\top U_i)^{-1/2}$ outward from $\|U_i^\top U_i - I_n\|_F \le 6.00 \times 10^{-32}$ (`17/17 [PASS]`, `4/4` active `--tamper-test` rejection; see `../c11_verification_receipt.txt`).
+- **Complete written mathematical proofs (all 13 exact dual-rank closures + all 4 simplex attainment cases):** [`../PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md`](../PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md).
 - **4 permanent 100% simplex-bound closures (previously marked *unclear* or open):**
   - $\mathrm{Gr}(3, 6), N = 17$ at exact $d_c^2 = 51/32$ ($\mathbb{Z}_3$-equivariant Newton–Kantorovich, $h_K \le 6.83 \times 10^{-25}$)
   - $\mathrm{Gr}(3, 7), N = 23$ at exact $d_c^2 = 138/77$ ($\mathbb{Z}_3$-equivariant Newton–Kantorovich, $h_K \le 2.55 \times 10^{-23}$)
@@ -22,7 +23,7 @@ This directory packages **1,322 verified updates** to the live MIT Grassmannian 
 
 ## 2. Upper-Bound & Exact Dual-Rank Updates (`upper_bounds_1305_table_updates.csv`, `../upper-bounds/*.txt`)
 
-- **13 exact 100% dual-rank closures** ($1 \le N n - m < n$, $n \ge 2$): exact rational upper bound $d_c^2 \le n - \frac{Nn - m}{(N - 1)^2}$ matched to `< 1e-31` by explicit 106-bit `DD` Helmert-simplex frames across all 13 unmarked table rows.
+- **13 exact 100% dual-rank closures** (full purely algebraic proof in [`../PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md`](../PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md), Part I) ($1 \le N n - m < n$, $n \ge 2$): exact rational upper bound $d_c^2 \le n - \frac{Nn - m}{(N - 1)^2}$ matched to `< 1e-31` by explicit 106-bit `DD` Helmert-simplex frames across all 13 unmarked table rows.
 - **411 strict improvements over currently listed upper bounds:**
   - **198** $\mathrm{Gr}(1, m)$ rows via antipodal Bachoc–Vallentin 3-point SDP ($\deg = 12$, 212-bit `QDI` PSD verified, closing up to **84.2%** of the open gap).
   - **128** $\mathrm{Gr}(2, m)$ rows via Bachoc 2-point Jack–Jacobi zonal LP ($\deg = 10$, 106-bit outward `DDI` `TriangleBernstein` + active tamper test, closing up to **46.7%**).

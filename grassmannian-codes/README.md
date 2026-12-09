@@ -3,6 +3,7 @@
 Independent, zero-trust 106-bit Double-Double interval (`DDI`) and 212-bit Quad-Double interval (`QDI`) proof certificates and plain-decimal frame files establishing **1,322 certified advances** on [Henry Cohn's MIT Grassmannian Codes table](https://cohn.mit.edu/grassmannian/) (Conway–Hardin–Sloane packings of $N$ subspaces of dimension $n$ in $\mathbb{R}^m$, $m \le 16$, 3,511 rows, snapshot verified 2026-12-09):
 
 - **17 strict lower-bound world records** (`certs/*.cert.json`, `cohn-txt/*.txt`), each independently verified by the standalone zero-dependency strict ISO C11 polar-enclosure verifier (`verify_grassmannian.c`, 17/17 `[PASS]`, 4/4 active `--tamper-test` rejection).
+- **Complete self-contained mathematical proofs for all 17 exact entries (13 dual-rank + 4 simplex attainment):** see [`PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md`](PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md) (Part I: purely algebraic closed-form proof of Theorem 1 upper bound, Theorem 2 exact Helmert-simplex construction, and Proposition 3 strict simplex margin; Part II: complete $\mathbb{Z}_g$-equivariant Welch–Rankin row-sum elimination lemma, polar-chart $C^2$ second-derivative bound $L = \max(10\sqrt{n}+12, 5N)\rho_R^2$, and Newton–Kantorovich / Krawczyk existence theorem verified by `verify_grassmannian_kant.c`).
 - **4 exact 100% simplex-bound closures** ($\mathrm{Gr}(3,6)\,N{=}17$, $\mathrm{Gr}(3,7)\,N{=}23$, $\mathrm{Gr}(2,10)\,N{=}28$, $\mathrm{Gr}(2,16)\,N{=}49$) proved via $\mathbb{Z}_2$- and $\mathbb{Z}_3$-equivariant 106-bit `DDI` Newton–Kantorovich existence certificates (`verify_grassmannian_kant.c`, 4/4 `[PASS]`, dual 4/4 active `--tamper-test` rejection).
 - **13 exact 100% dual-rank sub-simplex closures** (`upper-bounds/dual_rank_13_exact_closures.txt`) closing 13/13 unmarked $n \ge 2$ rows ($N n - m = d \in \{1, \dots, n-1\}$) to their exact rational ceiling $d_c^2 = n - \frac{Nn - m}{(N-1)^2}$ with 106-bit `DD` Helmert-simplex witnesses ($\text{ortho} \le 5.39 \times 10^{-32}$, $\text{pair\_dev} \le 1.39 \times 10^{-32}$).
 - **411 certified upper-bound improvements strictly beating Henry Cohn's listed MIT bounds**:
@@ -127,6 +128,7 @@ Applying exact involution-rank (`L_4 = min(n, a+b, 2c, m-n)`), `Z_3` quadratic t
 ## Directory Layout
 
 - `verify_grassmannian.c` — Standalone zero-dependency strict ISO C11 polar-enclosure verifier (`-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off`).
+- `PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md` — Complete self-contained mathematical proofs for all 13 exact dual-rank sub-simplex entries (Part I) and all 4 exact simplex-bound attainment cases (Part II).
 - `verify_grassmannian_kant.c` — Standalone zero-dependency strict ISO C11 106-bit DDI Newton–Kantorovich exact-existence verifier (`Z_2`/`Z_3`).
 - `certs/grassmannian_m<m>_n<n>_N<N>.cert.json` — Exact 106-bit Double-Double hex-float proof certificates (`calistra-grassmannian-v1`, 17 world records).
 - `cohn-txt/<m>-<n>-<N>.txt` — Plain-decimal column-frame files formatted for submission to Henry Cohn's MIT table (17 world records).

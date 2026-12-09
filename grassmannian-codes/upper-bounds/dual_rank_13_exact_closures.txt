@@ -1,3 +1,4 @@
+# Complete self-contained mathematical proof (Theorem 1 upper bound via ker(U) + Jensen on x/(1-x), Theorem 2 exact Helmert-simplex construction, and Proposition 3 strict improvement over the simplex bound): see ../PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md (Part I).
 === [ENGINE-1] Exact Dual-Rank Sub-Simplex Theorem: d_c^2 <= n - (N*n - m) / (N - 1)^2 (1 <= d < n) ===
 [CLOSED-100%] Gr(2,5) N=3 (d=1) | exact=7/4 (1.7500000000) vs MIT=1.7499999999 (bnd=1.8000000000) | ortho=0.00e+00 pair_dev=0.00e+00
 [CLOSED-100%] Gr(2,7) N=4 (d=1) | exact=17/9 (1.8888888889) vs MIT=1.8888888888 (bnd=1.9047619048) | ortho=1.54e-32 pair_dev=6.16e-33

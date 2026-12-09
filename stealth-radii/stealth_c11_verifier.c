@@ -471,38 +471,85 @@ static DD dd_div(DD a, DD b) {
     return dd_add(s, (DD){q3, 0.0});
 }
 
+static double dd_abs_hi(DD a) { return add_hi(fabs(a.h), fabs(a.l)); }
 static DDI ddi_pt(double x) { DDI r = {{x, 0.0}, 0.0}; return r; }
 static DDI ddi_from_dd(double h, double l) {
-    DD c = dd_quick_two_sum(h, l);
+    DD c = dd_two_sum(h, l);
     DDI r = {c, 0.0}; return r;
 }
 static Iv ddi_to_iv(DDI a) {
-    double lo = out_dn(out_dn(a.v.h + a.v.l) - a.rad);
-    double hi = out_up(out_up(a.v.h + a.v.l) + a.rad);
+    double lo = sub_lo(add_lo(a.v.h, a.v.l), a.rad);
+    double hi = add_hi(add_hi(a.v.h, a.v.l), a.rad);
     return iv_of(lo, hi);
 }
 static DDI ddi_add(DDI a, DDI b) {
-    DD s = dd_add(a.v, b.v);
-    double err = out_up(out_up(a.rad + b.rad) + out_up(fabs(s.h) * 4.0e-31 + 1e-305));
-    DDI r = {s, err}; return r;
+    /* Exact Knuth TwoSum EFT identity: (a.h+a.l)+(b.h+b.l) = v.h+v.l+t.l+w.l */
+    DD s = dd_two_sum(a.v.h, b.v.h);
+    DD t = dd_two_sum(a.v.l, b.v.l);
+    DD w = dd_two_sum(s.l, t.h);
+    DD v = dd_two_sum(s.h, w.h);
+    double dropped = add_hi(fabs(t.l), fabs(w.l));
+    double r = add_hi(add_hi(a.rad, b.rad), dropped);
+    DDI out = {v, r};
+    return out;
 }
 static DDI ddi_sub(DDI a, DDI b) { DDI nb = {{-b.v.h, -b.v.l}, b.rad}; return ddi_add(a, nb); }
+static DD dd_two_prod_safe(double a, double b, double *extra_rad) {
+    if (fabs(a) > 1e148 || fabs(b) > 1e148 || (fabs(a * b) < 1e-290 && a * b != 0.0)) {
+        Iv p = iv_mul(iv_pt(a), iv_pt(b));
+        double pm = 0.5 * (p.lo + p.hi);
+        *extra_rad = add_hi(*extra_rad, add_hi(fabs(p.hi - pm), fabs(pm - p.lo)));
+        DD r = {pm, 0.0};
+        return r;
+    }
+    return dd_two_prod(a, b);
+}
 static DDI ddi_mul(DDI a, DDI b) {
-    DD p = dd_mul(a.v, b.v);
-    double ma = fabs(a.v.h) + fabs(a.v.l), mb = fabs(b.v.h) + fabs(b.v.l);
-    double err = out_up(out_up(ma * b.rad) + out_up(mb * a.rad) + out_up(a.rad * b.rad) +
-                        out_up(fabs(p.h) * 8.0e-31 + 1e-305));
-    DDI r = {p, err}; return r;
+    /* Exact TwoProd/TwoSum EFT identity: (a.h+a.l)*(b.h+b.l) = v.h+v.l+x1.l+x2.l+x3.l+y1.l+y2.l+t.l */
+    double extra = 0.0;
+    DD p = dd_two_prod_safe(a.v.h, b.v.h, &extra);
+    DD x1 = dd_two_prod_safe(a.v.h, b.v.l, &extra);
+    DD x2 = dd_two_prod_safe(a.v.l, b.v.h, &extra);
+    DD x3 = dd_two_prod_safe(a.v.l, b.v.l, &extra);
+    DD y1 = dd_two_sum(x1.h, x2.h);
+    DD y2 = dd_two_sum(y1.h, x3.h);
+    DD t = dd_two_sum(p.l, y2.h);
+    DD v = dd_two_sum(p.h, t.h);
+    double ma = dd_abs_hi(a.v), mb = dd_abs_hi(b.v);
+    double dropped = add_hi(add_hi(add_hi(fabs(x1.l), fabs(x2.l)), add_hi(fabs(x3.l), fabs(y1.l))),
+                            add_hi(add_hi(fabs(y2.l), fabs(t.l)), extra));
+    double prop = add_hi(add_hi(mul_hi(ma, b.rad), mul_hi(mb, a.rad)), mul_hi(a.rad, b.rad));
+    DDI out = {v, add_hi(prop, dropped)};
+    return out;
+}
+static double ddi_abs_lo(DDI b) {
+    if (!isfinite(b.v.h) || !isfinite(b.v.l) || !isfinite(b.rad) || b.rad < 0.0) return 0.0;
+    DD s = dd_two_sum(b.v.h, b.v.l);
+    if (!isfinite(s.h) || !isfinite(s.l)) return 0.0;
+    if (s.h == 0.0 && s.l == 0.0) return 0.0;
+    DD ab = (s.h > 0.0 || (s.h == 0.0 && s.l > 0.0)) ? s : (DD){-s.h, -s.l};
+    DDI diff = ddi_sub((DDI){ab, 0.0}, ddi_pt(b.rad));
+    if (!isfinite(diff.v.h) || !isfinite(diff.v.l) || !isfinite(diff.rad)) return 0.0;
+    double mb_lo = sub_lo(add_lo(diff.v.h, diff.v.l), diff.rad);
+    return (isfinite(mb_lo) && mb_lo > 0.0) ? mb_lo : 0.0;
 }
 static bool ddi_div(DDI a, DDI b, DDI *out) {
-    double bMin = out_dn(fabs(b.v.h) - fabs(b.v.l) - b.rad);
-    if (!(bMin > 0.0)) return false;
-    DD q = dd_div(a.v, b.v);
-    double qAbs = out_up(fabs(q.h) + fabs(q.l));
-    double err = out_up(out_up(out_up(a.rad + out_up(qAbs * b.rad)) / bMin) +
-                        out_up(qAbs * 1.6e-30 + 1e-305));
-    out->v = q; out->rad = err;
-    return true;
+    if (!isfinite(a.v.h) || !isfinite(a.v.l) || !isfinite(a.rad) || a.rad < 0.0) return false;
+    double mb_lo = ddi_abs_lo(b);
+    if (!(mb_lo > 0.0)) return false;
+    DD an = dd_two_sum(a.v.h, a.v.l);
+    DD bn = dd_two_sum(b.v.h, b.v.l);
+    if (!isfinite(an.h) || !isfinite(an.l) || !isfinite(bn.h) || !isfinite(bn.l) || bn.h == 0.0) return false;
+    DD q = dd_div(an, bn);
+    if (!isfinite(q.h) || !isfinite(q.l)) return false;
+    double mq = dd_abs_hi(q);
+    DDI qa = ddi_mul(ddi_from_dd(q.h, q.l), ddi_from_dd(bn.h, bn.l));
+    DDI rem = ddi_sub(ddi_from_dd(an.h, an.l), qa);
+    double rem_hi = add_hi(dd_abs_hi(rem.v), rem.rad);
+    double num = add_hi(add_hi(a.rad, mul_hi(mq, b.rad)), rem_hi);
+    double r = div_hi(num, mb_lo);
+    out->v = q; out->rad = r;
+    return isfinite(q.h) && isfinite(q.l) && isfinite(r) && r >= 0.0;
 }
 
 /* ============================================================================
@@ -673,6 +720,7 @@ static bool qdi_sqrt(QDI a, QDI *out) {
     double numUp = qdi_maxabs_hi(diff);
     double sLo = qdi_lo_d(qdi_from_qd(x));
     double sqLo = out_dn(sqrt(aLo));
+    if (!(sLo > 0.0) || !(sqLo > 0.0)) return false;
     double denLo = add_lo(sLo, sqLo);
     if (!(denLo > 0.0)) return false;
     double r = out_up(numUp / denLo);
@@ -770,17 +818,83 @@ static QDI qdi_exp_neg(QDI x) {
     double expUp = (rAbs <= 1.0) ? 3.0 : add_hi(mul_hi(out_up(exp(rAbs)), 1.05), 1.0);
     sum.rad = add_hi(sum.rad, mul_hi(rem, expUp));
     int sh = (int)(-n);
+    const double minNorm = ldexp(1.0, -1022);
     QDI out;
-    for (int i = 0; i < 4; ++i) out.mid.c[i] = ldexp(sum.mid.c[i], sh);
+    bool anySub = false;
+    for (int i = 0; i < 4; ++i) {
+        out.mid.c[i] = ldexp(sum.mid.c[i], sh);
+        if (sum.mid.c[i] != 0.0 && fabs(out.mid.c[i]) < minNorm) anySub = true;
+    }
     out.rad = ldexp(sum.rad, sh);
-    if (out.rad == 0.0 && sum.rad > 0.0) out.rad = ldexp(1.0, -1022);
+    if ((sum.rad > 0.0 && out.rad < minNorm) || anySub) out.rad = add_hi(out.rad, minNorm);
     return out;
 }
 
 static QD qdi_lo_qd(QDI x) {
-    QDI s = qdi_sub(qdi_from_qd(x.mid), qdi_pt(x.rad));
-    QDI s2 = qdi_sub(qdi_from_qd(s.mid), qdi_pt(out_up(s.rad + 1e-305)));
-    return s2.mid;
+    /* Guaranteed sound 212-bit lower endpoint: returns a QD `lo` satisfying
+     * `lo <= x.mid - x.rad` in R for EVERY finite QDI (including sub-limb rad << ulp(c[3])). */
+    if (!qdi_finite(x)) return qd_from_d(-INFINITY);
+    QDI cur = qdi_sub(qdi_from_qd(x.mid), qdi_pt(x.rad));
+    if (!qdi_finite(cur)) return qd_from_d(-INFINITY);
+    for (int it = 0; it < 16 && cur.rad > 0.0; ++it) {
+        double y = cur.mid.c[3];
+        double y_dn = nextafter(y, -INFINITY);
+        if (isfinite(y_dn)) {
+            double gap_lo = sub_lo(y, y_dn);
+            if (gap_lo > 0.0 && cur.rad <= gap_lo) {
+                /* Exact decrease in R is (y - y_dn) >= gap_lo >= cur.rad, with zero new error. */
+                cur.mid.c[3] = y_dn;
+                cur.rad = 0.0;
+                break;
+            }
+        }
+        double step = cur.rad;
+        if (isfinite(y_dn)) {
+            double gap_hi = sub_hi(y, y_dn);
+            if (isfinite(gap_hi) && step < mul_hi(2.0, gap_hi)) step = mul_hi(2.0, gap_hi);
+        }
+        cur = qdi_sub(qdi_from_qd(cur.mid), qdi_pt(step));
+        if (!qdi_finite(cur)) return qd_from_d(-INFINITY);
+    }
+    if (cur.rad > 0.0) return qd_from_d(qdi_lo_d(cur));
+    return cur.mid;
+}
+
+static bool verify_stealth_arithmetic_self_test(void) {
+    /* 1. Adversarial sub-limb qdi_lo_qd test:
+     *    midpoint = 1 + 2^-60 + 2^-120 + 2^-180, rad = 2^-240 -> lo MUST satisfy mid - lo >= rad. */
+    QDI x1;
+    x1.mid.c[0] = 1.0;
+    x1.mid.c[1] = ldexp(1.0, -60);
+    x1.mid.c[2] = ldexp(1.0, -120);
+    x1.mid.c[3] = ldexp(1.0, -180);
+    x1.rad = ldexp(1.0, -240);
+    QD lo1 = qdi_lo_qd(x1);
+    QDI d1 = qdi_sub(qdi_from_qd(x1.mid), qdi_from_qd(lo1));
+    if (!(qdi_lo_d(d1) >= x1.rad)) return false;
+
+    /* 2. Negative 4-limb midpoint with sub-limb rad = 2^-240. */
+    QDI x2 = qdi_neg(x1);
+    QD lo2 = qdi_lo_qd(x2);
+    QDI d2 = qdi_sub(qdi_from_qd(x2.mid), qdi_from_qd(lo2));
+    if (!(qdi_lo_d(d2) >= x2.rad)) return false;
+
+    /* 3. Single-limb midpoint with tiny rad = 2^-300 and minimum subnormal rad = 2^-1074. */
+    QDI x3 = qdi_pt(1.0); x3.rad = ldexp(1.0, -300);
+    QD lo3 = qdi_lo_qd(x3);
+    if (!(qdi_lo_d(qdi_sub(qdi_from_qd(x3.mid), qdi_from_qd(lo3))) >= x3.rad)) return false;
+    QDI x4 = qdi_pt(1.0); x4.rad = nextafter(0.0, 1.0);
+    QD lo4 = qdi_lo_qd(x4);
+    if (!(qdi_lo_d(qdi_sub(qdi_from_qd(x4.mid), qdi_from_qd(lo4))) >= x4.rad)) return false;
+
+    /* 4. Opposite-sign limb ddi_div adversarial test: 1 / ((1 - 2^-54) +/- (1 - 2^-53)) >= 2^54. */
+    DDI one = ddi_pt(1.0);
+    DDI b_pos = {{1.0, -ldexp(1.0, -54)}, 1.0 - ldexp(1.0, -53)};
+    DDI q;
+    if (!ddi_div(one, b_pos, &q) || !(ddi_to_iv(q).hi >= ldexp(1.0, 54))) return false;
+    DDI b_zero = {{1.0, -ldexp(1.0, -54)}, 1.0 - ldexp(1.0, -54)};
+    if (ddi_div(one, b_zero, &q)) return false;
+    return true;
 }
 
 static bool verify_qd_matrix_pd_qdi(uint32_t m, const QD *M) {
@@ -2688,13 +2802,14 @@ static QD certify_f_lo_qdi(QDI alpha, uint32_t m0, const QD *Q0, const QD *Q1,
             if (!hasAny) { best = capAbove; hasAny = true; }
             continue;
         }
-        bool tight = (fLo.c[0] > 0.0) && ((fMidLo.c[0] - fLo.c[0]) <= 0.015 * fMidLo.c[0]);
+        bool fPos = (qdi_lo_d(qdi_from_qd(fLo)) > 0.0);
+        bool tight = fPos && ((fMidLo.c[0] - fLo.c[0]) <= 0.015 * fMidLo.c[0]);
         if (tight || cur.d >= 22 || (cur.b - cur.a) <= 1e-13) {
-            QD cl = (fLo.c[0] > 0.0) ? fLo : qd_zero();
+            QD cl = fPos ? fLo : qd_zero();
             if (!hasAny || qdi_lo_d(qdi_sub(qdi_from_qd(best), qdi_from_qd(cl))) > 0.0) {
                 best = cl; hasAny = true;
             }
-            if (cl.c[0] == 0.0) { free(st); return qd_zero(); }
+            if (!fPos) { free(st); return qd_zero(); }
             continue;
         }
         if (sp + 2u > cap) { cap *= 2u; st = (Seg *)realloc(st, cap * sizeof(Seg)); }
@@ -2713,13 +2828,13 @@ static QD certify_f_lo_poly_qdi(QDI alpha, uint32_t D, const QDI *pQdi, double r
     QDI sB = qdi_mul(twoPi, qdi_mul(rB, rB));
     double sLo = qdi_lo_d(sA), sHi = qdi_hi_d(sB);
     double m = 0.5 * (sLo + sHi);
-    double dA = m - sLo, dB = sHi - m;
-    double H = out_up(dA > dB ? dA : dB);
+    double dA = sub_hi(m, sLo), dB = sub_hi(sHi, m);
+    double H = (dA > dB) ? dA : dB;
     QDI expLo = qdi_exp_neg(qdi_mul(pi, qdi_mul(rB, rB)));
     if (!(H > 0.0)) {
         QDI pm = eval_lag_qdi(alpha, pQdi, (size_t)D + 1u, qdi_pt(m));
         QD fl = qdi_lo_qd(qdi_mul(pm, expLo));
-        return (fl.c[0] > 0.0) ? fl : qd_zero();
+        return (qdi_lo_d(qdi_from_qd(fl)) > 0.0) ? fl : qd_zero();
     }
     size_t len = (size_t)D + 1u;
     QDI *l0 = (QDI *)calloc(len, sizeof(QDI));
@@ -2763,8 +2878,8 @@ static QD certify_f_lo_poly_qdi(QDI alpha, uint32_t D, const QDI *pQdi, double r
     while (sp > 0u) {
         USeg cur = st[--sp];
         double uM = 0.5 * (cur.a + cur.b);
-        double uDA = uM - cur.a, uDB = cur.b - uM;
-        double uH = out_up(uDA > uDB ? uDA : uDB);
+        double uDA = sub_hi(uM, cur.a), uDB = sub_hi(cur.b, uM);
+        double uH = (uDA > uDB) ? uDA : uDB;
         QDI pM = eval_horner_qdi(b, D, qdi_pt(uM));
         QDI uIv; uIv.mid = qd_from_d(uM); uIv.rad = uH;
         QDI pd = (D >= 1u) ? eval_horner_qdi(b1, D - 1u, uIv) : qdi_pt(0.0);
@@ -2779,13 +2894,14 @@ static QD certify_f_lo_poly_qdi(QDI alpha, uint32_t D, const QDI *pQdi, double r
             if (!hasAny) { best = capAbove; hasAny = true; }
             continue;
         }
-        bool tight = (fLo.c[0] > 0.0) && ((fMidLo.c[0] - fLo.c[0]) <= 0.005 * fMidLo.c[0]);
+        bool fPos = (qdi_lo_d(qdi_from_qd(fLo)) > 0.0);
+        bool tight = fPos && ((fMidLo.c[0] - fLo.c[0]) <= 0.005 * fMidLo.c[0]);
         if (tight || cur.d >= 20 || (cur.b - cur.a) <= 1e-13) {
-            QD cl = (fLo.c[0] > 0.0) ? fLo : qd_zero();
+            QD cl = fPos ? fLo : qd_zero();
             if (!hasAny || qdi_lo_d(qdi_sub(qdi_from_qd(best), qdi_from_qd(cl))) > 0.0) {
                 best = cl; hasAny = true;
             }
-            if (cl.c[0] == 0.0) { free(st); free(b); free(b1); return qd_zero(); }
+            if (!fPos) { free(st); free(b); free(b1); return qd_zero(); }
             continue;
         }
         if (sp + 2u > cap) { cap *= 2u; st = (USeg *)realloc(st, cap * sizeof(USeg)); }
@@ -2952,7 +3068,7 @@ static Matern2Report verify_matern2_cert(const StealthMatern2Cert *c, bool has_s
         for (uint32_t k = 0u; k < c->step_count; ++k) {
             QD nxt = (k + 1u < c->step_count) ? mLo[k + 1u] : qd_zero();
             QD wLo = qdi_lo_qd(qdi_sub(qdi_from_qd(mLo[k]), qdi_from_qd(nxt)));
-            if (!(wLo.c[0] > 0.0)) continue;
+            if (!(qdi_lo_d(qdi_from_qd(wLo)) > 0.0)) continue;
             QDI ratio;
             if (!qdi_div(twoLam, qdi_pt(c->step_r[k]), &ratio)) continue;
             QDI pK = qdi_mul(deltaSp, qdi_pow_u32(ratio, c->dim));
@@ -2967,7 +3083,7 @@ static Matern2Report verify_matern2_cert(const StealthMatern2Cert *c, bool has_s
             /* Identity (n - m)(n - m - 1) >= 0 holds for ALL integers n, m >= 0! */
             QDI eps = qdi_sub(qdi_pt((double)(2 * m + 2)), qdi_mul(qdi_pt((double)((m + 1) * (m + 2))), pK));
             QD epsLo = qdi_lo_qd(eps);
-            if (!(epsLo.c[0] > 0.0)) continue;
+            if (!(qdi_lo_d(qdi_from_qd(epsLo)) > 0.0)) continue;
             gain = qdi_add(gain, qdi_mul(qdi_from_qd(wLo), qdi_from_qd(epsLo)));
         }
         free(vB); free(vpB); free(mLo);
@@ -3416,8 +3532,16 @@ static bool run_lb_tamper_tests(StealthLbCert *c) {
 }
 
 int main(int argc, char **argv) {
+    if (!verify_stealth_arithmetic_self_test()) {
+        fprintf(stderr, "ERROR: stealth arithmetic self-test failed\n");
+        return 3;
+    }
+    if (argc == 2 && strcmp(argv[1], "--self-test") == 0) {
+        printf("STEALTH_C11_SELF_TEST PASS (qdi_lo_qd sub-limb 2^-240/2^-1074 + ddi_div opposite-sign limb verified)\n");
+        return 0;
+    }
     if (argc < 2) {
-        fprintf(stderr, "Usage: %s <certificate.json> [--tamper-test] [--sp3-cert <cds3.cert.json>]\n", argv[0]);
+        fprintf(stderr, "Usage: %s <certificate.json> [--tamper-test] [--sp3-cert <cds3.cert.json>] | --self-test\n", argv[0]);
         return 2;
     }
     const char *path = argv[1];

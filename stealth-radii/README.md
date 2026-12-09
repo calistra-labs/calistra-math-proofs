@@ -163,3 +163,11 @@ Every row below reports the **conservative outward-rounded radius upper bound in
 | 46 | 95 | 38 | `2.3632916657167349` | `2.5618773841853217` | **`<= 2.5587968103533818`** | **-3.080574e-03** | `certs/stealth_cds3_d46_D95_da38_mr1.cert.json` |
 | 47 | 95 | 38 | `2.4032415302433638` | `2.5840346215806069` | **`<= 2.5814021812782535`** | **-2.632440e-03** | `certs/stealth_cds3_d47_D95_da38_mr1.cert.json` |
 | 48 | 95 | 40 | `2.4494897427831779` | `2.6059731968018105` | **`<= 2.6006638553835093`** | **-5.309341e-03** | `certs/stealth_cds3_d48_D95_da40_mr1.cert.json` |
+
+---
+
+## 2026-12-09 Independent Arithmetic Rigor Update (Following Henry Cohn's Review)
+
+- **`qdi_lo_qd` exact outward lower endpoint:** Replaced the two-step subtraction in `stealth_c11_verifier.c` (which could return the unchanged midpoint when `x.rad` was smaller than `0.5 * ulp(c[3])`, e.g. `1 + 2^{-60} + 2^{-120} + 2^{-180} ± 2^{-240}`) with an exact Knuth-EFT / `nextafter(..., -INFINITY)` lower-endpoint loop guaranteeing `lo <= x.mid - x.rad` in $\mathbb{R}$ for every finite `QDI` (including sub-limb radii down to `2^{-1074}`).
+- **Exact Knuth EFT `ddi_add`/`ddi_mul`/`ddi_div` + `ddi_abs_lo`:** Replaced heuristic DDI radii and `fabs(b.v.h) - fabs(b.v.l) - b.rad` in `stealth_c11_verifier.c` with exact Knuth `TwoSum`/`TwoProd` EFT and exact EFT denominator lower bound `ddi_abs_lo(b)`, plus subnormal `ldexp` guards in `qdi_exp_neg` and 4-limb outward positivity checks `qdi_lo_d(qdi_from_qd(...)) > 0`.
+- **Adversarial `--self-test` & full replay:** `stealth_c11_verifier --self-test` (run automatically at startup) verifies both the `1 + 2^{-60} + 2^{-120} + 2^{-180} ± 2^{-240}` / `2^{-1074}` `qdi_lo_qd` cases and the `1 / ((1 - 2^{-54}) ± (1 - 2^{-53})) >= 2^{54}` opposite-sign limb `ddi_div` case. Under the repaired verifier, **all 23/23 unconditional Matérn-II + Turán certificates** (3 controls + 20 improvements across all 19 dimensions, including all 11 chained `--sp3-cert` dimensions) and **all 10/10 controls** pass with `6/6` active tamper rejection.
