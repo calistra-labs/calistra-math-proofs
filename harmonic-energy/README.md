@@ -1,6 +1,6 @@
 # Minimal Harmonic Energy World Records on $S^{n-1}$ (`harmonic-energy/`)
 
-Nineteen explicit $N$-point unit-sphere configurations $x_1, \dots, x_N \in S^{n-1}$ strictly improving the best known minimal harmonic energy upper bounds in Henry Cohn's live MIT table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8, 2026; all `1,597/1,597` non-optimal rows swept across $3 \le n \le 32$), including the flagship 16D 256-point row (`-6.937`), the 20D 120-point row (`-0.634`), the mid-$N$ 11D 40-point row (`-0.0173`), the 21D 63-point row (`-0.0140`), and the 32D final row `(32, 80)` (`3`-orbit `[32, 24, 24]` polytope):
+Nineteen explicit $N$-point unit-sphere configurations $x_1, \dots, x_N \in S^{n-1}$ strictly improving the best known minimal harmonic energy upper bounds in Henry Cohn's live MIT table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8, 2026; all `1,597/1,597` non-optimal rows swept across $3 \le n \le 32$), paired with **19/19 (100%) zero-trust two-sided formal lower-bound proofs** (106-bit DDI 2-point Delsarte + zero-trust global 3D Bachoc–Vallentin `Delta_3^o` certificates up through dimension $n = 32, s = 30$, with **9** high-dimensional records strictly beating 2-point Delsarte formally in 3D across 11D, 17D, 18D, 20D, 21D, and 32D):
 
 $$E_n(X) = \sum_{1 \le i < j \le N} \|x_i - x_j\|_2^{-(n-2)}.$$
 
@@ -31,6 +31,34 @@ Every configuration is stored in lossless IEEE-754 double-double hex-float (`HEV
 | 32 | 80 | 30 | `0.1573625129` | `[18]` | **`0.156994815027`** | **`-0.0003676979`** | `1.10e-31` | `1.04e-31` | `certificates/harmonic_n32_N80.hev1.txt` |
 
 Note: `(12, 63)` improves upon our own initial published world record (`110.523838667923`, commit `3ec15b243053`) by a further `-0.0814808017` via a 3-orbit `[48, 12, 3]` configuration, and `(16, 256)` improves upon our own prior published world record (`887.221509352305`, commit `11d56f94ac15`) by a further `-1.6100693139` (independently reproduced to all 24 printed digits across `212,992` and `278,528` H100 restarts). All nineteen records clear Henry Cohn's 10-decimal-place ceiling-rounded MIT table entries by margins of $3.68 \times 10^{-4}$ to $6.94$ ($3.7 \times 10^6\times$ to $6.9 \times 10^{10}\times$ above table rounding).
+
+## Certified Two-Sided Lower Bounds (19/19 106-Bit DDI 2-Point & Zero-Trust Global 3D Bachoc–Vallentin)
+
+Raw machine-verified receipt ledger: [`lower-bounds/world_records_19_two_sided_3d_proofs.txt`](lower-bounds/world_records_19_two_sided_3d_proofs.txt).
+
+Every one of the 19 sealed world-record configurations above is enclosed from **below** by two independent zero-trust formal proofs (`cert2Ddi=1, tamper=1, psdDdi=1, cert3d=1, tamper3d=1`, verified on AMD Zen 5 with `D = 14`, `dBV = 3`, scale-invariant $1/f(0) = 2^{s/2}$ 106-bit DD dual SDP rescaling, 106-bit DDI Cholesky $F_k \succeq 0$, 106-bit DDI Chebyshev-to-Bernstein minorants + 4-octant per-axis $[-1,0]/[0,u_{\text{body}}]$ decomposition, globally-sound 106-bit DDI cubic Taylor $T_3(x; x_0)$ collar minorants, and zero-trust 3D Bernstein tensor replay over all of $\Delta_3^\circ$). Rows marked **bold** strictly beat the 2-point Delsarte lower bound formally in 3D (**9 / 19** across 11D, 17D, 18D, 20D, 21D, and 32D):
+
+| Dim $n$ | Points $N$ | $s$ | 106-Bit DDI 2-Pt `LB2_DDI` | **Zero-Trust 3D `PROVED_3D`** | **3D Gain vs 2-Pt** | **Best Rigorous Lower Bound** | **Rigorous Upper Bound $E_{\text{hi}}$** | 3D Leaves | 3D Cert Time |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 7 | 63 | 5 | `571.909814966588` | `569.151426409184` | `-2.758389` | `571.909814966588` | `580.205825234758` | `642` | `2.58 s` |
+| 10 | 64 | 8 | `217.702324044441` | `216.068443842345` | `-1.633880` | `217.702324044441` | `227.447372699231` | `40` | `2.34 s` |
+| **11** | **40** | **9** | `48.151923680853` | **`48.339023677992`** | **`+0.187100`** | **`48.339023677992`** | `49.823604481783` | `1,036` | `3.50 s` |
+| 11 | 61 | 9 | `138.597557018468` | `137.431711935899` | `-1.165845` | `138.597557018468` | `143.485817880225` | `65` | `2.28 s` |
+| 11 | 62 | 9 | `144.170758674965` | `143.204061110347` | `-0.966698` | `144.170758674965` | `149.508415069700` | `48` | `2.20 s` |
+| 12 | 61 | 10 | `97.961968774730` | `96.309776543295` | `-1.652192` | `97.961968774730` | `102.227157576573` | `2,782` | `4.05 s` |
+| 12 | 62 | 10 | `102.007379660397` | `100.044859476487` | `-1.962520` | `102.007379660397` | `106.250035149053` | `3,855` | `4.47 s` |
+| 12 | 63 | 10 | `106.141212450123` | `105.710654473763` | `-0.430558` | `106.141212450123` | `110.442357866235` | `8,973` | `8.12 s` |
+| 12 | 64 | 10 | `110.363141346364` | `110.146726907256` | `-0.216414` | `110.363141346364` | `114.856138058405` | `9,966` | `7.39 s` |
+| 16 | 256 | 14 | `844.328813708421` | `758.855913840522` | `-85.472899` | `844.328813708421` | `885.611440038404` | `1,494` | `23.31 s` |
+| **17** | **60** | **15** | `15.015343522142` | **`15.340637623938`** | **`+0.325294`** | **`15.340637623938`** | `16.548434919636` | `222` | `2.24 s` |
+| **17** | **61** | **15** | `15.723365513084` | **`15.823783398697`** | **`+0.100418`** | **`15.823783398697`** | `17.307362023588` | `304` | `2.53 s` |
+| **18** | **62** | **16** | `11.276483298873` | **`11.501758753022`** | **`+0.225276`** | **`11.501758753022`** | `12.673732910016` | `212` | `1.85 s` |
+| **18** | **63** | **16** | `11.797305477165` | **`12.201967169461`** | **`+0.404662`** | **`12.201967169461`** | `13.166836643584` | `994` | `4.91 s` |
+| **18** | **64** | **16** | `12.332480447954` | **`12.566010484362`** | **`+0.233530`** | **`12.566010484362`** | `13.664552526882` | `1,336` | `4.22 s` |
+| **20** | **62** | **18** | `5.265063105558` | **`5.734635700850`** | **`+0.469573`** | **`5.734635700850`** | `6.169379418493` | `1,124` | `2.42 s` |
+| 20 | 120 | 18 | `33.254271714454` | `32.532795097344` | `-0.721477` | `33.254271714454` | `36.010555374959` | `44,252` | `15.25 s` |
+| **21** | **63** | **19** | `3.762820438166` | **`4.119847876998`** | **`+0.357027`** | **`4.119847876998`** | `4.473626260377` | `184` | `2.31 s` |
+| **32** | **80** | **30** | `0.117340685709` | **`0.124504126070`** | **`+0.007163`** | **`0.124504126070`** | `0.156994815027` | `125` | `4.34 s` |
 
 ## Notable Multi-Orbit Symmetry Structures
 
