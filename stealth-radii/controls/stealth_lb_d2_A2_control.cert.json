@@ -1,0 +1,19 @@
+{
+  "format": "calistra-stealth-lb-v1",
+  "name": "A_2",
+  "construction": "lattice_exact_control",
+  "dim": 2,
+  "num_translates": 1,
+  "exact_rational": true,
+  "rational_denom": 1,
+  "raw_min_norm_sq_lo_hex": "0x1.ffffffffffffdp+0",
+  "det_dual_gram_hi_hex": "0x1.8000000000004p+1",
+  "cert_stealth_radius_lo_hex": "0x1.131703da72727p+0",
+  "cert_stealth_radius_lo": 1.0745699318235411,
+  "mit_lower_bound": 1.074569931823542,
+  "vanished_modes": 0,
+  "vectors_enumerated": 7,
+  "dual_gram_hex": ["0x1.0000000000000p+1","-0x1.0000000000000p+0","-0x1.0000000000000p+0","0x1.0000000000000p+1"],
+  "translates_num": [0,0],
+  "witness_m": [1,1]
+}
