@@ -398,6 +398,13 @@ static Iv iv_pi(void) {
     const double p = 3.141592653589793115997963468544185161590576171875;
     return iv_of(p, nextafter(p, 4.0));
 }
+/* Cyclic reduction gives -1 <= t <= 1/(2u).  Keep both closed endpoints. */
+static Iv clip_cyclic_cosine(Iv t, double u0) {
+    const double upper = div_hi(0.5, u0);
+    if (t.lo < -1.0) t.lo = -1.0;
+    if (t.hi > upper) t.hi = upper;
+    return t;
+}
 static Iv iv_exp_pt(double x) {
     if (x < -740.0) return iv_of(0.0, ldexp(1.0, -1022));
     if (x > 700.0) return iv_of(1e300, INFINITY);
@@ -421,8 +428,10 @@ static Iv iv_exp_pt(double x) {
         rem = mul_hi(p, 3.0);
     }
     sum = iv_add(sum, iv_of(-rem, rem));
-    double lo = ldexp(sum.lo, k); if (lo < 0.0) lo = 0.0;
-    double hi = ldexp(sum.hi, k);
+    double lo = ldexp(sum.lo, k), hi = ldexp(sum.hi, k);
+    /* Scaling by a power of two is exact above the subnormal boundary. */
+    if (lo <= 0x1p-1022) lo = fmax(0.0, nextafter(lo, -INFINITY));
+    if (hi <= 0x1p-1022) hi = nextafter(hi, INFINITY);
     return iv_of(lo, hi);
 }
 static Iv iv_exp(Iv x) {
@@ -652,7 +661,7 @@ typedef struct {
 typedef struct {
     uint32_t dim, D, d_ang, mr, two_a;
     double s0, v_cut, b_decay, gamma_decay, t_max, u_max;
-    double claimed_density;
+    double claimed_density, claimed_center;
     DdMat Q0, Q1, G0_aug;
     DdMat *Gl; /* length d_ang */
 } Sp3Cert;
@@ -693,12 +702,19 @@ static bool parse_hex_key(const char *src, const char *key, double *out) {
     *out = v;
     return true;
 }
-static bool parse_dbl_key(const char *src, const char *key, double *out) {
+/* The JSON bound is an exact decimal.  A rounded-up parse can accept a
+ * decimal strictly below the derived binary endpoint when the two compare equal. */
+static bool parse_density_claim(const char *src, const char *key, double *out) {
     const char *p = find_key(src, key);
     if (!p) return false;
+    int mode = fegetround();
+    if (mode < 0 || fesetround(FE_DOWNWARD) != 0) return false;
     char *end = NULL;
     double v = strtod(p, &end);
-    if (end == p) return false;
+    if (fesetround(mode) != 0 || end == p || !isfinite(v) || !(v > 0.0))
+        return false;
+    while (isspace((unsigned char)*end)) ++end;
+    if (*end != ',' && *end != '}') return false;
     *out = v;
     return true;
 }
@@ -762,7 +778,10 @@ static bool load_cert(const char *path, Sp3Cert *c) {
               parse_hex_key(buf, "gamma_decay_hex", &c->gamma_decay) &&
               parse_hex_key(buf, "t_max_hex", &c->t_max) &&
               parse_hex_key(buf, "u_max_hex", &c->u_max) &&
-              parse_dbl_key(buf, "certified_density_hi", &c->claimed_density);
+              parse_density_claim(buf, "certified_density_hi", &c->claimed_density);
+    c->claimed_center = INFINITY;
+    if (ok && find_key(buf, "certified_center_hi"))
+        ok = parse_density_claim(buf, "certified_center_hi", &c->claimed_center);
     if (ok) {
         const char *pQ0 = find_key(buf, "Q0");
         const char *pQ1 = find_key(buf, "Q1");
@@ -1058,7 +1077,7 @@ typedef struct {
     bool pair_compact_ok;
     bool pair_tail_ok;
     bool tri1_ok, tri2_ok, tri3_ok, tri4_ok;
-    double derived_density_hi;
+    double derived_density_hi, derived_center_hi;
     double total_sec;
     const char *fail_stage;
 } VerifyReport;
@@ -1345,7 +1364,7 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
                 Dual2 uD = {iv_of(cur.u0, cur.u1), iv_pt(1.0), iv_pt(0.0)};
                 Dual2 xiD = {iv_of(cur.x0, cur.x1), iv_pt(0.0), iv_pt(1.0)};
                 Dual2 tD = d2_add(d2_const(-1.0), d2_mul(xiD, d2_add(d2_const(1.0), d2_div(d2_const(0.5), uD))));
-                if (tD.v.lo < -1.0) tD.v.lo = -1.0; if (tD.v.hi > 0.5 / cur.u0) tD.v.hi = 0.5 / cur.u0;
+                tD.v = clip_cyclic_cosine(tD.v, cur.u0);
                 Dual2 u2D = d2_mul(uD, uD);
                 Dual2 delD = d2_mul(d2_sub(d2_const(1.0), xiD), d2_add(d2_const(1.0), d2_scale(uD, 2.0)));
                 if (delD.v.lo < 0.0) delD.v.lo = 0.0;
@@ -1448,7 +1467,7 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
                 Iv TIv = iv_of(cur.t0, cur.t1), uIv = iv_of(cur.u0, cur.u1), xiIv = iv_of(cur.x0, cur.x1);
                 Iv inv2u; iv_div(iv_pt(0.5), uIv, &inv2u);
                 Iv tIv = iv_add(iv_pt(-1.0), iv_mul(xiIv, iv_add(iv_pt(1.0), inv2u)));
-                if (tIv.lo < -1.0) tIv.lo = -1.0; if (tIv.hi > 0.5 / cur.u0) tIv.hi = 0.5 / cur.u0;
+                tIv = clip_cyclic_cosine(tIv, cur.u0);
                 Iv u2 = iv_sq(uIv);
                 Iv delta = iv_mul(iv_sub(iv_pt(1.0), xiIv), iv_add(iv_pt(1.0), iv_scale(uIv, 2.0)));
                 if (delta.lo < 0.0) delta.lo = 0.0;
@@ -1585,7 +1604,7 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
                 Iv uIv = iv_of(cur.u0, cur.u1), xiIv = iv_of(cur.x0, cur.x1), inv2u;
                 iv_div(iv_pt(0.5), uIv, &inv2u);
                 Iv tIv = iv_add(iv_pt(-1.0), iv_mul(xiIv, iv_add(iv_pt(1.0), inv2u)));
-                if (tIv.lo < -1.0) tIv.lo = -1.0; if (tIv.hi > 0.5 / cur.u0) tIv.hi = 0.5 / cur.u0;
+                tIv = clip_cyclic_cosine(tIv, cur.u0);
                 Iv u2 = iv_sq(uIv);
                 Iv delta = iv_mul(iv_sub(iv_pt(1.0), xiIv), iv_add(iv_pt(1.0), iv_scale(uIv, 2.0)));
                 if (delta.lo < 0.0) delta.lo = 0.0;
@@ -1674,12 +1693,18 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
         for (uint32_t k = 0; k < c->dim / 2u; ++k) powR = iv_mul(powR, qr0);
         if (c->dim & 1u) powR = iv_mul(powR, iv_sqrt(qr0));
         iv_div(iv_add(p0, G0[0]), pHat0, &ratio);
-        Iv dens = iv_mul(vol, iv_mul(powR, ratio));
+        Iv center = iv_mul(powR, ratio);
+        rep.derived_center_hi = center.hi;
+        Iv dens = iv_mul(vol, center);
         rep.derived_density_hi = dens.hi;
     }
 
     rep.pass = rep.psd_ok && rep.pair_compact_ok && rep.pair_tail_ok &&
-               rep.tri1_ok && rep.tri2_ok && rep.tri3_ok && rep.tri4_ok;
+               rep.tri1_ok && rep.tri2_ok && rep.tri3_ok && rep.tri4_ok &&
+               isfinite(rep.derived_density_hi) && rep.derived_density_hi > 0.0 &&
+               rep.derived_density_hi <= c->claimed_density &&
+               isfinite(rep.derived_center_hi) && rep.derived_center_hi > 0.0 &&
+               rep.derived_center_hi <= c->claimed_center;
     if (!rep.pass) {
         if (!rep.pair_compact_ok) rep.fail_stage = "pair_compact";
         else if (!rep.pair_tail_ok) rep.fail_stage = "pair_tail";
@@ -1687,12 +1712,21 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
         else if (!rep.tri2_ok) rep.fail_stage = "tri_region2";
         else if (!rep.tri3_ok) rep.fail_stage = "tri_region3";
         else if (!rep.tri4_ok) rep.fail_stage = "tri_region4";
+        else rep.fail_stage = "density_claim";
     }
     rep.total_sec = wall_sec() - t0;
     return rep;
 }
 
 int main(int argc, char **argv) {
+    Iv angle = clip_cyclic_cosine(iv_of(-2.0, 1.0), 39.0 / 32.0);
+    Iv subnormal = iv_exp_pt(-720.0);
+    if (!(angle.lo == -1.0 && angle.hi >= 0x1.a41a41a41a41bp-2 &&
+          subnormal.lo <= 0x1.32769b92ap-1039 &&
+          subnormal.hi >= nextafter(0x1.32769b92ap-1039, INFINITY))) {
+        fprintf(stderr, "FAIL: cyclic cosine or subnormal exponential enclosure\n");
+        return 3;
+    }
     if (!verify_ddi_arithmetic_self_test()) {
         fprintf(stderr, "SP3_C11_CHECK FAIL arithmetic_self_test\n");
         return 3;
@@ -1719,8 +1753,13 @@ int main(int argc, char **argv) {
            r.psd_ok ? "PASS" : "FAIL", r.pair_compact_ok ? "PASS" : "FAIL", r.pair_tail_ok ? "PASS" : "FAIL",
            r.tri1_ok ? "PASS" : "FAIL", r.tri2_ok ? "PASS" : "FAIL",
            r.tri3_ok ? "PASS" : "FAIL", r.tri4_ok ? "PASS" : "FAIL", r.fail_stage);
-    printf("  derived_density_upper_bound <= %.16f (claimed=%.16f) time=%.3fs\n",
-           r.derived_density_hi, cert.claimed_density, r.total_sec);
+    if (r.derived_density_hi > 0.0) {
+        /* The decimal of the next larger float rounds back to that float; it
+         * is strictly above our endpoint.  %a names the exact endpoint. */
+        printf("  derived_density_upper_bound <= %.17g exact=%a center_upper_bound <= %.17g exact_center=%a time=%.3fs\n",
+               nextafter(r.derived_density_hi, INFINITY), r.derived_density_hi,
+               nextafter(r.derived_center_hi, INFINITY), r.derived_center_hi, r.total_sec);
+    }
 
     int rc = r.pass ? 0 : 1;
     if (tamper && r.pass) {

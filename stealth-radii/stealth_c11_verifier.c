@@ -32,6 +32,7 @@
  */
 
 #include <ctype.h>
+#include <fenv.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -1133,13 +1134,33 @@ static bool parse_hex_key(const char *src, const char *key, double *out) {
     *out = v;
     return true;
 }
-static bool parse_dbl_key(const char *src, const char *key, double *out) {
-    const char *p = find_key(src, key);
-    if (!p) return false;
+/* Compare each advertised representation to the exact binary proof endpoint.
+ * Parsing upper claims downward and lower claims upward keeps a sub-ULP
+ * change in a decimal claim visible to the final comparison. */
+static bool parse_positive_bound(const char *p, bool quoted, int direction, double *out) {
+    if (!p || (quoted && *p++ != '"')) return false;
+    int previous = fegetround();
+    if (previous < 0 || fesetround(direction) != 0) return false;
     char *end = NULL;
-    double v = strtod(p, &end);
-    if (end == p) return false;
-    *out = v;
+    double value = strtod(p, &end);
+    if (fesetround(previous) != 0 || end == p || !isfinite(value) || !(value > 0.0))
+        return false;
+    if (quoted && *end++ != '"') return false;
+    const char *tail = skip_ws(end);
+    if (*tail != ',' && *tail != '}') return false;
+    *out = value;
+    return true;
+}
+static bool parse_radius_bound(const char *buf, bool upper, double *out) {
+    int direction = upper ? FE_DOWNWARD : FE_UPWARD;
+    const char *hex_key = upper ? "cert_stealth_radius_hi_hex" : "cert_stealth_radius_lo_hex";
+    const char *decimal_key = upper ? "cert_stealth_radius_hi" : "cert_stealth_radius_lo";
+    if (!parse_positive_bound(find_key(buf, hex_key), true, direction, out)) return false;
+    const char *decimal = find_key(buf, decimal_key);
+    if (!decimal) return true;
+    double limit;
+    if (!parse_positive_bound(decimal, false, direction, &limit)) return false;
+    if (upper ? limit < *out : limit > *out) *out = limit;
     return true;
 }
 static const char *parse_hex_array(const char *p, double *dst, size_t n) {
@@ -1342,7 +1363,7 @@ typedef struct {
     char scope[128];
     uint32_t dim, D, d_ang, mr, two_a;
     double s0, v_cut, b_decay, gamma_decay, t_max, u_max;
-    double claimed_R_hi;
+    double claimed_R_hi, claimed_center_hi;
     DdMat Q0, Q1;
     bool has_R;
     DdMat R0, R1;
@@ -1376,7 +1397,10 @@ static bool load_ub_cert(const char *buf, StealthUbCert *c) {
               parse_hex_key(buf, "gamma_decay_hex", &c->gamma_decay) &&
               parse_hex_key(buf, "t_max_hex", &c->t_max) &&
               parse_hex_key(buf, "u_max_hex", &c->u_max) &&
-              parse_hex_key(buf, "cert_stealth_radius_hi_hex", &c->claimed_R_hi);
+              parse_radius_bound(buf, true, &c->claimed_R_hi);
+    c->claimed_center_hi = INFINITY;
+    const char *center = find_key(buf, "cert_center_density_hi");
+    if (center) ok = ok && parse_positive_bound(center, false, FE_DOWNWARD, &c->claimed_center_hi);
     if (!ok) return false;
     if (!parse_named_dd_mat(buf, "Q0", &c->Q0) || !parse_named_dd_mat(buf, "Q1", &c->Q1)) {
         free_ub_cert(c); return false;
@@ -1427,6 +1451,13 @@ typedef struct {
 } UbReport;
 
 /* Zero-trust Taylor-interval exp/log + Dual2 AD + 106-bit DDI Gegenbauer/Laguerre MVT evaluators */
+/* Cyclic reduction gives -1 <= t <= 1/(2u).  Keep both closed endpoints. */
+static Iv clip_cyclic_cosine(Iv t, double u0) {
+    const double upper = div_hi(0.5, u0);
+    if (t.lo < -1.0) t.lo = -1.0;
+    if (t.hi > upper) t.hi = upper;
+    return t;
+}
 static Iv iv_exp_pt(double x) {
     if (x < -740.0) return iv_of(0.0, ldexp(1.0, -1022));
     if (x > 700.0) return iv_of(1e300, INFINITY);
@@ -1446,12 +1477,14 @@ static Iv iv_exp_pt(double x) {
     double rem = 1e-24;
     if (rm > 0.5) {
         double p = 1.0;
-        for (int m = 1; m <= 21; ++m) p *= rm / (double)m;
-        rem = p * 3.0;
+        for (int m = 1; m <= 21; ++m) p = mul_hi(p, div_hi(rm, (double)m));
+        rem = mul_hi(p, 3.0);
     }
     sum = iv_add(sum, iv_of(-rem, rem));
-    double lo = ldexp(sum.lo, k); if (lo < 0.0) lo = 0.0;
-    double hi = ldexp(sum.hi, k);
+    double lo = ldexp(sum.lo, k), hi = ldexp(sum.hi, k);
+    /* Scaling by a power of two is exact above the subnormal boundary. */
+    if (lo <= 0x1p-1022) lo = fmax(0.0, nextafter(lo, -INFINITY));
+    if (hi <= 0x1p-1022) hi = nextafter(hi, INFINITY);
     return iv_of(lo, hi);
 }
 static Iv iv_exp(Iv x) { Iv a = iv_exp_pt(x.lo), b = iv_exp_pt(x.hi); return iv_of(a.lo, b.hi); }
@@ -1542,48 +1575,7 @@ static Dual2 d2_log(Dual2 a) {
     Dual2 r = {lv, iv_mul(a.du, invA), iv_mul(a.dx, invA)};
     return r;
 }
-static void eval_geg_val_deriv_ddi(uint32_t dim, uint32_t d_ang, const Iv *coeffs, Iv m3_bound,
-                                   Iv thIv, Iv *val_out, Iv *der_out) {
-    double mid = 0.5 * (thIv.lo + thIv.hi);
-    double h1 = sub_hi(thIv.hi, mid), h2 = sub_hi(mid, thIv.lo);
-    double h = (h1 > h2) ? h1 : h2;
-    Iv pIv[129], dpIv[129], d2Iv[129];
-    pIv[0] = iv_pt(1.0); dpIv[0] = iv_pt(0.0); d2Iv[0] = iv_pt(0.0);
-    if (d_ang >= 1u) {
-        DDI mD = ddi_pt(mid), dm2 = ddi_pt((double)(dim - 2u));
-        DDI p0 = ddi_pt(1.0), p1 = mD;
-        DDI dp0 = ddi_pt(0.0), dp1 = ddi_pt(1.0);
-        DDI d20 = ddi_pt(0.0), d21 = ddi_pt(0.0);
-        pIv[1] = iv_pt(mid); dpIv[1] = iv_pt(1.0); d2Iv[1] = iv_pt(0.0);
-        for (uint32_t k = 1u; k < d_ang; ++k) {
-            uint32_t l = k + 1u;
-            DDI dk = ddi_pt((double)k);
-            DDI c1 = ddi_add(ddi_mul(dk, ddi_pt(2.0)), dm2);
-            DDI invD; ddi_div(ddi_pt(1.0), ddi_add(dk, dm2), &invD);
-            DDI p2 = ddi_mul(ddi_sub(ddi_mul(ddi_mul(c1, mD), p1), ddi_mul(dk, p0)), invD);
-            DDI dp2 = ddi_mul(ddi_sub(ddi_mul(c1, ddi_add(p1, ddi_mul(mD, dp1))), ddi_mul(dk, dp0)), invD);
-            DDI d22 = ddi_mul(ddi_sub(ddi_mul(c1, ddi_add(ddi_mul(ddi_pt(2.0), dp1), ddi_mul(mD, d21))), ddi_mul(dk, d20)), invD);
-            pIv[l] = ddi_to_iv(p2);
-            dpIv[l] = ddi_to_iv(dp2);
-            d2Iv[l] = ddi_to_iv(d22);
-            p0 = p1; p1 = p2; dp0 = dp1; dp1 = dp2; d20 = d21; d21 = d22;
-        }
-    }
-    Iv f0 = coeffs[0], f1 = iv_pt(0.0), f2 = iv_pt(0.0);
-    for (uint32_t l = 1u; l <= d_ang; ++l) {
-        f0 = iv_add(f0, iv_mul(coeffs[l], pIv[l]));
-        f1 = iv_add(f1, iv_mul(coeffs[l], dpIv[l]));
-        f2 = iv_add(f2, iv_mul(coeffs[l], d2Iv[l]));
-    }
-    Iv dx = iv_of(-h, h);
-    Iv dx2 = iv_of(0.0, mul_hi(h, h));
-    Iv rVal = iv_mul(m3_bound, iv_scale(iv_of(0.0, mul_hi(h, mul_hi(h, h))), 1.0 / 6.0));
-    Iv rDer = iv_mul(m3_bound, iv_scale(dx2, 0.5));
-    *val_out = iv_add(iv_add(f0, iv_mul(dx, f1)), iv_add(iv_mul(iv_scale(dx2, 0.5), f2), iv_of(-rVal.hi, rVal.hi)));
-    if (der_out) {
-        *der_out = iv_add(iv_add(f1, iv_mul(dx, f2)), iv_of(-rDer.hi, rDer.hi));
-    }
-}
+#include "../sp3_gegenbauer_c11.inc"
 static void eval_geg_iv(uint32_t dim, uint32_t d_ang, Iv t, Iv *out) {
     out[0] = iv_pt(1.0);
     if (d_ang == 0u) return;
@@ -1650,12 +1642,17 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
         rep.fail_stage = "unknown_method"; rep.total_sec = wall_sec() - t0; return rep;
     }
 
+    const char *scope = c->has_3pt ? "lattices_and_positive_bispectrum" : "all_stationary_l2_point_processes";
+    if (strcmp(c->scope, scope) != 0) {
+        rep.fail_stage = "method_scope_mismatch"; rep.total_sec = wall_sec() - t0; return rep;
+    }
+
     /* 1. Exact BigInt Bareiss PD proof of Q0, Q1 (and G0_aug, Gl for 3-pt CDS) */
     uint32_t fp = 0u;
     bool pd = verify_dd_matrix_pd_bigint(m0, c->Q0.hi, c->Q0.lo, &fp) &&
               verify_dd_matrix_pd_bigint(m1, c->Q1.hi, c->Q1.lo, &fp);
     if (c->has_3pt) {
-        if (c->mr < 1u || c->mr > 16u || c->d_ang > 120u || c->G0_aug.order != c->mr + 1u) {
+        if (c->dim < 2u || c->mr < 1u || c->mr > 16u || c->d_ang > 120u || c->G0_aug.order != c->mr + 1u) {
             rep.fail_stage = "schema_mismatch_3pt"; rep.total_sec = wall_sec() - t0; return rep;
         }
         pd = pd && verify_dd_matrix_pd_bigint(c->mr + 1u, c->G0_aug.hi, c->G0_aug.lo, &fp);
@@ -1858,16 +1855,9 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
             Iv qCoeffs[129];
             qCoeffs[0] = G0s[(mr + 1u) + 1u];
             for (uint32_t l = 1u; l <= c->d_ang; ++l) qCoeffs[l] = Gls[l - 1u][0];
-            Iv m3B = iv_pt(0.0);
-            {
-                Iv den3 = iv_mul(iv_mul(iv_pt((double)(c->dim - 1u)), iv_pt((double)(c->dim + 1u))), iv_pt((double)(c->dim + 3u)));
-                for (uint32_t l = 3u; l <= c->d_ang; ++l) {
-                    Iv num = iv_mul(iv_mul(iv_pt((double)l), iv_pt((double)(l - 1u))), iv_pt((double)(l - 2u)));
-                    num = iv_mul(num, iv_mul(iv_mul(iv_pt((double)(l + c->dim - 2u)), iv_pt((double)(l + c->dim - 1u))), iv_pt((double)(l + c->dim))));
-                    Iv p3; iv_div(num, den3, &p3);
-                    m3B = iv_add(m3B, iv_mul(iv_pt(iv_maxabs(qCoeffs[l])), p3));
-                }
-            }
+            GegTable table;
+            init_geg_table(&table, c->dim, c->d_ang);
+            Iv m4B = compute_geg_m4_bound(c->dim, c->d_ang, qCoeffs);
             typedef struct { double lo, hi; uint32_t d; } Seg1;
             bool qNegOk = true;
             double maxQHi = -INFINITY;
@@ -1880,10 +1870,10 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
                 while (sp > 0u) {
                     Seg1 cur = st[--sp];
                     if (++bq > 50000u) { qNegOk = false; break; }
-                    Iv qv; eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, iv_of(cur.lo, cur.hi), &qv, NULL);
+                    Iv qv; eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, iv_of(cur.lo, cur.hi), &qv, NULL);
                     if (qv.hi < 0.0) { if (qv.hi > maxQHi) maxQHi = qv.hi; continue; }
                     double mid = 0.5 * (cur.lo + cur.hi);
-                    Iv mv; eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, iv_pt(mid), &mv, NULL);
+                    Iv mv; eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, iv_pt(mid), &mv, NULL);
                     if (mv.lo >= 0.0 || cur.d >= 32u) { qNegOk = false; break; }
                     if (sp + 2u > cap) { cap *= 2u; st = (Seg1 *)realloc(st, cap * sizeof(Seg1)); }
                     st[sp++] = (Seg1){mid, cur.hi, cur.d + 1u};
@@ -1903,10 +1893,10 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
                 while (qSignOk && sp > 0u) {
                     Seg1 cur = st[--sp];
                     if (++bm > 50000u) { qSignOk = false; break; }
-                    Iv qv, qd; eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, iv_of(cur.lo, cur.hi), &qv, &qd);
+                    Iv qv, qd; eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, iv_of(cur.lo, cur.hi), &qv, &qd);
                     if (qv.hi < 0.0 || qd.lo > 0.0) continue;
                     double mid = 0.5 * (cur.lo + cur.hi);
-                    Iv mv, md; eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, iv_pt(mid), &mv, &md);
+                    Iv mv, md; eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, iv_pt(mid), &mv, &md);
                     if ((mv.lo >= 0.0 && md.hi <= 0.0) || cur.d >= 32u) { qSignOk = false; break; }
                     if (sp + 2u > cap) { cap *= 2u; st = (Seg1 *)realloc(st, cap * sizeof(Seg1)); }
                     st[sp++] = (Seg1){mid, cur.hi, cur.d + 1u};
@@ -1933,7 +1923,7 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
                     Dual2 uD = {iv_of(cur.u0, cur.u1), iv_pt(1.0), iv_pt(0.0)};
                     Dual2 xiD = {iv_of(cur.x0, cur.x1), iv_pt(0.0), iv_pt(1.0)};
                     Dual2 tD = d2_add(d2_const(-1.0), d2_mul(xiD, d2_add(d2_const(1.0), d2_div(d2_const(0.5), uD))));
-                    if (tD.v.lo < -1.0) tD.v.lo = -1.0; if (tD.v.hi > 0.5 / cur.u0) tD.v.hi = 0.5 / cur.u0;
+                    tD.v = clip_cyclic_cosine(tD.v, cur.u0);
                     Dual2 u2D = d2_mul(uD, uD);
                     Dual2 delD = d2_mul(d2_sub(d2_const(1.0), xiD), d2_add(d2_const(1.0), d2_scale(uD, 2.0)));
                     if (delD.v.lo < 0.0) delD.v.lo = 0.0;
@@ -1970,16 +1960,20 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
                         Iv w13 = iv_exp(iv_sub(iv_scale(iv_log(w2u2), 0.5 * (double)c->two_a), iv_mul(iv_pt(c->b_decay), del)));
                         Iv w23 = iv_exp(iv_sub(iv_scale(iv_log(w2), 0.5 * (double)c->two_a), iv_mul(iv_pt(c->b_decay), iv_sub(w2, iv_pt(1.0)))));
                         Iv q1, q2, q3;
-                        eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, tIv, &q1, NULL);
-                        eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, alp, &q2, NULL);
-                        eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, bet, &q3, NULL);
+                        eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, tIv, &q1, NULL);
+                        eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, alp, &q2, NULL);
+                        eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, bet, &q3, NULL);
                         midV = iv_add(q1, iv_add(iv_mul(w13, q2), iv_mul(w23, q3)));
                     }
                     if (midV.lo > 0.0) { ok2d = false; break; }
                     Iv q1v, q1d, q2v, q2d, q3v, q3d;
-                    eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, tD.v, &q1v, &q1d);
-                    eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, alpD.v, &q2v, &q2d);
-                    eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, betD.v, &q3v, &q3d);
+                    eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, tD.v, &q1v, &q1d);
+                    eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, alpD.v, &q2v, &q2d);
+                    eval_geg_val_deriv_ddi(&table, qCoeffs, m4B, betD.v, &q3v, &q3d);
+                    /* The 1-D sign proof already bounds q on [-1, 1/2]. */
+                    if (tD.v.hi <= 0.5 && q1v.hi > -deltaQ) q1v.hi = -deltaQ;
+                    if (alpD.v.hi <= 0.5 && q2v.hi > -deltaQ) q2v.hi = -deltaQ;
+                    if (betD.v.hi <= 0.5 && q3v.hi > -deltaQ) q3v.hi = -deltaQ;
                     Dual2 Q1D = {q1v, iv_mul(q1d, tD.du), iv_mul(q1d, tD.dx)};
                     Dual2 Q2D = {q2v, iv_mul(q2d, alpD.du), iv_mul(q2d, alpD.dx)};
                     Dual2 Q3D = {q3v, iv_mul(q3d, betD.du), iv_mul(q3d, betD.dx)};
@@ -2037,7 +2031,7 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
                     Iv TIv = iv_of(cur.t0, cur.t1), uIv = iv_of(cur.u0, cur.u1), xiIv = iv_of(cur.x0, cur.x1);
                     Iv inv2u; iv_div(iv_pt(0.5), uIv, &inv2u);
                     Iv tIv = iv_add(iv_pt(-1.0), iv_mul(xiIv, iv_add(iv_pt(1.0), inv2u)));
-                    if (tIv.lo < -1.0) tIv.lo = -1.0; if (tIv.hi > 0.5 / cur.u0) tIv.hi = 0.5 / cur.u0;
+                    tIv = clip_cyclic_cosine(tIv, cur.u0);
                     Iv u2 = iv_sq(uIv);
                     Iv delta = iv_mul(iv_sub(iv_pt(1.0), xiIv), iv_add(iv_pt(1.0), iv_scale(uIv, 2.0)));
                     if (delta.lo < 0.0) delta.lo = 0.0;
@@ -2174,7 +2168,7 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
                     Iv uIv = iv_of(cur.u0, cur.u1), xiIv = iv_of(cur.x0, cur.x1), inv2u;
                     iv_div(iv_pt(0.5), uIv, &inv2u);
                     Iv tIv = iv_add(iv_pt(-1.0), iv_mul(xiIv, iv_add(iv_pt(1.0), inv2u)));
-                    if (tIv.lo < -1.0) tIv.lo = -1.0; if (tIv.hi > 0.5 / cur.u0) tIv.hi = 0.5 / cur.u0;
+                    tIv = clip_cyclic_cosine(tIv, cur.u0);
                     Iv u2 = iv_sq(uIv);
                     Iv delta = iv_mul(iv_sub(iv_pt(1.0), xiIv), iv_add(iv_pt(1.0), iv_scale(uIv, 2.0)));
                     if (delta.lo < 0.0) delta.lo = 0.0;
@@ -2282,7 +2276,11 @@ static UbReport verify_ub_cert(const StealthUbCert *c) {
     }
     rep.derived_R_hi = radIv.hi;
     rep.derived_delta_hi = ldexp(rdIv.hi, -(int)c->dim);
-    rep.bound_ok = isfinite(c->claimed_R_hi) && (radIv.hi <= c->claimed_R_hi * (1.0 + 1e-11));
+    if (rep.derived_delta_hi <= 0x1p-1022)
+        rep.derived_delta_hi = nextafter(rep.derived_delta_hi, INFINITY);
+    rep.bound_ok = rep.derived_R_hi > 0.0 && rep.derived_R_hi <= c->claimed_R_hi &&
+                   isfinite(rep.derived_delta_hi) && rep.derived_delta_hi > 0.0 &&
+                   rep.derived_delta_hi <= c->claimed_center_hi;
     if (!rep.bound_ok) { rep.fail_stage = "claimed_bound_check"; rep.total_sec = wall_sec() - t0; return rep; }
 
     rep.pass = rep.psd_ok && rep.tail_ok && rep.bound_ok;
@@ -2337,7 +2335,7 @@ static bool load_matern2_cert(const char *buf, StealthMatern2Cert *c) {
               parse_hex_key(buf, "delta_sp_hi_hex", &c->delta_sp_hi) &&
               parse_hex_key(buf, "s0_hex", &c->s0) &&
               parse_hex_key(buf, "s_tail_hex", &c->s_tail) &&
-              parse_hex_key(buf, "cert_stealth_radius_hi_hex", &c->claimed_R_hi) &&
+              parse_radius_bound(buf, true, &c->claimed_R_hi) &&
               parse_u32_key(buf, "step_count", &c->step_count);
     if (!ok || c->dim < 1u || c->dim > 128u || c->D < 3u || (c->D & 1u) == 0u ||
         !(c->s0 > 0.0) || !(c->s_tail >= c->s0) || c->step_count > 4096u) return false;
@@ -2954,9 +2952,22 @@ static Matern2Report verify_matern2_cert(const StealthMatern2Cert *c, bool has_s
         if (c->dim != 1u && c->dim != 2u && c->dim != 8u && c->dim != 24u) {
             rep.fail_stage = "invalid_control_dim"; rep.total_sec = wall_sec() - t0; return rep;
         }
+        /* Exact center densities of Z, A2, E8 and the Leech lattice.
+         * The control label alone does not establish the numerical input. */
+        QDI control = qdi_pt(c->dim == 1u ? 0.5 : c->dim == 8u ? 0.0625 : 1.0);
+        if (c->dim == 2u) {
+            QDI root;
+            if (!qdi_sqrt(qdi_pt(12.0), &root) || !qdi_div(qdi_pt(1.0), root, &control)) {
+                rep.fail_stage = "control_sqrt12"; rep.total_sec = wall_sec() - t0; return rep;
+            }
+        }
+        deltaSp = (c->delta_sp_hi > qdi_hi_d(control)) ? deltaSp : control;
         rep.sp_anchor_ok = true;
     } else if (strcmp(c->sp_source, "calistra_sp3_cds_c11_verified") == 0) {
-        if (has_sp3_override && !(sp3_delta_hi <= c->delta_sp_hi)) {
+        if (!has_sp3_override) {
+            rep.fail_stage = "missing_required_sp3_cert"; rep.total_sec = wall_sec() - t0; return rep;
+        }
+        if (!(sp3_delta_hi > 0.0 && sp3_delta_hi <= c->delta_sp_hi)) {
             rep.fail_stage = "chained_sp3_delta_exceeds_anchor"; rep.total_sec = wall_sec() - t0; return rep;
         }
         rep.sp_anchor_ok = true;
@@ -3194,7 +3205,7 @@ static bool load_lb_cert(const char *buf, StealthLbCert *c) {
     bool ok = parse_u32_key(buf, "dim", &c->dim) &&
               parse_u32_key(buf, "num_translates", &c->k) &&
               parse_u32_key(buf, "rational_denom", &c->q) &&
-              parse_hex_key(buf, "cert_stealth_radius_lo_hex", &c->claimed_R_lo);
+              parse_radius_bound(buf, false, &c->claimed_R_lo);
     if (!ok || c->dim < 1u || c->dim > 64u || c->k < 1u || c->q < 1u || c->q > 64u) return false;
     c->dual_gram = (double *)malloc((size_t)c->dim * c->dim * sizeof(double));
     c->rat_num = (int32_t *)malloc((size_t)c->k * c->dim * sizeof(int32_t));
@@ -3430,7 +3441,7 @@ static LbReport verify_lb_cert(const StealthLbCert *c) {
         rep.fail_stage = "radius_nth_root"; rep.total_sec = wall_sec() - t0; return rep;
     }
     rep.derived_R_lo = radIv.lo;
-    rep.bound_ok = isfinite(c->claimed_R_lo) && (radIv.lo >= c->claimed_R_lo * (1.0 - 1e-11));
+    rep.bound_ok = isfinite(rep.derived_R_lo) && rep.derived_R_lo >= c->claimed_R_lo;
     if (!rep.bound_ok) { rep.fail_stage = "claimed_bound_check"; rep.total_sec = wall_sec() - t0; return rep; }
 
     rep.pass = rep.pd_ok && rep.enum_ok && rep.bound_ok;
@@ -3441,7 +3452,7 @@ static LbReport verify_lb_cert(const StealthLbCert *c) {
 /* ============================================================================
  * 7. Active 6/6 Tamper Rejection Tests + CLI Entry Point
  * ============================================================================ */
-static bool run_ub_tamper_tests(StealthUbCert *c) {
+static bool run_ub_tamper_tests(StealthUbCert *c, double derived_R_hi) {
     int rejected = 0;
     /* T1: Corrupt Q0[0,0] negative -> must fail exact BigInt PD */
     { double sv = c->Q0.hi[0]; c->Q0.hi[0] = -1.0; UbReport r = verify_ub_cert(c); c->Q0.hi[0] = sv; if (!r.pass) rejected++; }
@@ -3453,8 +3464,8 @@ static bool run_ub_tamper_tests(StealthUbCert *c) {
     }
     /* T3: Shrink s0 by 20% -> breaks tail nonpositivity or claimed bound */
     { double sv = c->s0; c->s0 *= 0.80; UbReport r = verify_ub_cert(c); c->s0 = sv; if (!r.pass) rejected++; }
-    /* T4: Falsify claimed_R_hi downward by 1% -> must fail claimed_bound_check */
-    { double sv = c->claimed_R_hi; c->claimed_R_hi *= 0.99; UbReport r = verify_ub_cert(c); c->claimed_R_hi = sv; if (!r.pass) rejected++; }
+    /* T4: Claim one ULP less than the rigorous upper endpoint. */
+    { double sv = c->claimed_R_hi; c->claimed_R_hi = nextafter(derived_R_hi, 0.0); UbReport r = verify_ub_cert(c); c->claimed_R_hi = sv; if (!r.pass) rejected++; }
     /* T5: Corrupt dim += 2 -> must fail tail or bound check */
     { uint32_t sv = c->dim; c->dim += 2u; UbReport r = verify_ub_cert(c); c->dim = sv; if (!r.pass) rejected++; }
     /* T6: Break Q0 symmetry / order -> must fail exact BigInt PD */
@@ -3475,12 +3486,12 @@ static bool run_ub_tamper_tests(StealthUbCert *c) {
     return rejected == 6;
 }
 
-static bool run_lb_tamper_tests(StealthLbCert *c) {
+static bool run_lb_tamper_tests(StealthLbCert *c, double derived_R_lo) {
     int rejected = 0;
     /* T1: Corrupt dual_gram[0,0] negative -> must fail dual_gram_pd */
     { double sv = c->dual_gram[0]; c->dual_gram[0] = -1.0; LbReport r = verify_lb_cert(c); c->dual_gram[0] = sv; if (!r.pass) rejected++; }
-    /* T2: Inflate claimed_R_lo upward by 1% -> must fail claimed_bound_check */
-    { double sv = c->claimed_R_lo; c->claimed_R_lo *= 1.01; LbReport r = verify_lb_cert(c); c->claimed_R_lo = sv; if (!r.pass) rejected++; }
+    /* T2: Claim one ULP more than the rigorous lower endpoint. */
+    { double sv = c->claimed_R_lo; c->claimed_R_lo = nextafter(derived_R_lo, INFINITY); LbReport r = verify_lb_cert(c); c->claimed_R_lo = sv; if (!r.pass) rejected++; }
     /* T3: Inflate num_translates k *= 2 -> lowers density-normalized R -> must fail */
     { uint32_t sv = c->k; c->k = (c->k > 1u) ? (c->k - 1u) : 2u;
       /* Wait: if k=1 we cannot index rat_num[1], so mutate dim/scale instead for k=1! */
@@ -3532,6 +3543,14 @@ static bool run_lb_tamper_tests(StealthLbCert *c) {
 }
 
 int main(int argc, char **argv) {
+    Iv angle = clip_cyclic_cosine(iv_of(-2.0, 1.0), 39.0 / 32.0);
+    Iv subnormal = iv_exp_pt(-720.0);
+    if (!(angle.lo == -1.0 && angle.hi >= 0x1.a41a41a41a41bp-2 &&
+          subnormal.lo <= 0x1.32769b92ap-1039 &&
+          subnormal.hi >= nextafter(0x1.32769b92ap-1039, INFINITY))) {
+        fprintf(stderr, "FAIL: cyclic cosine or subnormal exponential enclosure\n");
+        return 3;
+    }
     if (!verify_stealth_arithmetic_self_test()) {
         fprintf(stderr, "ERROR: stealth arithmetic self-test failed\n");
         return 3;
@@ -3549,7 +3568,8 @@ int main(int argc, char **argv) {
     bool doTamper = false;
     for (int i = 2; i < argc; ++i) {
         if (strcmp(argv[i], "--tamper-test") == 0) doTamper = true;
-        else if (strcmp(argv[i], "--sp3-cert") == 0 && i + 1 < argc) sp3Path = argv[++i];
+        else if (strcmp(argv[i], "--sp3-cert") == 0 && !sp3Path && i + 1 < argc) sp3Path = argv[++i];
+        else { fprintf(stderr, "ERROR: invalid or incomplete option %s\n", argv[i]); return 2; }
     }
 
     FILE *fp = fopen(path, "rb");
@@ -3605,10 +3625,10 @@ int main(int argc, char **argv) {
                 sp3Delta = spRep.derived_delta_hi;
             }
             Matern2Report rep = verify_matern2_cert(&mcert, hasSp3, sp3Delta);
-            printf("[C11-STEALTH-UNCOND] %s | d=%u method=%s scope=%s D=%u src=%s | pd=%d tail=%d matern=%d bound=%d | gain=%.3e | R_UB=%.16f (claimed=%.16f) | t=%.3fs | %s (%s)\n",
+            printf("[C11-STEALTH-UNCOND] %s | d=%u method=%s scope=%s D=%u src=%s | pd=%d tail=%d matern=%d bound=%d | gain=%.3e | R_UB=%.16f (claimed=%.16f) | R_exact=%a | t=%.3fs | %s (%s)\n",
                    path, mcert.dim, mcert.method, mcert.scope, mcert.D, mcert.sp_source,
                    rep.psd_ok ? 1 : 0, rep.tail_ok ? 1 : 0, rep.matern_ok ? 1 : 0, rep.bound_ok ? 1 : 0,
-                   rep.gain_rel_lo, rep.derived_R_hi, mcert.claimed_R_hi, rep.total_sec,
+                   rep.gain_rel_lo, rep.derived_R_hi, mcert.claimed_R_hi, rep.derived_R_hi, rep.total_sec,
                    rep.pass ? "VERIFIED" : "FAILED", rep.fail_stage);
             bool ok = rep.pass;
             if (ok && doTamper) ok = run_matern2_tamper_tests(&mcert, hasSp3, sp3Delta, rep.gain_rel_lo, rep.derived_R_hi);
@@ -3621,13 +3641,14 @@ int main(int argc, char **argv) {
         }
         free(buf);
         UbReport rep = verify_ub_cert(&cert);
-        printf("[C11-STEALTH-UB] %s | d=%u method=%s scope=%s D=%u | pd=%d tail=%d bound=%d | R_UB=%.16f (claimed=%.16f) | t=%.3fs | %s (%s)\n",
+        printf("[C11-STEALTH-UB] %s | d=%u method=%s scope=%s D=%u | pd=%d tail=%d bound=%d | R_UB=%.16f (claimed=%.16f) | R_exact=%a | t=%.3fs | %s (%s)\n",
                path, cert.dim, cert.method, cert.scope, cert.D,
                rep.psd_ok ? 1 : 0, rep.tail_ok ? 1 : 0, rep.bound_ok ? 1 : 0,
-               rep.derived_R_hi, cert.claimed_R_hi, rep.total_sec,
+               rep.derived_R_hi, cert.claimed_R_hi, rep.derived_R_hi, rep.total_sec,
                rep.pass ? "VERIFIED" : "FAILED", rep.fail_stage);
+        printf("  center_density_upper_exact=%a\n", rep.derived_delta_hi);
         bool ok = rep.pass;
-        if (ok && doTamper) ok = run_ub_tamper_tests(&cert);
+        if (ok && doTamper) ok = run_ub_tamper_tests(&cert, rep.derived_R_hi);
         free_ub_cert(&cert);
         return ok ? 0 : 1;
     }
@@ -3639,14 +3660,14 @@ int main(int argc, char **argv) {
         }
         free(buf);
         LbReport rep = verify_lb_cert(&cert);
-        printf("[C11-STEALTH-LB] %s | d=%u k=%u q=%u (%s) | pd=%d enum=%d bound=%d | R_LB=%.16f (claimed=%.16f) | vanished=%llu nodes=%llu | t=%.3fs | %s (%s)\n",
+        printf("[C11-STEALTH-LB] %s | d=%u k=%u q=%u (%s) | pd=%d enum=%d bound=%d | R_LB=%.16f (claimed=%.16f) | R_exact=%a | vanished=%llu nodes=%llu | t=%.3fs | %s (%s)\n",
                path, cert.dim, cert.k, cert.q, cert.name,
                rep.pd_ok ? 1 : 0, rep.enum_ok ? 1 : 0, rep.bound_ok ? 1 : 0,
-               rep.derived_R_lo, cert.claimed_R_lo,
+               rep.derived_R_lo, cert.claimed_R_lo, rep.derived_R_lo,
                (unsigned long long)rep.vanished, (unsigned long long)rep.nodes, rep.total_sec,
                rep.pass ? "VERIFIED" : "FAILED", rep.fail_stage);
         bool ok = rep.pass;
-        if (ok && doTamper) ok = run_lb_tamper_tests(&cert);
+        if (ok && doTamper) ok = run_lb_tamper_tests(&cert, rep.derived_R_lo);
         free_lb_cert(&cert);
         return ok ? 0 : 1;
     }

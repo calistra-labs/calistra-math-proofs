@@ -1,11 +1,14 @@
-# Grassmannian Codes: 17 Certified World Records, 17 Exact 100% Closures, & 1,292 Certified Upper-Bound Advances (100% Blank-Bound Table Completion)
+# Grassmannian Codes: 17 Certified World Records, 17 Exact 100% Closures, & 1,292 Certified Upper-Bound Advances
 
-Independent, zero-trust 106-bit Double-Double interval (`DDI`) and 212-bit Quad-Double interval (`QDI`) proof certificates and plain-decimal frame files establishing **1,322 certified advances** on [Henry Cohn's MIT Grassmannian Codes table](https://cohn.mit.edu/grassmannian/) (Conway–Hardin–Sloane packings of $N$ subspaces of dimension $n$ in $\mathbb{R}^m$, $m \le 16$, 3,511 rows, snapshot verified 2026-12-09):
+Independent, zero-trust 106-bit Double-Double interval (`DDI`) and 212-bit Quad-Double interval (`QDI`) proof certificates and plain-decimal frame files establishing **1,322 submitted entries** compared with [Henry Cohn's MIT Grassmannian Codes table](https://cohn.mit.edu/grassmannian/) (Conway–Hardin–Sloane packings of $N$ subspaces of dimension $n$ in $\mathbb{R}^m$, $m \le 16$, 3,511 rows, snapshot verified 2026-12-09):
+
+The public table's squared chordal distance column records constructions. Its Bound column displays the classical simplex or orthoplex bound where applicable. The submitted upper-bound ledger lists comparisons with that column and bounds for cases where the column is blank.
 
 - **17 strict lower-bound world records** (`certs/*.cert.json`, `cohn-txt/*.txt`), each independently verified by the standalone zero-dependency strict ISO C11 polar-enclosure verifier (`verify_grassmannian.c`, 17/17 `[PASS]`, 4/4 active `--tamper-test` rejection).
 - **Complete self-contained mathematical proofs for all 17 exact entries (13 dual-rank + 4 simplex attainment):** see [`PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md`](PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md) (Part I: purely algebraic closed-form proof of Theorem 1 upper bound, Theorem 2 exact Helmert-simplex construction, and Proposition 3 strict simplex margin; Part II: complete $\mathbb{Z}_g$-equivariant Welch–Rankin row-sum elimination lemma, polar-chart $C^2$ second-derivative bound $L = \max(10\sqrt{n}+12, 5N)\rho_R^2$, and Newton–Kantorovich / Krawczyk existence theorem verified by `verify_grassmannian_kant.c`).
 - **4 exact 100% simplex-bound closures** ($\mathrm{Gr}(3,6)\,N{=}17$, $\mathrm{Gr}(3,7)\,N{=}23$, $\mathrm{Gr}(2,10)\,N{=}28$, $\mathrm{Gr}(2,16)\,N{=}49$) proved via $\mathbb{Z}_2$- and $\mathbb{Z}_3$-equivariant 106-bit `DDI` Newton–Kantorovich existence certificates (`verify_grassmannian_kant.c`, 4/4 `[PASS]`, dual 4/4 active `--tamper-test` rejection).
 - **13 exact 100% dual-rank sub-simplex closures** (`upper-bounds/dual_rank_13_exact_closures.txt`) closing 13/13 unmarked $n \ge 2$ rows ($N n - m = d \in \{1, \dots, n-1\}$) to their exact rational ceiling $d_c^2 = n - \frac{Nn - m}{(N-1)^2}$ with 106-bit `DD` Helmert-simplex witnesses ($\text{ortho} \le 5.39 \times 10^{-32}$, $\text{pair\_dev} \le 1.39 \times 10^{-32}$).
+  The 13 dual-rank values already appear in the table. Theorems 1 and 2 supply an optimality citation for those entries. Existing construction credits stay with their respective rows.
 - **411 certified upper-bound improvements strictly beating Henry Cohn's listed MIT bounds**:
   - **198** unique open $\mathrm{Gr}(1, m)$ ($\mathbb{R}\mathrm{P}^{m-1}$) rows via antipodal even-symmetrized Bachoc–Vallentin 3-point SDP ($\deg = 12$, **212-bit `QDI` PSD verified `qdi=1`**, closing up to **84.2%** of the open gap; `upper-bounds/gr1_bv3_198_beats_listed_212qdi.txt`).
   - **128** unique open $\mathrm{Gr}(2, m)$ rows via Bachoc (2006) 2-point Jack–Jacobi zonal LP ($\deg = 10$, 106-bit `DD` basis orthogonality leak $\le 2.00 \times 10^{-15}$, **outward 106-bit `DDI` `TriangleBernstein` + active `tamper=1`**, closing up to **46.7%** of the open gap; `upper-bounds/gr2_bachoc_128_beats_listed_106ddi.txt`).
@@ -95,7 +98,7 @@ for f in certs/*.cert.json; do ./verify_grassmannian "$f" || exit 1; done
 
 ## Standalone Strict ISO C11 Newton–Kantorovich Exact-Existence Verifier (`verify_grassmannian_kant.c`)
 
-Independently of the solver and polar-enclosure checker, `verify_grassmannian_kant.c` is a standalone, zero-dependency strict ISO C11 verifier using compiler-independent 106-bit EFT double-double ball arithmetic (`ddi_t = {hi, lo, rad}`, no rounding-mode pragmas) that rigorously encloses the polar shift (`pShift`), tangent-complement orthogonality defect (`qShift`), orbit-match error (`orbErr`), entrywise Jacobian radii, and right-inverse defect `kappa >= ||I_M - J(Q) R||_inf` strictly outward to confirm `h_K = 2 rho_R eta L / (1 - kappa)^2 < 1` (exact attainment of the rational simplex bound via the Newton–Kantorovich theorem).
+The strict ISO C11 verifier fixes the polar frame, projects its candidate complement into that frame's orthogonal space, and bounds the polar correction there. The mixed derivative estimate and the explicit check of `kappa + L*r_Y < 1` apply to the full inflated radius. Exact binary64 endpoints accompany each replay in [the verification receipt](kant_c11_verification_receipt.txt).
 
 ```sh
 "$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off \
@@ -109,14 +112,16 @@ Independently of the solver and polar-enclosure checker, `verify_grassmannian_ka
 ./verify_grassmannian_kant --tamper-test certs/grassmannian_m10_n2_N28.cert.json 2:8:2:10:2:0:9
 ```
 
+Decimal diagnostics below are rounded for display.
+
 | Row | Exact Bound | Symmetry Action | `D / M` (slack) | `pShift` | `qShift` | `orbErr` | `eta` | `kappa` | `h_K` | Certified Ball |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Gr(3,6) N=17` | `51/32` | `Z_3(2,2,f=2[1,1],k=5)` | `51 / 45` (`+1`) | `<= 1.12e-32` | `<= 2.20e-16` | `<= 9.70e-33` | `<= 8.423e-31` | `<= 5.706e-12` | `6.834e-25` | `<= 1.164e-28` |
-| `Gr(3,7) N=23` | `138/77` | `Z_3(3,2,f=2[1,1],k=7)` | `92 / 85` (`+0`) | `<= 1.43e-32` | `<= 2.31e-16` | `<= 9.02e-33` | `<= 1.579e-30` | `<= 7.680e-11` | `2.547e-23` | `<= 8.364e-28` |
-| `Gr(2,10) N=28` | `224/135` | `Z_2(8,2,f=10[2,0],k=9)` | `264 / 235` (`+0`) | `<= 1.72e-32` | `<= 3.35e-16` | `<= 5.13e-289` | `<= 1.360e-30` | `<= 2.479e-09` | `7.517e-22` | `<= 3.821e-27` |
-| `Gr(2,16) N=49` | `343/192` | `Z_2(12,4,f=13[2,0],k=18)` | `764 / 692` (`+0`) | `<= 1.54e-32` | `<= 4.55e-16` | `<= 5.13e-289` | `<= 2.192e-30` | `<= 8.102e-08` | `7.156e-20` | `<= 3.578e-26` |
+| `Gr(3,6) N=17` | `51/32` | `Z_3(2,2,f=2[1,1],k=5)` | `51 / 45` (`+1`) | `1.12e-32` | `8.79e-16` | `9.70e-33` | `8.423e-31` | `1.505e-11` | `6.834e-25` | `1.164e-28` |
+| `Gr(3,7) N=23` | `138/77` | `Z_3(3,2,f=2[1,1],k=7)` | `92 / 85` (`+0`) | `1.43e-32` | `9.23e-16` | `9.02e-33` | `1.579e-30` | `1.274e-10` | `2.547e-23` | `8.364e-28` |
+| `Gr(2,10) N=28` | `224/135` | `Z_2(8,2,f=10[2,0],k=9)` | `264 / 235` (`+0`) | `1.72e-32` | `1.34e-15` | `5.13e-289` | `1.360e-30` | `3.152e-09` | `7.517e-22` | `3.821e-27` |
+| `Gr(2,16) N=49` | `343/192` | `Z_2(12,4,f=13[2,0],k=18)` | `764 / 692` (`+0`) | `1.54e-32` | `1.82e-15` | `5.13e-289` | `2.192e-30` | `9.319e-08` | `7.156e-20` | `3.578e-26` |
 
-Both active 4/4 `--tamper-test` suites (`Z_3` on `Gr(3,6) N=17` and `Z_2` on `Gr(2,10) N=28`) reject 4/4 attacks via distinct mathematical gates (orbit break `+1e-20` on `u_lo`, equivariant perturbation `+1e-6`, duplicate representative frame, and forged rational simplex numerator `+1`). See `kant_c11_verification_receipt.txt`.
+All four witnesses reject each of the four mutations.
 
 ### Tightened Equivariant Submersion Census (770 Open Simplex-Range Rows, `m <= 16`)
 

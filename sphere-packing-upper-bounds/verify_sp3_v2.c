@@ -398,6 +398,13 @@ static Iv iv_pi(void) {
     const double p = 3.141592653589793115997963468544185161590576171875;
     return iv_of(p, nextafter(p, 4.0));
 }
+/* Cyclic reduction gives -1 <= t <= 1/(2u).  Keep both closed endpoints. */
+static Iv clip_cyclic_cosine(Iv t, double u0) {
+    const double upper = div_hi(0.5, u0);
+    if (t.lo < -1.0) t.lo = -1.0;
+    if (t.hi > upper) t.hi = upper;
+    return t;
+}
 static Iv iv_exp_pt(double x) {
     if (x < -740.0) return iv_of(0.0, ldexp(1.0, -1022));
     if (x > 700.0) return iv_of(1e300, INFINITY);
@@ -421,8 +428,10 @@ static Iv iv_exp_pt(double x) {
         rem = mul_hi(p, 3.0);
     }
     sum = iv_add(sum, iv_of(-rem, rem));
-    double lo = ldexp(sum.lo, k); if (lo < 0.0) lo = 0.0;
-    double hi = ldexp(sum.hi, k);
+    double lo = ldexp(sum.lo, k), hi = ldexp(sum.hi, k);
+    /* Scaling by a power of two is exact above the subnormal boundary. */
+    if (lo <= 0x1p-1022) lo = fmax(0.0, nextafter(lo, -INFINITY));
+    if (hi <= 0x1p-1022) hi = nextafter(hi, INFINITY);
     return iv_of(lo, hi);
 }
 static Iv iv_exp(Iv x) {
@@ -652,7 +661,7 @@ typedef struct {
 typedef struct {
     uint32_t dim, D, d_ang, mr, two_a;
     double s0, v_cut, b_decay, gamma_decay, t_max, u_max;
-    double claimed_density;
+    double claimed_density, claimed_center;
     DdMat Q0, Q1, G0_aug;
     DdMat *Gl; /* length d_ang */
 } Sp3Cert;
@@ -693,12 +702,19 @@ static bool parse_hex_key(const char *src, const char *key, double *out) {
     *out = v;
     return true;
 }
-static bool parse_dbl_key(const char *src, const char *key, double *out) {
+/* The JSON bound is an exact decimal.  A rounded-up parse can accept a
+ * decimal strictly below the derived binary endpoint when the two compare equal. */
+static bool parse_density_claim(const char *src, const char *key, double *out) {
     const char *p = find_key(src, key);
     if (!p) return false;
+    int mode = fegetround();
+    if (mode < 0 || fesetround(FE_DOWNWARD) != 0) return false;
     char *end = NULL;
     double v = strtod(p, &end);
-    if (end == p) return false;
+    if (fesetround(mode) != 0 || end == p || !isfinite(v) || !(v > 0.0))
+        return false;
+    while (isspace((unsigned char)*end)) ++end;
+    if (*end != ',' && *end != '}') return false;
     *out = v;
     return true;
 }
@@ -762,7 +778,10 @@ static bool load_cert(const char *path, Sp3Cert *c) {
               parse_hex_key(buf, "gamma_decay_hex", &c->gamma_decay) &&
               parse_hex_key(buf, "t_max_hex", &c->t_max) &&
               parse_hex_key(buf, "u_max_hex", &c->u_max) &&
-              parse_dbl_key(buf, "certified_density_hi", &c->claimed_density);
+              parse_density_claim(buf, "certified_density_hi", &c->claimed_density);
+    c->claimed_center = INFINITY;
+    if (ok && find_key(buf, "certified_center_hi"))
+        ok = parse_density_claim(buf, "certified_center_hi", &c->claimed_center);
     if (ok) {
         const char *pQ0 = find_key(buf, "Q0");
         const char *pQ1 = find_key(buf, "Q1");
@@ -941,150 +960,8 @@ static bool verify_mobius_tail_ddi(DDI alpha, uint32_t D, double s_cut, const DD
     return ok;
 }
 
-typedef struct {
-    uint32_t dim, d_ang;
-    DDI c1[129];
-    DDI dk[129];
-    DDI invD[129];
-    Iv inv6;
-    Iv inv24;
-} GegTable;
+#include "../sp3_gegenbauer_c11.inc"
 
-static void init_geg_table(GegTable *gt, uint32_t dim, uint32_t d_ang) {
-    gt->dim = dim;
-    gt->d_ang = d_ang;
-    DDI dm2 = ddi_pt((double)(dim - 2u));
-    for (uint32_t k = 1u; k < d_ang; ++k) {
-        DDI dk = ddi_pt((double)k);
-        gt->dk[k] = dk;
-        gt->c1[k] = ddi_add(ddi_mul(dk, ddi_pt(2.0)), dm2);
-        ddi_div(ddi_pt(1.0), ddi_add(dk, dm2), &gt->invD[k]);
-    }
-    iv_div(iv_pt(1.0), iv_pt(6.0), &gt->inv6);
-    iv_div(iv_pt(1.0), iv_pt(24.0), &gt->inv24);
-}
-
-static Iv compute_geg_m4_bound(uint32_t dim, uint32_t d_ang, const Iv *coeffs) {
-    Iv m4B = iv_pt(0.0);
-    Iv den4 = iv_mul(iv_mul(iv_pt((double)(dim - 1u)), iv_pt((double)(dim + 1u))),
-                     iv_mul(iv_pt((double)(dim + 3u)), iv_pt((double)(dim + 5u))));
-    for (uint32_t l = 4u; l <= d_ang; ++l) {
-        Iv num = iv_mul(iv_mul(iv_pt((double)l), iv_pt((double)(l - 1u))),
-                        iv_mul(iv_pt((double)(l - 2u)), iv_pt((double)(l - 3u))));
-        num = iv_mul(num, iv_mul(iv_mul(iv_pt((double)(l + dim - 2u)), iv_pt((double)(l + dim - 1u))),
-                                 iv_mul(iv_pt((double)(l + dim)), iv_pt((double)(l + dim + 1u)))));
-        Iv p4; iv_div(num, den4, &p4);
-        m4B = iv_add(m4B, iv_mul(iv_pt(iv_maxabs(coeffs[l])), p4));
-    }
-    return m4B;
-}
-
-static void eval_geg_basis_pt_ddi(const GegTable *gt, double mid, bool need_derivs,
-                                  Iv *pIv, Iv *dpIv, Iv *d2Iv, Iv *d3Iv) {
-    uint32_t d_ang = gt->d_ang;
-    pIv[0] = iv_pt(1.0);
-    if (need_derivs) { dpIv[0] = iv_pt(0.0); d2Iv[0] = iv_pt(0.0); d3Iv[0] = iv_pt(0.0); }
-    if (d_ang == 0u) return;
-    DDI mD = ddi_pt(mid);
-    DDI p0 = ddi_pt(1.0), p1 = mD;
-    pIv[1] = iv_pt(mid);
-    if (!need_derivs) {
-        for (uint32_t k = 1u; k < d_ang; ++k) {
-            DDI p2 = ddi_mul(ddi_sub(ddi_mul(ddi_mul(gt->c1[k], mD), p1), ddi_mul(gt->dk[k], p0)), gt->invD[k]);
-            pIv[k + 1u] = ddi_to_iv(p2);
-            p0 = p1; p1 = p2;
-        }
-        return;
-    }
-    DDI dp0 = ddi_pt(0.0), dp1 = ddi_pt(1.0);
-    DDI d20 = ddi_pt(0.0), d21 = ddi_pt(0.0);
-    DDI d30 = ddi_pt(0.0), d31 = ddi_pt(0.0);
-    dpIv[1] = iv_pt(1.0); d2Iv[1] = iv_pt(0.0); d3Iv[1] = iv_pt(0.0);
-    for (uint32_t k = 1u; k < d_ang; ++k) {
-        uint32_t l = k + 1u;
-        DDI c1 = gt->c1[k], dk = gt->dk[k], invD = gt->invD[k];
-        DDI p2 = ddi_mul(ddi_sub(ddi_mul(ddi_mul(c1, mD), p1), ddi_mul(dk, p0)), invD);
-        DDI dp2 = ddi_mul(ddi_sub(ddi_mul(c1, ddi_add(p1, ddi_mul(mD, dp1))), ddi_mul(dk, dp0)), invD);
-        DDI d22 = ddi_mul(ddi_sub(ddi_mul(c1, ddi_add(ddi_mul(ddi_pt(2.0), dp1), ddi_mul(mD, d21))), ddi_mul(dk, d20)), invD);
-        DDI d32 = ddi_mul(ddi_sub(ddi_mul(c1, ddi_add(ddi_mul(ddi_pt(3.0), d21), ddi_mul(mD, d31))), ddi_mul(dk, d30)), invD);
-        pIv[l] = ddi_to_iv(p2);
-        dpIv[l] = ddi_to_iv(dp2);
-        d2Iv[l] = ddi_to_iv(d22);
-        d3Iv[l] = ddi_to_iv(d32);
-        p0 = p1; p1 = p2; dp0 = dp1; dp1 = dp2; d20 = d21; d21 = d22; d30 = d31; d31 = d32;
-    }
-}
-
-static void eval_geg_contract_4(const GegTable *gt, const Iv *coeffs, Iv m4_bound, double h,
-                                const Iv *pIv, const Iv *dpIv, const Iv *d2Iv, const Iv *d3Iv,
-                                Iv *val_out, Iv *der_out) {
-    uint32_t d_ang = gt->d_ang;
-    if (h == 0.0 && !der_out) {
-        Iv f0 = coeffs[0];
-        for (uint32_t l = 1u; l <= d_ang; ++l) f0 = iv_add(f0, iv_mul(coeffs[l], pIv[l]));
-        *val_out = f0;
-        return;
-    }
-    Iv f0 = coeffs[0], f1 = iv_pt(0.0), f2 = iv_pt(0.0), f3 = iv_pt(0.0);
-    for (uint32_t l = 1u; l <= d_ang; ++l) {
-        f0 = iv_add(f0, iv_mul(coeffs[l], pIv[l]));
-        f1 = iv_add(f1, iv_mul(coeffs[l], dpIv[l]));
-        if (h > 0.0) {
-            f2 = iv_add(f2, iv_mul(coeffs[l], d2Iv[l]));
-            f3 = iv_add(f3, iv_mul(coeffs[l], d3Iv[l]));
-        }
-    }
-    if (h == 0.0) {
-        *val_out = f0;
-        if (der_out) *der_out = f1;
-        return;
-    }
-    double h2 = mul_hi(h, h);
-    double h3 = mul_hi(h2, h);
-    double h4 = mul_hi(h2, h2);
-    Iv dx = iv_of(-h, h);
-    Iv dx2 = iv_of(0.0, h2);
-    Iv dx3 = iv_of(-h3, h3);
-    Iv rVal = iv_mul(m4_bound, iv_mul(iv_of(0.0, h4), gt->inv24));
-    Iv rDer = iv_mul(m4_bound, iv_mul(iv_of(0.0, h3), gt->inv6));
-    Iv t01 = iv_add(f0, iv_mul(dx, f1));
-    Iv t23 = iv_add(iv_mul(iv_scale(dx2, 0.5), f2), iv_mul(iv_mul(dx3, gt->inv6), f3));
-    *val_out = iv_add(iv_add(t01, t23), iv_of(-rVal.hi, rVal.hi));
-    if (der_out) {
-        Iv d01 = iv_add(f1, iv_mul(dx, f2));
-        Iv d2t = iv_mul(iv_scale(dx2, 0.5), f3);
-        *der_out = iv_add(iv_add(d01, d2t), iv_of(-rDer.hi, rDer.hi));
-    }
-}
-
-static void eval_geg_val_deriv_ddi(const GegTable *gt, const Iv *coeffs, Iv m4_bound,
-                                   Iv thIv, Iv *val_out, Iv *der_out) {
-    double mid = 0.5 * (thIv.lo + thIv.hi);
-    double h1 = sub_hi(thIv.hi, mid), h2 = sub_hi(mid, thIv.lo);
-    double h = (h1 > h2) ? h1 : h2;
-    bool need_d = (h > 0.0) || (der_out != NULL);
-    Iv pIv[129], dpIv[129], d2Iv[129], d3Iv[129];
-    eval_geg_basis_pt_ddi(gt, mid, need_d, pIv, dpIv, d2Iv, d3Iv);
-    eval_geg_contract_4(gt, coeffs, m4_bound, h, pIv, dpIv, d2Iv, d3Iv, val_out, der_out);
-}
-
-static void eval_geg_iv(uint32_t dim, uint32_t d_ang, Iv t, Iv *out) {
-    out[0] = iv_pt(1.0);
-    if (d_ang == 0u) return;
-    out[1] = t;
-    double dm2 = (double)(dim - 2u);
-    for (uint32_t k = 1u; k < d_ang; ++k) {
-        double dk = (double)k;
-        Iv num = iv_sub(iv_mul(iv_mul(iv_pt(2.0 * dk + dm2), t), out[k]), iv_mul(iv_pt(dk), out[k - 1u]));
-        Iv nxt;
-        iv_div(num, iv_pt(dk + dm2), &nxt);
-        if (t.lo >= -1.0 && t.hi <= 1.0) {
-            if (nxt.lo < -1.0) nxt.lo = -1.0;
-            if (nxt.hi > 1.0) nxt.hi = 1.0;
-        }
-        out[k + 1u] = nxt;
-    }
-}
 
 static void eval_shell_iv(uint32_t mr, double gamma, Iv v, Iv *r) {
     r[0] = iv_pt(1.0);
@@ -1206,7 +1083,7 @@ typedef struct {
     bool pair_compact_ok;
     bool pair_tail_ok;
     bool tri1_ok, tri2_ok, tri3_ok, tri4_ok;
-    double derived_density_hi;
+    double derived_density_hi, derived_center_hi;
     double total_sec;
     const char *fail_stage;
 } VerifyReport;
@@ -1542,7 +1419,7 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
                 Dual2 uD = {iv_of(cur.u0, cur.u1), iv_pt(1.0), iv_pt(0.0)};
                 Dual2 xiD = {iv_of(cur.x0, cur.x1), iv_pt(0.0), iv_pt(1.0)};
                 Dual2 tD = d2_add(d2_const(-1.0), d2_mul(xiD, d2_add(d2_const(1.0), d2_div(d2_const(0.5), uD))));
-                if (tD.v.lo < -1.0) tD.v.lo = -1.0; if (tD.v.hi > 0.5 / cur.u0) tD.v.hi = 0.5 / cur.u0;
+                tD.v = clip_cyclic_cosine(tD.v, cur.u0);
                 Dual2 u2D = d2_mul(uD, uD);
                 Dual2 delD = d2_mul(d2_sub(d2_const(1.0), xiD), d2_add(d2_const(1.0), d2_scale(uD, 2.0)));
                 if (delD.v.lo < 0.0) delD.v.lo = 0.0;
@@ -1731,7 +1608,7 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
                 Dual3 uD = {iv_of(cur.u0, cur.u1), iv_pt(0.0), iv_pt(1.0), iv_pt(0.0)};
                 Dual3 xiD = {iv_of(cur.x0, cur.x1), iv_pt(0.0), iv_pt(0.0), iv_pt(1.0)};
                 Dual3 tD = d3_add(d3_const(-1.0), d3_mul(xiD, d3_add(d3_const(1.0), d3_div(d3_const(0.5), uD))));
-                if (tD.v.lo < -1.0) tD.v.lo = -1.0; if (tD.v.hi > 0.5 / cur.u0) tD.v.hi = 0.5 / cur.u0;
+                tD.v = clip_cyclic_cosine(tD.v, cur.u0);
                 Dual3 u2D = d3_mul(uD, uD);
                 Dual3 delD = d3_mul(d3_sub(d3_const(1.0), xiD), d3_add(d3_const(1.0), d3_scale(uD, 2.0)));
                 if (delD.v.lo < 0.0) delD.v.lo = 0.0;
@@ -1956,7 +1833,7 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
                 Dual2 uD = {iv_of(cur.u0, cur.u1), iv_pt(1.0), iv_pt(0.0)};
                 Dual2 xiD = {iv_of(cur.x0, cur.x1), iv_pt(0.0), iv_pt(1.0)};
                 Dual2 tD = d2_add(d2_const(-1.0), d2_mul(xiD, d2_add(d2_const(1.0), d2_div(d2_const(0.5), uD))));
-                if (tD.v.lo < -1.0) tD.v.lo = -1.0; if (tD.v.hi > 0.5 / cur.u0) tD.v.hi = 0.5 / cur.u0;
+                tD.v = clip_cyclic_cosine(tD.v, cur.u0);
                 Dual2 u2D = d2_mul(uD, uD);
                 Dual2 delD = d2_mul(d2_sub(d2_const(1.0), xiD), d2_add(d2_const(1.0), d2_scale(uD, 2.0)));
                 if (delD.v.lo < 0.0) delD.v.lo = 0.0;
@@ -2053,12 +1930,18 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
         for (uint32_t k = 0; k < c->dim / 2u; ++k) powR = iv_mul(powR, qr0);
         if (c->dim & 1u) powR = iv_mul(powR, iv_sqrt(qr0));
         iv_div(iv_add(p0, G0[0]), pHat0, &ratio);
-        Iv dens = iv_mul(vol, iv_mul(powR, ratio));
+        Iv center = iv_mul(powR, ratio);
+        rep.derived_center_hi = center.hi;
+        Iv dens = iv_mul(vol, center);
         rep.derived_density_hi = dens.hi;
     }
 
     rep.pass = rep.psd_ok && rep.pair_compact_ok && rep.pair_tail_ok &&
-               rep.tri1_ok && rep.tri2_ok && rep.tri3_ok && rep.tri4_ok;
+               rep.tri1_ok && rep.tri2_ok && rep.tri3_ok && rep.tri4_ok &&
+               isfinite(rep.derived_density_hi) && rep.derived_density_hi > 0.0 &&
+               rep.derived_density_hi <= c->claimed_density &&
+               isfinite(rep.derived_center_hi) && rep.derived_center_hi > 0.0 &&
+               rep.derived_center_hi <= c->claimed_center;
     if (!rep.pass) {
         if (!rep.pair_compact_ok) rep.fail_stage = "pair_compact";
         else if (!rep.pair_tail_ok) rep.fail_stage = "pair_tail";
@@ -2066,12 +1949,21 @@ static VerifyReport verify_cert(const Sp3Cert *c) {
         else if (!rep.tri2_ok) rep.fail_stage = "tri_region2";
         else if (!rep.tri3_ok) rep.fail_stage = "tri_region3";
         else if (!rep.tri4_ok) rep.fail_stage = "tri_region4";
+        else rep.fail_stage = "density_claim";
     }
     rep.total_sec = wall_sec() - t0;
     return rep;
 }
 
 int main(int argc, char **argv) {
+    Iv angle = clip_cyclic_cosine(iv_of(-2.0, 1.0), 39.0 / 32.0);
+    Iv subnormal = iv_exp_pt(-720.0);
+    if (!(angle.lo == -1.0 && angle.hi >= 0x1.a41a41a41a41bp-2 &&
+          subnormal.lo <= 0x1.32769b92ap-1039 &&
+          subnormal.hi >= nextafter(0x1.32769b92ap-1039, INFINITY))) {
+        fprintf(stderr, "FAIL: cyclic cosine or subnormal exponential enclosure\n");
+        return 3;
+    }
     if (!verify_ddi_arithmetic_self_test()) {
         fprintf(stderr, "SP3_C11_CHECK FAIL arithmetic_self_test\n");
         return 3;
@@ -2098,8 +1990,13 @@ int main(int argc, char **argv) {
            r.psd_ok ? "PASS" : "FAIL", r.pair_compact_ok ? "PASS" : "FAIL", r.pair_tail_ok ? "PASS" : "FAIL",
            r.tri1_ok ? "PASS" : "FAIL", r.tri2_ok ? "PASS" : "FAIL",
            r.tri3_ok ? "PASS" : "FAIL", r.tri4_ok ? "PASS" : "FAIL", r.fail_stage);
-    printf("  derived_density_upper_bound <= %.16f (claimed=%.16f) time=%.3fs\n",
-           r.derived_density_hi, cert.claimed_density, r.total_sec);
+    if (r.derived_density_hi > 0.0) {
+        /* The decimal of the next larger float rounds back to that float; it
+         * is strictly above our endpoint.  %a names the exact endpoint. */
+        printf("  derived_density_upper_bound <= %.17g exact=%a center_upper_bound <= %.17g exact_center=%a time=%.3fs\n",
+               nextafter(r.derived_density_hi, INFINITY), r.derived_density_hi,
+               nextafter(r.derived_center_hi, INFINITY), r.derived_center_hi, r.total_sec);
+    }
 
     int rc = r.pass ? 0 : 1;
     if (tamper && r.pass) {

@@ -29,8 +29,13 @@
  *      polar orthonormal factors Q_r with ||Q_r - U_r||_F <= pShift_r.
  *   4. Builds intrinsic equivariant tangent-complement bases P_r and explicitly
  *      outward-encloses the augmented orthogonality defect of [U_blk, P_blk]
- *      in 106-bit ddi_t (yielding verified complement polar shift qShift_r,
- *      with NO assumed rounding floor).
+ *      in 106-bit ddi_t. For delta < .01 and Q=polar(U), set H=Q^T P,
+ *      B=P-QH. Then ||H||_F <= delta/sqrt(1-delta) and
+ *      ||B^T B-I||_F <= delta+||H||_F^2 <= delta/(1-delta) = e.
+ *      B has full column rank. Its polar factor spans Q-perp and is at
+ *      distance <= e/(1+sqrt(1-e)) from B by the singular-value formula.
+ *      Adding ||H||_F bounds its distance from P by 2*delta. Projection
+ *      and polarization preserve the real and complex symmetry blocks.
  *   5. Forms the M = (P_sym - f - k) + K_T^sym independent equivariant system
  *      G_sym(Q) = 0 by dropping all k intra-orbit edges (each unique to free
  *      row j with coeff g - 1) and either an odd-cycle unicyclic graph among
@@ -128,6 +133,13 @@ static double up_sqrt(double x) {
     s = s * (1.0 + DD_EPS_SAFE) + DD_TINY_SAFE;
     while (isfinite(s) && fma(s, s, -x) < 0.0) s = nextafter(s, INFINITY);
     return isfinite(s) ? s : INFINITY;
+}
+
+/* Project P onto polar(U)-perp, then polarize it inside that subspace.
+ * The two displacements total at most 2*delta for a Gram defect below 0.01. */
+static double fixed_complement_shift(double delta) {
+    if (!(delta >= 0.0 && delta < 0.01)) return INFINITY;
+    return up_mul(2.0, delta);
 }
 
 static double dn_sqrt(double x) {
@@ -483,10 +495,7 @@ static int build_real_perp_and_bound(const ddi_t *u_cols, uint32_t stride_m, uin
             e2_up = up_add(e2_up, up_mul(am, am));
         }
     }
-    double delta = up_sqrt(e2_up);
-    if (!(delta < 0.01)) return 0;
-    double denom = 1.0 + dn_sqrt(dn_sub(1.0, delta));
-    double qs = up_div(delta, denom);
+    double qs = fixed_complement_shift(up_sqrt(e2_up));
     if (!isfinite(qs)) return 0;
     *out_qshift = qs;
     return 1;
@@ -571,10 +580,7 @@ static int build_complex_perp_and_bound(const ddi_t *u_cols, uint32_t stride_m, 
             e2_up = up_add(e2_up, up_mul(am, am));
         }
     }
-    double delta = up_sqrt(e2_up);
-    if (!(delta < 0.01)) return 0;
-    double denom = 1.0 + dn_sqrt(dn_sub(1.0, delta));
-    double qs = up_div(delta, denom);
+    double qs = fixed_complement_shift(up_sqrt(e2_up));
     if (!isfinite(qs)) return 0;
     *out_qshift = qs;
     return 1;
@@ -778,7 +784,7 @@ static int verify_kantorovich(const cert_data_t *cert, const sym_spec_t *in_sp,
         double delta = up_sqrt(e2_up);
         if (delta > res->max_ortho) res->max_ortho = delta;
         if (!(delta < 0.01)) { snprintf(res->reason, sizeof(res->reason), "rep %u ortho defect >= 0.01", r); goto cleanup; }
-        double ps = up_div(delta, 1.0 + dn_sqrt(dn_sub(1.0, delta)));
+        double ps = up_div(delta, nextafter(1.0 + dn_sqrt(dn_sub(1.0, delta)), 0.0));
         if (ps > res->max_pshift) res->max_pshift = ps;
 
         rep_off[r] = cur_d;
@@ -1108,7 +1114,13 @@ static int verify_kantorovich(const cert_data_t *cert, const sym_spec_t *in_sp,
     }
     res->kappa = kappa_up;
 
-    /* 10. Conservative polar-chart Lipschitz constant L and strict Kantorovich/Krawczyk check */
+    /* P=A B A^T with A=Q+Z, B=(I+Z^T Z)^-1. On ||Z||_F<=.1,
+     * ||A||_2<=1.01, ||B||_2<=1. For two independent unit directions
+     * H,K, ||DB[H]||_F<=.2 and ||D2B[H,K]||_F<=2+2*.2^2.
+     * The product rule gives ||DP[H]||_F<2.25 and ||D2P[H,K]||_F
+     * <=2+4*1.01*.2+1.01^2*2.08<5. Hence a mixed derivative of
+     * tr(P_i P_j) is <=10*sqrt(n)+2*2.25^2, and a tight-frame entry
+     * is bounded by 5*N. Both directions acquire a factor rho_r. */
     double c_pair = up_add(up_mul(10.0, up_sqrt((double)n)), 12.0);
     double c_tff = up_mul(5.0, (double)N);
     double c_max = (c_pair > c_tff) ? c_pair : c_tff;
@@ -1131,8 +1143,12 @@ static int verify_kantorovich(const cert_data_t *cert, const sym_spec_t *in_sp,
     double r_frame = up_mul(rho_r, r_y);
     res->r_y = r_y;
     res->r_frame = r_frame;
-    if (!(r_frame <= 0.1)) {
+    if (!(r_frame <= nextafter(0.1, 0.0))) {
         snprintf(res->reason, sizeof(res->reason), "REJECTED: ball radius %.3e > 0.1", r_frame);
+        goto cleanup;
+    }
+    if (!(up_add(kappa_up, up_mul(lip, r_y)) < 1.0)) {
+        snprintf(res->reason, sizeof(res->reason), "REJECTED: derivative on inflated ball is not a contraction");
         goto cleanup;
     }
     double kraw = up_add(up_div(eta_up, omk), up_div(up_mul(0.5, up_mul(lip, up_mul(r_y, r_y))), omk));
@@ -1204,6 +1220,18 @@ static int run_tamper_tests(const char *path, const sym_spec_t *sp) {
 }
 
 int main(int argc, char **argv) {
+    /* For U=(1,0), P=(t,1), the closest exact complement is (0,1).
+     * The augmented Gram defect is t*sqrt(2+t*t), but the shift is t. */
+    const double t = 0x1p-8;
+    const double counterexample_shift = fixed_complement_shift(up_mul(t, up_sqrt(2.0 + t * t)));
+    if (!isfinite(counterexample_shift) || counterexample_shift < t) {
+        fprintf(stderr, "Fixed-frame complement self-test failed\n");
+        return 1;
+    }
+    if (argc == 2 && strcmp(argv[1], "--self-test") == 0) {
+        puts("Fixed-frame complement self-test PASS");
+        return 0;
+    }
     if (argc == 4 && strcmp(argv[1], "--tamper-test") == 0) {
         sym_spec_t sp;
         if (!parse_sym_spec(argv[3], &sp)) { fprintf(stderr, "Bad spec: %s\n", argv[3]); return 2; }
@@ -1225,6 +1253,10 @@ int main(int argc, char **argv) {
            ok ? "PASS" : "FAIL", cert.n, cert.m, cert.N, sp.g, sp.a, sp.bc, sp.f, sp.nA, sp.nB, sp.k,
            kr.D, kr.M, kr.slack, kr.max_ortho, kr.max_pshift, kr.max_qshift, kr.max_orbit_err,
            kr.eta, kr.kappa, kr.rho_r, kr.lip, kr.h_k, kr.r_frame, kr.reason);
+    if (ok) {
+        printf("  exact binary64 upper endpoints: eta=%a kappa=%a rho=%a L=%a r_y=%a contraction=%a\n",
+               kr.eta, kr.kappa, kr.rho_r, kr.lip, kr.r_y, up_add(kr.kappa, up_mul(kr.lip, kr.r_y)));
+    }
     free_cert(&cert);
     return ok ? 0 : 1;
 }

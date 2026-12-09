@@ -11,7 +11,7 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 CC="${CC:-gcc}"
-CFLAGS="-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror"
+CFLAGS="-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off"
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/calistra_wave3_verify.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT INT TERM
 

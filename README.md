@@ -1,8 +1,10 @@
 # Calistra Labs — Independently Verified Mathematical Proof Certificates
 
-Standalone, zero-dependency strict ISO C11 (`-std=c11 -pedantic-errors -Wall -Wextra -Werror`) proof certificates across **six live Henry Cohn MIT / `spherical-codes.org` geometry tables** — **Kissing Numbers** (23 of 34 open upper-bound dims in $d=14\text{--}48$ + 4 constructive lower-bound records in $d=29, 35, 43, 45$), **Sphere Packing Density** (37 of 39 open dims + $E_8$/Leech controls), **Spherical Codes** (3,671 certified records across all 30 dims $n=3\text{--}32$), **Minimal Harmonic Energy** (19 world records + 19/19 two-sided 3D Bachoc–Vallentin lower bounds through 32D), **Grassmannian Codes** (1,322 table updates incl. 17 lower-bound records, 4 exact simplex closures, 13 dual-rank closures, 411 listed upper-bound improvements, and 881/881 blank-bound certifications), and **Stealth Radii** (20 unconditional Matérn-II + Turán certificates across 19 of 20 non-exact dims below Leech $\Lambda_{24}$ + 44 restricted-scope positive-bispectrum/lattice bounds) — alongside `A(25, 12, 10) <= 35` (`constant-weight-codes/`) and an inviscid 1D gCLM study (`inviscid-gclm-blowup/`).
+Standalone, zero-dependency strict ISO C11 (`-std=c11 -pedantic-errors -Wall -Wextra -Werror`) proof certificates across **six live Henry Cohn MIT / `spherical-codes.org` geometry tables** — **Kissing Numbers** (23 of 34 open upper-bound dims in $d=14\text{--}48$ + 4 constructive lower-bound records in $d=29, 35, 43, 45$), **Sphere Packing Density** (37 of 39 open dims + $E_8$/Leech controls), **Spherical Codes** (3,671 certified records across all 30 dims $n=3\text{--}32$), **Minimal Harmonic Energy** (19 world records + 19/19 two-sided 3D Bachoc–Vallentin lower bounds through 32D), **Grassmannian Codes** (1,322 submitted entries incl. 17 lower-bound records, 4 exact simplex closures, 13 dual-rank closures, 411 listed upper-bound improvements, and 881/881 blank-bound certifications), and **Stealth Radii** (20 unconditional Matérn-II + Turán certificates across 19 of 20 non-exact dims below Leech $\Lambda_{24}$ + 44 restricted-scope positive-bispectrum/lattice bounds) — alongside `A(25, 12, 10) <= 35` (`constant-weight-codes/`) and an inviscid 1D gCLM study (`inviscid-gclm-blowup/`).
 
 External peer review is pending. Every verifier checks its certificates from raw mathematical coefficients or coordinates without relying on any external solver, multiprecision library, or internal codebase.
+
+[December 9 certificate review, corrected table values, and replay instructions](certificate-review/README.md)
 
 ## At-a-Glance Index (All Certified Proof Packs)
 
@@ -13,7 +15,7 @@ External peer review is pending. Every verifier checks its certificates from raw
 | [`sphere-packing-upper-bounds/`](sphere-packing-upper-bounds/) | [MIT Sphere Packing](https://cohn.mit.edu/sphere-packing/) (UB) | **37/39** open dims improved ($d=10\text{--}15, 17\text{--}23, 25\text{--}48$, incl. $d=10$ $m_r=2$) + $E_8$/Leech | `verify_sp3.c`, `verify_sp3_v2.c` (`6/6` tamper rejection) |
 | [`spherical-codes/`](spherical-codes/) | [`spherical-codes.org`](https://spherical-codes.org/) | **3,671** strict records across all 30 dims $n=3\text{--}32$, $N \le 1024$ (`100%` 15,461-row sweep; [Release `spherical-codes-3671-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-3671-v2)) | `spherical_code_c11_verifier.c` (`3,671/3,671`, `4/4` tamper) |
 | [`harmonic-energy/`](harmonic-energy/) | [MIT Harmonic Energy](https://cohn.mit.edu/harmonic-energy/) | **19** world records (`100%` 1,597-row sweep) + **19/19** two-sided 3D Bachoc–Vallentin lower bounds (9 beating 2-pt Delsarte) | `harmonic_energy_c11_verifier.c` (`4/4` controls + tamper) |
-| [`grassmannian-codes/`](grassmannian-codes/) | [MIT Grassmannian Codes](https://cohn.mit.edu/grassmannian/) | **1,322** updates: **17** LB records (**4** exact simplex closures), **13** dual-rank closures, **411** listed UB beats, **881/881** blank bounds (**33** 11-block 3-pt SDP beats on $\mathrm{Gr}(2,4)$) | `verify_grassmannian.c` + `verify_grassmannian_kant.c` |
+| [`grassmannian-codes/`](grassmannian-codes/) | [MIT Grassmannian Codes](https://cohn.mit.edu/grassmannian/) | **1,322** submitted entries: **17** LB records (**4** exact simplex closures), **13** dual-rank closures, **411** listed UB beats, **881/881** blank bounds (**33** 11-block 3-pt SDP beats on $\mathrm{Gr}(2,4)$) | `verify_grassmannian.c` + `verify_grassmannian_kant.c` |
 | [`stealth-radii/`](stealth-radii/) | [MIT Stealth Radii](https://cohn.mit.edu/stealth/) | **20** unconditional Matérn-II + Turán bounds across **19/20** non-exact dims below $\Lambda_{24}$ ($d=3\text{--}7, 9\text{--}22$) + **44** restricted-scope positive-bispectrum/lattice bounds ($d=3\text{--}48$) | `stealth_c11_verifier.c` (`verify_stealth.sh`, `6/6` tamper) |
 | [`constant-weight-codes/`](constant-weight-codes/) | Brouwer `Andw.html` | **$A(25, 12, 10) \le 35$** (beats Kim & Toan 2013 $\le 36$) | `verify_cw.c` (`212-bit QDI`, `4/4` tamper) |
 | [`inviscid-gclm-blowup/`](inviscid-gclm-blowup/) | Inviscid 1D gCLM PDE | 12-digit enclosure $a_c \in (0.689066533700, 0.689066533702)$ + 492-patch continuous branch | `verify_cblw1.c` |
@@ -39,9 +41,9 @@ External peer review is pending. Every verifier checks its certificates from raw
 7. **Spherical Codes (`spherical-codes/`, Release [`spherical-codes-3671-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-3671-v2))** —
    **3,671 certified strict world records** across **all 30 dimensions (`n = 3..32`, `N <= 1024`)** from a `100.0%` full-site sweep (`15,461 / 15,461` open rows) of [`spherical-codes.org`](https://spherical-codes.org/), with `116` records at $|\Delta| \ge 10^{-3}$ (peak `-4.233e-03` at `n=13, N=318`) and `906` at $|\Delta| \ge 10^{-6}$, all independently certified `3,671/3,671 PASS` by `spherical-codes/spherical_code_c11_verifier.c` and exported as ready-to-ingest plain `<n>/<N>.csv` archives.
 8. **Minimal Harmonic Energy on $S^{n-1}$ (`harmonic-energy/`)** —
-   **19 certified world-record configurations** (`100%` `1,597/1,597` MIT table sweep across $3 \le n \le 32$, peak `-6.937` at `(16, 256)`) paired with **19/19 zero-trust two-sided formal lower-bound proofs** (106-bit DDI 2-point Delsarte + global 3D Bachoc–Vallentin certificates through 32D, with **9/19** strictly beating 2-point Delsarte formally in 3D).
+   **19 certified world-record configurations** (`100%` `1,597/1,597` MIT table sweep across $3 \le n \le 32$, peak `-6.937` at `(16, 256)`) including the original wave of **19/19 zero-trust two-sided formal lower-bound proofs** (106-bit DDI 2-point Delsarte + global 3D Bachoc–Vallentin certificates through 32D, with **9/19** strictly beating 2-point Delsarte formally in 3D).
 9. **Grassmannian Codes (`grassmannian-codes/`)** —
-   **1,322 verified updates** to Henry Cohn's live MIT Grassmannian Codes table (`https://cohn.mit.edu/grassmannian/`): **17** strict lower-bound packings (`cohn-txt/*.txt`, `verify_grassmannian.c`) incl. **4 exact 100% simplex-bound closures** ($\mathrm{Gr}(3,6)\,N{=}17$, $\mathrm{Gr}(3,7)\,N{=}23$, $\mathrm{Gr}(2,10)\,N{=}28$, $\mathrm{Gr}(2,16)\,N{=}49$, `verify_grassmannian_kant.c`), **13** exact dual-rank closures, **411** strict improvements over listed upper bounds ($n=1..4$), and **881/881 (`100%`)** blank-bound certifications incl. **33** $\mathrm{Gr}(2,4)$ rows sharpened beyond 2-point Bachoc LP by our 11-block $\mathrm{O}(2)\times\mathrm{O}(m-2)$ 3-point SDP.
+   **1,322 entries submitted for comparison** with Henry Cohn's MIT Grassmannian Codes table (`https://cohn.mit.edu/grassmannian/`): **17** strict lower-bound packings (`cohn-txt/*.txt`, `verify_grassmannian.c`) incl. **4 exact 100% simplex-bound closures** ($\mathrm{Gr}(3,6)\,N{=}17$, $\mathrm{Gr}(3,7)\,N{=}23$, $\mathrm{Gr}(2,10)\,N{=}28$, $\mathrm{Gr}(2,16)\,N{=}49$, `verify_grassmannian_kant.c`), **13** exact dual-rank closures, **411** strict improvements over listed upper bounds ($n=1..4$), and **881/881 (`100%`)** blank-bound certifications incl. **33** $\mathrm{Gr}(2,4)$ rows sharpened beyond 2-point Bachoc LP by our 11-block $\mathrm{O}(2)\times\mathrm{O}(m-2)$ 3-point SDP.
 10. **Stealth Radii Upper Bounds (`stealth-radii/`)** —
     **20 unconditional Matérn-II + Turán certificates across 19 of 20 non-exact dimensions below Leech $\Lambda_{24}$** ($d = 3\text{--}7,\, 9\text{--}22$, scope `all_stationary_l2_point_processes`, zero lattice or positive-bispectrum assumption) strictly beating Henry Cohn's live MIT Stealth Radii table (`https://cohn.mit.edu/stealth/`) + **3** exact controls ($d=1, 2, 8$), alongside **44/44** restricted-scope Fourier-dual 3-point CDS bounds ($d = 3\text{--}7,\, 9\text{--}23,\, 25\text{--}48$, explicitly scoped `lattices_and_positive_bispectrum`) + **10** universal controls — all 77 certificates verified offline by `stealth-radii/verify_stealth.sh` (`stealth_c11_verifier.c`, `6/6` tamper rejection).
 
@@ -139,50 +141,52 @@ Comparison against Henry Cohn’s live December 8, 2026 MIT sphere packing table
 
 | Lattice | Dim $d$ | Exact Density | **Certified Upper Bound** | Margin vs Exact | Verify Time | Control File |
 |---|---:|---:|---:|---:|---:|---|
-| **$E_8$** | 8 | `0.2536695079010480` | **`<= 0.2536731562154692`** | `+0.0014%` | `0.442 s` | `controls/sp3_d8_E8_control.cert.json` |
-| **Leech ($\Lambda_{24}$)** | 24 | `0.0019295743094039` | **`<= 0.0019299999602681`** | `+0.0221%` | `2.365 s` | `controls/sp3_d24_Leech_control.cert.json` |
+| **$E_8$** | 8 | `0.2536695079010480` | **`<= 0.25367315621546926`** | `+0.0014%` | `0.442 s` | `controls/sp3_d8_E8_control.cert.json` |
+| **Leech ($\Lambda_{24}$)** | 24 | `0.0019295743094039` | **`<= 0.0019299999602681072`** | `+0.0221%` | `2.365 s` | `controls/sp3_d24_Leech_control.cert.json` |
 
 ### 37 Certified Improvements Over Live MIT Sphere Packing Table (`sphere-packing-upper-bounds/certs/`)
 
+The replay checks the declared density and center density against the computed upper endpoints. The import ledger records both outward decimal values and their exact binary64 endpoints. [Replay endpoints](sphere-packing-upper-bounds/replay_endpoints.tsv)
+
 | Dim $d$ | Radial $D$ | Angular $d_{\mathrm{ang}}$ | Live MIT Upper (2026-12-08) | **Calistra Certified Upper** | Improvement vs MIT | Certificate File |
 |---:|---:|---:|---:|---:|---:|---|
-| 10 *(mr=2)* | 75 | 22 | `0.1433302815657680` | **`<= 0.1432401675075373`** | **-0.063%** | `certs/sp3_d10.cert.json` |
-| 11 | 65 | 18 | `0.1066389960195138` | **`<= 0.1065561531045340`** | **-0.078%** | `certs/sp3_d11.cert.json` |
-| 12 | 65 | 20 | `0.0795031060367749` | **`<= 0.0793389817999040`** | **-0.206%** | `certs/sp3_d12.cert.json` |
-| 13 | 65 | 20 | `0.0599050256891010` | **`<= 0.0598323217401140`** | **-0.121%** | `certs/sp3_d13.cert.json` |
-| 14 | 75 | 22 | `0.0450033823476154` | **`<= 0.0449209907001490`** | **-0.183%** | `certs/sp3_d14.cert.json` |
-| 15 | 75 | 22 | `0.0336716025337935` | **`<= 0.0336657028159511`** | **-0.018%** | `certs/sp3_d15.cert.json` |
-| 17 | 65 | 22 | `0.0180350458939927` | **`<= 0.0179834870213875`** | **-0.286%** | `certs/sp3_d17.cert.json` |
-| 18 | 65 | 24 | `0.0129448437166614` | **`<= 0.0129160045360696`** | **-0.223%** | `certs/sp3_d18.cert.json` |
-| 19 | 75 | 24 | `0.0092288097047995` | **`<= 0.0092040013724021`** | **-0.269%** | `certs/sp3_d19.cert.json` |
-| 20 | 75 | 24 | `0.0066415952330928` | **`<= 0.0066080331998654`** | **-0.505%** | `certs/sp3_d20.cert.json` |
-| 21 | 75 | 26 | `0.0048577138816471` | **`<= 0.0048269547436155`** | **-0.633%** | `certs/sp3_d21.cert.json` |
-| 22 | 75 | 26 | `0.0035915037511633` | **`<= 0.0035749080323968`** | **-0.462%** | `certs/sp3_d22.cert.json` |
-| 23 | 75 | 26 | `0.0026052022977356` | **`<= 0.0025909556806283`** | **-0.547%** | `certs/sp3_d23.cert.json` |
-| 25 | 65 | 26 | `0.0013610778701900` | **`<= 0.0013556056015475`** | **-0.402%** | `certs/sp3_d25.cert.json` |
-| 26 | 65 | 26 | `0.0009611938430224` | **`<= 0.0009550113060014`** | **-0.643%** | `certs/sp3_d26.cert.json` |
-| 27 | 65 | 26 | `0.0006737405591167` | **`<= 0.0006692239232259`** | **-0.670%** | `certs/sp3_d27.cert.json` |
-| 28 | 65 | 28 | `0.0004715016967219` | **`<= 0.0004672733476961`** | **-0.897%** | `certs/sp3_d28.cert.json` |
-| 29 | 65 | 28 | `0.0003330455816769` | **`<= 0.0003308007052043`** | **-0.674%** | `certs/sp3_d29.cert.json` |
-| 30 | 65 | 28 | `0.0002390287063513` | **`<= 0.0002375505559665`** | **-0.618%** | `certs/sp3_d30.cert.json` |
-| 31 | 65 | 28 | `0.0001725305850576` | **`<= 0.0001721043340505`** | **-0.247%** | `certs/sp3_d31.cert.json` |
-| 32 | 65 | 28 | `0.0001227597021319` | **`<= 0.0001224026184925`** | **-0.291%** | `certs/sp3_d32.cert.json` |
-| 33 | 65 | 30 | `0.0000890871966911` | **`<= 0.0000890111369180`** | **-0.085%** | `certs/sp3_d33.cert.json` |
-| 34 | 65 | 30 | `0.0000632541986623` | **`<= 0.0000631761789111`** | **-0.123%** | `certs/sp3_d34.cert.json` |
-| 35 | 85 | 32 | `0.0000439109200365` | **`<= 0.0000437378593764`** | **-0.394%** | `certs/sp3_d35.cert.json` |
-| 36 | 85 | 32 | `0.0000304949047534` | **`<= 0.0000304132999673`** | **-0.268%** | `certs/sp3_d36.cert.json` |
-| 37 | 85 | 32 | `0.0000209426592470` | **`<= 0.0000208879991234`** | **-0.261%** | `certs/sp3_d37.cert.json` |
-| 38 | 85 | 34 | `0.0000145182018536` | **`<= 0.0000145026052080`** | **-0.107%** | `certs/sp3_d38.cert.json` |
-| 39 | 85 | 34 | `0.0000102200707605` | **`<= 0.0000102113765528`** | **-0.085%** | `certs/sp3_d39.cert.json` |
-| 40 | 85 | 34 | `0.0000073056578108` | **`<= 0.0000073040838691`** | **-0.022%** | `certs/sp3_d40.cert.json` |
-| 41 | 85 | 36 | `0.0000051253080589` | **`<= 0.0000051248137288`** | **-0.010%** | `certs/sp3_d41.cert.json` |
-| 42 | 85 | 36 | `0.0000036195942903` | **`<= 0.0000036171520544`** | **-0.067%** | `certs/sp3_d42.cert.json` |
-| 43 | 85 | 36 | `0.0000026096189902` | **`<= 0.0000026024976074`** | **-0.273%** | `certs/sp3_d43.cert.json` |
-| 44 | 95 | 38 | `0.0000018326064498` | **`<= 0.0000018263411403`** | **-0.342%** | `certs/sp3_d44.cert.json` |
-| 45 | 95 | 38 | `0.0000012613300683` | **`<= 0.0000012602037664`** | **-0.089%** | `certs/sp3_d45.cert.json` |
-| 46 | 95 | 38 | `0.0000008712449980` | **`<= 0.0000008712246778`** | **-0.002%** | `certs/sp3_d46.cert.json` |
-| 47 | 95 | 38 | `0.0000005937695380` | **`<= 0.0000005915291370`** | **-0.377%** | `certs/sp3_d47.cert.json` |
-| 48 | 95 | 44 | `0.0000004069146857` | **`<= 0.0000004066849937`** | **-0.056%** | `certs/sp3_d48.cert.json` |
+| 10 *(mr=2)* | 75 | 22 | `0.1433302815657680` | **`<= 0.14324016750753729`** | **-0.063%** | `certs/sp3_d10.cert.json` |
+| 11 | 65 | 18 | `0.1066389960195138` | **`<= 0.10655615310453395`** | **-0.078%** | `certs/sp3_d11.cert.json` |
+| 12 | 65 | 20 | `0.0795031060367749` | **`<= 0.079338981799903743`** | **-0.206%** | `certs/sp3_d12.cert.json` |
+| 13 | 65 | 20 | `0.0599050256891010` | **`<= 0.059832321740113964`** | **-0.121%** | `certs/sp3_d13.cert.json` |
+| 14 | 75 | 22 | `0.0450033823476154` | **`<= 0.044920990700147184`** | **-0.183%** | `certs/sp3_d14.cert.json` |
+| 15 | 75 | 22 | `0.0336716025337935` | **`<= 0.03366570281594973`** | **-0.018%** | `certs/sp3_d15.cert.json` |
+| 17 | 65 | 22 | `0.0180350458939927` | **`<= 0.017983487021387343`** | **-0.286%** | `certs/sp3_d17.cert.json` |
+| 18 | 65 | 24 | `0.0129448437166614` | **`<= 0.012916004536069451`** | **-0.223%** | `certs/sp3_d18.cert.json` |
+| 19 | 75 | 24 | `0.0092288097047995` | **`<= 0.009204001372399186`** | **-0.269%** | `certs/sp3_d19.cert.json` |
+| 20 | 75 | 24 | `0.0066415952330928` | **`<= 0.006608033199864762`** | **-0.505%** | `certs/sp3_d20.cert.json` |
+| 21 | 75 | 26 | `0.0048577138816471` | **`<= 0.0048269547436143234`** | **-0.633%** | `certs/sp3_d21.cert.json` |
+| 22 | 75 | 26 | `0.0035915037511633` | **`<= 0.0035749080323955644`** | **-0.462%** | `certs/sp3_d22.cert.json` |
+| 23 | 75 | 26 | `0.0026052022977356` | **`<= 0.002590955680626855`** | **-0.547%** | `certs/sp3_d23.cert.json` |
+| 25 | 65 | 26 | `0.0013610778701900` | **`<= 0.0013556056015463784`** | **-0.402%** | `certs/sp3_d25.cert.json` |
+| 26 | 65 | 26 | `0.0009611938430224` | **`<= 0.00095501130600064818`** | **-0.643%** | `certs/sp3_d26.cert.json` |
+| 27 | 65 | 26 | `0.0006737405591167` | **`<= 0.00066922392322419288`** | **-0.670%** | `certs/sp3_d27.cert.json` |
+| 28 | 65 | 28 | `0.0004715016967219` | **`<= 0.00046727334769384223`** | **-0.897%** | `certs/sp3_d28.cert.json` |
+| 29 | 65 | 28 | `0.0003330455816769` | **`<= 0.00033080070520263215`** | **-0.674%** | `certs/sp3_d29.cert.json` |
+| 30 | 65 | 28 | `0.0002390287063513` | **`<= 0.0002375505559620455`** | **-0.618%** | `certs/sp3_d30.cert.json` |
+| 31 | 65 | 28 | `0.0001725305850576` | **`<= 0.00017210433404915676`** | **-0.247%** | `certs/sp3_d31.cert.json` |
+| 32 | 65 | 28 | `0.0001227597021319` | **`<= 0.00012240261849164762`** | **-0.291%** | `certs/sp3_d32.cert.json` |
+| 33 | 65 | 30 | `0.0000890871966911` | **`<= 8.9011136917210458e-05`** | **-0.085%** | `certs/sp3_d33.cert.json` |
+| 34 | 65 | 30 | `0.0000632541986623` | **`<= 6.3176178910404876e-05`** | **-0.123%** | `certs/sp3_d34.cert.json` |
+| 35 | 85 | 32 | `0.0000439109200365` | **`<= 4.3737859362565522e-05`** | **-0.394%** | `certs/sp3_d35.cert.json` |
+| 36 | 85 | 32 | `0.0000304949047534` | **`<= 3.0413299963300233e-05`** | **-0.268%** | `certs/sp3_d36.cert.json` |
+| 37 | 85 | 32 | `0.0000209426592470` | **`<= 2.0887999118893652e-05`** | **-0.261%** | `certs/sp3_d37.cert.json` |
+| 38 | 85 | 34 | `0.0000145182018536` | **`<= 1.4502605201565657e-05`** | **-0.107%** | `certs/sp3_d38.cert.json` |
+| 39 | 85 | 34 | `0.0000102200707605` | **`<= 1.0211376552808777e-05`** | **-0.085%** | `certs/sp3_d39.cert.json` |
+| 40 | 85 | 34 | `0.0000073056578108` | **`<= 7.304083869094317e-06`** | **-0.022%** | `certs/sp3_d40.cert.json` |
+| 41 | 85 | 36 | `0.0000051253080589` | **`<= 5.124813726776019e-06`** | **-0.010%** | `certs/sp3_d41.cert.json` |
+| 42 | 85 | 36 | `0.0000036195942903` | **`<= 3.6171520503231894e-06`** | **-0.067%** | `certs/sp3_d42.cert.json` |
+| 43 | 85 | 36 | `0.0000026096189902` | **`<= 2.6024976073872626e-06`** | **-0.273%** | `certs/sp3_d43.cert.json` |
+| 44 | 95 | 38 | `0.0000018326064498` | **`<= 1.8263411402778424e-06`** | **-0.342%** | `certs/sp3_d44.cert.json` |
+| 45 | 95 | 38 | `0.0000012613300683` | **`<= 1.2602037663717817e-06`** | **-0.089%** | `certs/sp3_d45.cert.json` |
+| 46 | 95 | 38 | `0.0000008712449980` | **`<= 8.7122467624031644e-07`** | **-0.002%** | `certs/sp3_d46.cert.json` |
+| 47 | 95 | 38 | `0.0000005937695380` | **`<= 5.91529137029874e-07`** | **-0.377%** | `certs/sp3_d47.cert.json` |
+| 48 | 95 | 44 | `0.0000004069146857` | **`<= 4.066849937192801e-07`** | **-0.056%** | `certs/sp3_d48.cert.json` |
 
 **Independent C11 verification (`sphere-packing-upper-bounds/verify_sp3.c` & `sphere-packing-upper-bounds/verify_sp3_v2.c`):**
 1. Parses lossless ASCII C99 hex-float Double-Double pairs (`[hi, lo]`) directly into exact dyadic rationals in $\mathbb{Z}[1/2]$.
@@ -231,7 +235,7 @@ $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, $u(0,t) = 0
 
 ## 5. Minimal Harmonic Energy World Records & Two-Sided 3D Lower Bounds on $S^{n-1}$ (`harmonic-energy/`)
 
-Nineteen explicit $N$-point unit-sphere configurations strictly improving Henry Cohn's live MIT Minimal Harmonic Energy table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8, 2026; full `1,597/1,597` non-optimal table swept) across dimensions $n \in \{7, 10, 11, 12, 16, 17, 18, 20, 21, 32\}$ ($N \in \{40, 60..64, 80, 120, 256\}$), paired with **19/19 (100%) zero-trust two-sided formal lower-bound proofs** (106-bit DDI 2-point Delsarte + global 3D Bachoc–Vallentin certificates through 32D, with **9/19** strictly beating 2-point Delsarte formally in 3D across 11D, 17D, 18D, 20D, 21D, and 32D), polished to 106-bit Double-Double precision ($\max_i |\|x_i\|_2 - 1| \le 1.10 \times 10^{-31}$, $\|\operatorname{grad} E_n\|_\infty < 10^{-29}$) and independently certified from lossless hex-float coordinates by the standalone zero-dependency ISO C11 outward-rounded 106-bit EFT DDI verifier `harmonic-energy/harmonic_energy_c11_verifier.c` (4/4 analytic controls + 4/4 active `--tamper-test` rejection):
+Twenty explicit $N$-point unit-sphere configurations strictly improving Henry Cohn's live MIT Minimal Harmonic Energy table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8, 2026; full `1,597/1,597` non-optimal table swept) across dimensions $n \in \{7, 10, 11, 12, 16, 17, 18, 20, 21, 32\}$ ($N \in \{40, 60..64, 80, 120, 256\}$), paired with **19/19 (100%) zero-trust two-sided formal lower-bound proofs** (106-bit DDI 2-point Delsarte + global 3D Bachoc–Vallentin certificates through 32D, with **9/19** strictly beating 2-point Delsarte formally in 3D across 11D, 17D, 18D, 20D, 21D, and 32D), polished to 106-bit Double-Double precision ($\max_i |\|x_i\|_2 - 1| \le 1.10 \times 10^{-31}$, $\|\operatorname{grad} E_n\|_\infty < 10^{-29}$) and independently certified from lossless hex-float coordinates by the standalone zero-dependency ISO C11 outward-rounded 106-bit EFT DDI verifier `harmonic-energy/harmonic_energy_c11_verifier.c` (4/4 analytic controls + 4/4 active `--tamper-test` rejection):
 
 - **`n=7, N=63`**: `580.205825234758 < 580.5552292483` (`-0.349404`, ref `[4]`)
 - **`n=10, N=64`**: `227.447372699231 < 227.4787241360` (`-0.031351`, ref `[4]`)
@@ -249,8 +253,9 @@ Nineteen explicit $N$-point unit-sphere configurations strictly improving Henry 
 - **`n=18, N=63`**: `13.166836643584 < 13.1908994549` (`-0.024063`, ref `[41]`)
 - **`n=18, N=64`**: `13.664552526882 < 13.7319579312` (`-0.067405`, ref `[41]`)
 - **`n=20, N=62`**: `6.169379418493 < 6.1800039402` (`-0.010625`, ref `[4]`)
-- **`n=20, N=120`**: `36.010555374959 < 36.6447542436` (`-0.634199`, ref `[18]`)
+- **`n=20, N=120`** has a verified upper endpoint of `35.1472867038`. The December 9 table review lists `36.0105553750` as the displayed bound.
 - **`n=21, N=63`**: `4.473626260377 < 4.4876312159` (`-0.014005`, ref `[5]`)
+- **`n=21, N=64`** has a verified upper endpoint of `4.6450723547`. The December 9 table review lists `4.6923257617` as the displayed bound. Both Wave 2 upper bounds await table approval.
 - **`n=32, N=80`**: `0.156994815027 < 0.1573625129` (`-0.000368`, ref `[18]`, 32D final MIT table row)
 
 Compile and run `harmonic-energy/harmonic_energy_c11_verifier.c` (`cc -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror`) against `--self-test --tamper-test`, `controls/*.hev1.txt`, and `certificates/*.hev1.txt` (see [`harmonic-energy/README.md`](harmonic-energy/README.md) for the full 19/19 two-sided 3D lower-bound table).
@@ -278,13 +283,15 @@ Four constructive kissing-number lower-bound world records strictly improving He
 
 ## 8. Grassmannian Codes (`grassmannian-codes/`)
 
-**1,322 verified updates** to Henry Cohn's live MIT Grassmannian Codes table ([`https://cohn.mit.edu/grassmannian/`](https://cohn.mit.edu/grassmannian/), $m \le 16$, $1 \le n \le \lfloor m/2 \rfloor$, $N \le 100$):
+**1,322 entries submitted for comparison** with Henry Cohn's MIT Grassmannian Codes table ([`https://cohn.mit.edu/grassmannian/`](https://cohn.mit.edu/grassmannian/), $m \le 16$, $1 \le n \le \lfloor m/2 \rfloor$, $N \le 100$):
 - **17 strictly improved lower-bound packings** (`cohn-txt/<m>-<n>-<N>.txt` + 106-bit DD `certs/*.cert.json`, verified `17/17 PASS` by zero-trust polar-enclosure verifier `grassmannian-codes/verify_grassmannian.c`, `4/4` tamper rejection), including **4 permanent 100% simplex-bound closures** ($\mathrm{Gr}(3,6)\,N{=}17$ at $51/32$, $\mathrm{Gr}(3,7)\,N{=}23$ at $138/77$, $\mathrm{Gr}(2,10)\,N{=}28$ at $224/135$, $\mathrm{Gr}(2,16)\,N{=}49$ at $343/192$; independently certified `4/4 PASS` by `grassmannian-codes/verify_grassmannian_kant.c`).
 - **13 exact 100% dual-rank closures**, **411 strict improvements over listed upper bounds** across $\mathrm{Gr}(1..4, m)$, and **881/881 (`100%`) blank-bound certifications** — including **33 $\mathrm{Gr}(2,4)$ rows** ($N \in \{19..100\}$) further sharpened beyond 2-point Bachoc LP by our 11-block $\mathrm{O}(2) \times \mathrm{O}(m-2)$ 3-point SDP (`grassmannian-codes/upper-bounds/gr2_3pt_33_beats_2pt_212qdi.txt`). Ready-to-ingest CSV summaries are in [`grassmannian-codes/submission/`](grassmannian-codes/submission/) (see [`grassmannian-codes/README.md`](grassmannian-codes/README.md)).
 
 ---
 
 ## 9. Stealth Radii Upper Bounds (`stealth-radii/`)
+
+The [stealth replay ledger](stealth-radii/replay_endpoints.tsv) records all 77 exact radius endpoints and the 19 packing dependencies. The second packing checker and the stealth checker include [sp3_gegenbauer_c11.inc](sp3_gegenbauer_c11.inc) from the release root.
 
 Standalone 106-bit Double-Double and 212-bit Quad-Double certified upper bounds compared against Henry Cohn's live MIT Stealth Radii table ([`https://cohn.mit.edu/stealth/`](https://cohn.mit.edu/stealth/), $d = 1\text{--}48$), with **two explicitly separated mathematical scopes** verified offline by `stealth-radii/stealth_c11_verifier.c` (`sh stealth-radii/verify_stealth.sh`, `77/77` certificates, `6/6` active tamper rejection):
 - **Unconditional (`scope: all_stationary_l2_point_processes`, directly beating live MIT table):** **20** Matérn-II + Turán certificates across **19 of 20 non-exact dimensions below Leech $\Lambda_{24}$** ($d = 3\text{--}7,\, 9\text{--}22$: 7 `DD106` across $d = 3, 4, 5, 6, 7, 11$ + 13 `QD212` across $d = 9, 10, 12\text{--}22$) + **3** exact controls ($d = 1, 2, 8$), anchored to Hales ($d = 3$) or chained C11-verified real-space SP3 sphere-packing certificates.

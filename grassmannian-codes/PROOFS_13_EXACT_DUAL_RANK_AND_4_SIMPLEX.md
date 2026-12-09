@@ -195,42 +195,37 @@ Q_r(Z_r) \;:=\; (Q_r + Z_r)\bigl(I_n + Z_r^\top Z_r\bigr)^{-1/2}, \qquad Q_r^\to
 $$
 where $Z_r$ ranges over the $\sigma$-equivariant tangent space at $Q_r$, spanned by coordinates $x \in \mathbb{R}^D$. Let $J(Q) \in \mathbb{R}^{M \times D}$ be the exact Jacobian of $G_{\text{sym}}$ at $Z = 0$, let $R \in \mathbb{R}^{D \times M}$ be an explicit approximate right-inverse, and define the map $\Phi(y) := G_{\text{sym}}(Q(R y))$ for $y \in \mathbb{R}^M$ with $\|y\|_\infty \le r_Y$.
 
-1. **Rigorous $C^2$ bound on $\max_r \|Z_r\|_F \le r_0 := 0.1$:**
-   Notice that the projection $P_r(Z_r) = Q_r(Z_r) Q_r(Z_r)^\top$ satisfies the exact rational identity (independent of the matrix square root):
-   $$
-   P_r(Z_r) \;=\; A(Z_r)\,M(Z_r)^{-1}\,A(Z_r)^\top, \qquad A(Z_r) := Q_r + Z_r, \quad M(Z_r) := I_n + Z_r^\top Z_r \succeq I_n.
-   $$
-   Along any tangent direction $H_r$ ($Q_r^\top H_r = 0$), writing $M' = Z_r^\top H_r + H_r^\top Z_r$ ($\|M'\|_F \le 2 r_0 \|H_r\|_F$) and $M'' = 2 H_r^\top H_r$ ($\|M''\|_F \le 2 \|H_r\|_F^2$), and using $\|M^{-1}\|_2 \le 1$ and $\|A M^{-1}\|_2 \le \|A M^{-1/2}\|_2 \|M^{-1/2}\|_2 = 1 \cdot \|M^{-1/2}\|_2 \le 1$:
-   - First derivative:
-     $$
-     \|P_r'\|_F \;=\; \bigl\|H_r M^{-1} A^\top + A M^{-1} H_r^\top - A M^{-1} M' M^{-1} A^\top\bigr\|_F \;\le\; (2 + 2 r_0)\|H_r\|_F \;=\; 2.2\,\|H_r\|_F.
-     $$
-   - Second derivative:
-     $$
-     P_r'' \;=\; 2 H_r M^{-1} H_r^\top - 2 H_r M^{-1} M' M^{-1} A^\top - 2 A M^{-1} M' M^{-1} H_r^\top - A M^{-1} M'' M^{-1} A^\top + 2 A M^{-1} M' M^{-1} M' M^{-1} A^\top,
-     $$
-     so for $\|Z_r\|_F \le r_0 = 0.1$:
-     $$
-     \|P_r''\|_F \;\le\; \bigl(2 + 4 r_0 + 4 r_0 + 2 + 8 r_0^2\bigr)\|H_r\|_F^2 \;=\; 4.88\,\|H_r\|_F^2 \;<\; 5\,\|H_r\|_F^2.
-     $$
-   - Therefore, for every entry $T_{ab}$ of $T(Q) = \sum_{i=0}^{N-1} P_i - \frac{Nn}{m} I_m$ and every pairwise overlap $S_{ij}(Q) = \operatorname{tr}(P_i P_j)$ (since $\|P_i\|_F = \|P_j\|_F = \sqrt{n}$):
-     $$
-     |T_{ab}''| \;\le\; \sum_{i=0}^{N-1} \|P_i''\|_F \;\le\; 5N \max_r \|H_r\|_F^2,
-     $$
-     $$
-     |S_{ij}''| \;=\; \bigl|\operatorname{tr}(P_i'' P_j + P_i P_j'' + 2 P_i' P_j')\bigr| \;\le\; \bigl(2 \cdot 4.88\sqrt{n} + 2 \cdot 2.2^2\bigr) \max_r \|H_r\|_F^2 \;=\; (9.76\sqrt{n} + 9.68)\max_r \|H_r\|_F^2 \;<\; (10\sqrt{n} + 12)\max_r \|H_r\|_F^2.
-     $$
-   - Letting $\rho_R \ge \sup_{\|y\|_\infty \le 1} \max_r \|Z_r(R y)\|_F$, polarization gives the uniform Lipschitz bound on $\|D\Phi(y_1) - D\Phi(y_2)\|_{\infty \to \infty}$ over $\|y\|_\infty \le r_Y$ (provided $\rho_R r_Y \le 0.1$):
-     $$
-     L \;:=\; \max\bigl(10\sqrt{n} + 12,\; 5N\bigr)\,\rho_R^2.
-     $$
+**Complement to the fixed frame.** Let $\delta\ge\|[U,P]^\top[U,P]-I\|_F$ with $\delta<0.01$ on a real block or the real representation of a complex block. Fix $Q=U(U^\top U)^{-1/2}$, set $H=Q^\top P$ and project $B=P-QH$. The blocks of the measured Gram defect give
+$$
+ \|H\|_F\le\delta/\sqrt{1-\delta},\qquad
+ \|B^\top B-I\|_F\le\delta+\|H\|_F^2\le e=\delta/(1-\delta)<1.
+$$
+Thus $B$ has full column rank. Its polar factor $V$ is an orthonormal complement of this same $Q$. Each singular value $s$ of $B$ satisfies $|s-1|=|s^2-1|/(s+1)$ and $s\ge\sqrt{1-e}$. Therefore
+$$
+ \|V-P\|_F\le \|H\|_F+e/(1+\sqrt{1-e})\le 2\delta .
+$$
+This is the error used to enclose the Jacobian. Blockwise projection and the unique polar factor preserve complex linearity.
 
-2. **Krawczyk / Newton–Kantorovich Contraction:**
+**Mixed derivatives in the exact tangent chart.** Write $A=Q+Z$, $B=(I+Z^\top Z)^{-1}$ and $\Pi=ABA^\top$. On $\|Z\|_F\le 1/10$, $\|A\|_2\le\sqrt{1.01}<1.01$ and $\|B\|_2\le1$. For independent tangent directions $H,K$ of unit Frobenius norm let $M_H=Z^\top H+H^\top Z$ and $M_{HK}=H^\top K+K^\top H$. Then $\|M_H\|_F,\|M_K\|_F\le0.2$ and $\|M_{HK}\|_F\le2$. Differentiating the inverse gives
+$$
+ B_H=-BM_HB,\qquad B_{HK}=BM_HBM_KB+BM_KBM_HB-BM_{HK}B .
+$$
+Hence $\|B_H\|_F\le0.2$ and $\|B_{HK}\|_F\le2.08$. The product rule gives
+$$
+ \|\Pi_H\|_F\le2(1.01)+0.2(1.01)^2<2.25,\qquad
+ \|\Pi_{HK}\|_F\le2+4(1.01)(0.2)+(1.01)^2(2.08)<5 .
+$$
+A tight-frame entry has mixed derivative bounded by $5N$. For $\operatorname{tr}(\Pi_i\Pi_j)$ there are two second derivatives bounded by $5\sqrt n$ each and two first derivative products bounded by $2.25^2$ each. Each independent unit direction in the parameter $\ell_\infty$ norm gives a frame direction of Frobenius norm at most $\rho_R$. By bilinearity and integration along a segment the Jacobian Lipschitz constant is bounded by
+$$
+ L=\max(5N,10\sqrt n+12)\,\rho_R^2 .
+$$
+
+**Krawczyk contraction on the declared ball.**
    Suppose outward 106-bit `DDI` enclosures verify:
    - $\eta \ge \|\Phi(0)\|_\infty = \|G_{\text{sym}}(Q)\|_\infty$,
    - $\kappa \ge \|I_M - D\Phi(0)\|_{\infty \to \infty} = \|I_M - J(Q) R\|_{\infty \to \infty} < \frac{1}{2}$,
    - $h_K := \frac{2 \eta L}{(1 - \kappa)^2} < 1$,
-   - $r_Y := \frac{2\eta}{1 - \kappa}(1 + 10^{-6})$ satisfies $r_{\text{frame}} := \rho_R r_Y \le 0.1$ and the strict Krawczyk inequality
+   - $r_Y := \frac{2\eta}{1 - \kappa}(1 + 10^{-6})$ satisfies $r_{\text{frame}} := \rho_R r_Y \le 0.1$ and the two strict checks $\kappa+Lr_Y<1$ and
      $$
      \frac{\eta}{1 - \kappa} + \frac{L r_Y^2}{2(1 - \kappa)} \;<\; r_Y.
      $$
@@ -240,7 +235,7 @@ where $Z_r$ ranges over the $\sigma$-equivariant tangent space at $Q_r$, spanned
      $$
      \|K(y)\|_\infty \;=\; \|(I_M - D\Phi(0)) y - \Phi(0) - \int_0^1 (D\Phi(ty) - D\Phi(0)) y\,dt\|_\infty \;\le\; \kappa r_Y + \eta + \tfrac{1}{2} L r_Y^2 \;<\; r_Y.
      $$
-   Since $\kappa + L r_Y < \kappa + \frac{2 \eta L}{1 - \kappa} < \kappa + (1 - \kappa) = 1$, $K : B \to B$ is a strict Banach contraction on the complete metric space $(B, \|\cdot\|_\infty)$. By the Banach fixed-point theorem, $K$ has a unique fixed point $y^* \in B$, i.e., $\Phi(y^*) = G_{\text{sym}}(Q(R y^*)) = 0$. By Lemma 5 and Theorem 4, $Q^* := Q(R y^*)$ is an **exact** $\sigma$-equivariant packing in $\mathrm{Gr}(n, m)^N$ attaining $d_c^2(V_i^*, V_j^*) = d_{\text{simp}}^2$ identically for all $0 \le i < j < N$. $\square$
+   The outward evaluation of $\kappa+Lr_Y$ uses the full inflated radius. Its upper bound below one makes $K$ a contraction on the complete ball $B$. By the Banach fixed-point theorem, $K$ has a unique fixed point $y^* \in B$, i.e., $\Phi(y^*) = G_{\text{sym}}(Q(R y^*)) = 0$. By Lemma 5 and Theorem 4, $Q^* := Q(R y^*)$ is an **exact** $\sigma$-equivariant packing in $\mathrm{Gr}(n, m)^N$ attaining $d_c^2(V_i^*, V_j^*) = d_{\text{simp}}^2$ identically for all $0 \le i < j < N$. $\square$
 
 ---
 
@@ -248,12 +243,14 @@ where $Z_r$ ranges over the $\sigma$-equivariant tangent space at $Q_r$, spanned
 
 All four certificates are independently verified from scratch (including polar projection shift `pShift`, tangent-complement defect `qShift`, orbit symmetry error `orbErr`, entrywise Jacobian enclosures, and exact $\kappa, \eta, \rho_R, L, h_K, r_{\text{frame}}$ bounds) by `verify_grassmannian_kant.c` (see `kant_c11_verification_receipt.txt`):
 
-| # | $\mathrm{Gr}(n, m)$ | $N$ | Exact $d_c^{2*}$ | Symmetry Spec `g:a:bc:f:nA:nB:k` | `D / M` (slack) | $\eta \le$ | $\kappa \le$ | $\rho_R \le$ | $L \le$ | $h_K$ | Ball $r_{\text{frame}} \le$ | Certificate File |
+The displayed diagnostics are rounded. Exact binary64 upper endpoints and four mutation checks per witness are in [the replay receipt](kant_c11_verification_receipt.txt).
+
+| # | $\mathrm{Gr}(n, m)$ | $N$ | Exact $d_c^{2*}$ | Symmetry Spec `g:a:bc:f:nA:nB:k` | `D / M` (slack) | $\eta$ | $\kappa$ | $\rho_R$ | $L$ | $h_K$ | Ball $r_{\text{frame}}$ | Certificate File |
 |---:|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
-| 1 | $\mathrm{Gr}(3, 6)$ | 17 | **$51/32$** | `3:2:2:2:1:1:5` | `51 / 45` (`+1`) | `8.423e-31` | `5.706e-12` | `6.908e+01` | `4.057e+05` | **`6.834e-25`** | `1.164e-28` | `certs/grassmannian_m6_n3_N17.cert.json` |
-| 2 | $\mathrm{Gr}(3, 7)$ | 23 | **$138/77$** | `3:3:2:2:1:1:7` | `92 / 85` (`+0`) | `1.579e-30` | `7.680e-11` | `2.648e+02` | `8.063e+06` | **`2.547e-23`** | `8.364e-28` | `certs/grassmannian_m7_n3_N23.cert.json` |
-| 3 | $\mathrm{Gr}(2, 10)$ | 28 | **$224/135$** | `2:8:2:10:2:0:9` | `264 / 235` (`+0`) | `1.360e-30` | `2.479e-09` | `1.405e+03` | `2.763e+08` | **`7.517e-22`** | `3.821e-27` | `certs/grassmannian_m10_n2_N28.cert.json` |
-| 4 | $\mathrm{Gr}(2, 16)$ | 49 | **$343/192$** | `2:12:4:13:2:0:18` | `764 / 692` (`+0`) | `2.192e-30` | `8.102e-08` | `8.163e+03` | `1.633e+10` | **`7.156e-20`** | `3.578e-26` | `certs/grassmannian_m16_n2_N49.cert.json` |
+| 1 | $\mathrm{Gr}(3, 6)$ | 17 | **$51/32$** | `3:2:2:2:1:1:5` | `51 / 45` (`+1`) | `8.423e-31` | `1.505e-11` | `6.908e+01` | `4.057e+05` | **`6.834e-25`** | `1.164e-28` | `certs/grassmannian_m6_n3_N17.cert.json` |
+| 2 | $\mathrm{Gr}(3, 7)$ | 23 | **$138/77$** | `3:3:2:2:1:1:7` | `92 / 85` (`+0`) | `1.579e-30` | `1.274e-10` | `2.648e+02` | `8.063e+06` | **`2.547e-23`** | `8.364e-28` | `certs/grassmannian_m7_n3_N23.cert.json` |
+| 3 | $\mathrm{Gr}(2, 10)$ | 28 | **$224/135$** | `2:8:2:10:2:0:9` | `264 / 235` (`+0`) | `1.360e-30` | `3.152e-09` | `1.405e+03` | `2.763e+08` | **`7.517e-22`** | `3.821e-27` | `certs/grassmannian_m10_n2_N28.cert.json` |
+| 4 | $\mathrm{Gr}(2, 16)$ | 49 | **$343/192$** | `2:12:4:13:2:0:18` | `764 / 692` (`+0`) | `2.192e-30` | `9.319e-08` | `8.163e+03` | `1.633e+10` | **`7.156e-20`** | `3.578e-26` | `certs/grassmannian_m16_n2_N49.cert.json` |
 
 #### Independent Zero-Dependency Reproduction
 ```sh

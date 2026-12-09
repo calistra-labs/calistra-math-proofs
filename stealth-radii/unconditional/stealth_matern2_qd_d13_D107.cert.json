@@ -17,7 +17,7 @@
   "cert_stealth_radius_hi_hex": "0x1.a0a460aa35353p+0",
   "cert_stealth_radius_dd_hi_hex": "0x1.a0a460aa3534dp+0",
   "cert_stealth_radius_dd_lo_hex": "-0x1.19ebbd31a1c3ep-54",
-  "cert_stealth_radius_hi": 1.62750820308175,
+  "cert_stealth_radius_hi": 1.6275082030817503,
   "mit_upper_bound": 1.6275082034878632,
   "delta_vs_mit": -4.0611453651380979e-10,
   "gain_rel_lo": 4.9570071387533049e-09,

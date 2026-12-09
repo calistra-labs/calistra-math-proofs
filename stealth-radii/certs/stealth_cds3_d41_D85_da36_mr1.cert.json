@@ -15,7 +15,7 @@
   "u_max_hex": "0x1.0000000000000p+3",
   "cert_stealth_radius_hi_hex": "0x1.38c6a95fda538p+1",
   "cert_stealth_radius_hi": 2.4435626714736394,
-  "cert_center_density_hi": 3687.5077717328863,
+  "cert_center_density_hi": 3687.5077717329041,
   "mit_upper_bound": 2.4475621337976805,
   "mit_lower_bound": 2.2114374729966362,
   "Q0_order": 43,

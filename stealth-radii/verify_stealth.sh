@@ -22,7 +22,7 @@ TMP=$(mktemp -d "${TMPDIR:-/tmp}/calistra_stealth_verify.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
 echo "=== Compiling standalone ISO C11 stealth verifier with $CC ($CFLAGS) ==="
-"$CC" $CFLAGS "$DIR/stealth_c11_verifier.c" -lm -o "$TMP/stealth_c11_verifier"
+"$CC" $CFLAGS "$DIR/stealth_c11_verifier.c" -ffp-contract=off -lm -o "$TMP/stealth_c11_verifier"
 
 if [ "${STEALTH_UNCOND_ONLY:-0}" != "1" ]; then
   echo ""
