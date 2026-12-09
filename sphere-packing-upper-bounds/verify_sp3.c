@@ -1,0 +1,1705 @@
+/*
+ * Standalone Zero-Dependency ISO C11 Independent Verifier for
+ * Multi-Shell Cohn-de Laat-Salmon 3-Point Sphere Packing Upper Bounds
+ * (calistra-sp3-cds-v1).
+ *
+ * Compile with ANY strict ISO C11 compiler (zero external libraries beyond -lm):
+ *   cnc-cc -std=c11 -pedantic-errors -Wall -Wextra -Werror sp3_c11_verifier.c -lm -o sp3_c11_verify
+ *
+ * Independently proves from scratch (zero trust in the solver):
+ *   1. Exact Arbitrary-Precision BigInt Fraction-Free Bareiss L*D*L^T PD proof
+ *      of Q0, Q1, G0_aug, G_1..G_{d_ang} (ZERO floating-point!).
+ *   2. Exact IEEE-754 FE_DOWNWARD / FE_UPWARD outward-interval Laguerre-Fourier
+ *      reconstruction: pHat(s) = v^T Q0 v + s w^T Q1 w >= 0 on [0, inf),
+ *      p_k = (-1)^k pHat_k, pHat(0) > 0.
+ *   3. Outward-interval 1D Pair proof on ALL v in [1, +inf):
+ *      - Adaptive branch-and-bound on [1, v_cut] for f(s0*v) + 2*K(0,v) + K(v,v) <= 0
+ *      - Exact Mobius-Bernstein proof of p(s) <= 0 on ALL [s_cut, +inf)
+ *      - Analytic tail proof of 2*K(0,v) + K(v,v) <= 0 on ALL [v_cut, +inf).
+ *   4. Outward-interval 3D Cyclic Triangle proof on ALL {T >= 1, u >= 1, -1 <= t <= 1/(2u)}:
+ *      - Region 1: 3D B&B on [1, T_max] x [1, u_max] x [0, 1]
+ *      - Region 2: 2D B&B on [1, T_max] x [u_max, +inf) (sub-cases 2a & 2b)
+ *      - Region 3: 2D monotone-envelope B&B on [T_max, +inf) x [1, u_max]
+ *      - Region 4: 1D monotone-envelope B&B on [T_max, +inf) x [u_max, +inf).
+ *   5. Strict outward-rounded final density upper bound Delta_n + 6/6 tamper rejection!
+ */
+
+#include <ctype.h>
+#include <fenv.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#pragma STDC FENV_ACCESS ON
+
+static double wall_sec(void) {
+    struct timespec ts;
+    timespec_get(&ts, TIME_UTC);
+    return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+}
+
+/* ============================================================================
+ * 1. Exact Arbitrary-Precision Signed BigInt (Base 2^30) for Exact PD Proofs
+ * ============================================================================ */
+#define BI_BITS 30u
+#define BI_BASE ((uint32_t)1u << BI_BITS)
+#define BI_MASK (BI_BASE - 1u)
+
+typedef struct {
+    int sign; /* -1, 0, +1 */
+    size_t len;
+    size_t cap;
+    uint32_t *d;
+} BigInt;
+
+static void bi_init(BigInt *a) {
+    a->sign = 0; a->len = 0; a->cap = 0; a->d = NULL;
+}
+static void bi_free(BigInt *a) {
+    free(a->d); a->d = NULL; a->len = a->cap = 0; a->sign = 0;
+}
+static void bi_reserve(BigInt *a, size_t n) {
+    if (n <= a->cap) return;
+    size_t nc = a->cap ? a->cap * 2u : 8u;
+    while (nc < n) nc *= 2u;
+    uint32_t *p = (uint32_t *)realloc(a->d, nc * sizeof(uint32_t));
+    if (!p) { fprintf(stderr, "OOM BigInt\n"); exit(3); }
+    a->d = p; a->cap = nc;
+}
+static void bi_trim(BigInt *a) {
+    while (a->len > 0 && a->d[a->len - 1] == 0) a->len--;
+    if (a->len == 0) a->sign = 0;
+}
+static void bi_copy(BigInt *dst, const BigInt *src) {
+    if (dst == src) return;
+    bi_reserve(dst, src->len);
+    if (src->len) memcpy(dst->d, src->d, src->len * sizeof(uint32_t));
+    dst->len = src->len;
+    dst->sign = src->sign;
+}
+static void bi_set_i64(BigInt *a, int64_t v) {
+    if (v == 0) { a->len = 0; a->sign = 0; return; }
+    uint64_t u;
+    if (v < 0) { a->sign = -1; u = (uint64_t)(-(v + 1)) + 1u; }
+    else { a->sign = 1; u = (uint64_t)v; }
+    bi_reserve(a, 3u);
+    a->len = 0;
+    while (u > 0) { a->d[a->len++] = (uint32_t)(u & BI_MASK); u >>= BI_BITS; }
+}
+static void bi_shl(BigInt *a, int bits) {
+    if (a->sign == 0 || bits <= 0) return;
+    size_t w = (size_t)(bits / (int)BI_BITS);
+    unsigned r = (unsigned)(bits % (int)BI_BITS);
+    size_t old = a->len;
+    bi_reserve(a, old + w + 2u);
+    if (r == 0) {
+        memmove(a->d + w, a->d, old * sizeof(uint32_t));
+        memset(a->d, 0, w * sizeof(uint32_t));
+        a->len = old + w;
+    } else {
+        uint64_t carry = 0;
+        for (size_t i = old; i > 0; --i) {
+            uint64_t cur = ((uint64_t)a->d[i - 1] << r);
+            if (i == old) {
+                a->d[i + w] = (uint32_t)(cur >> BI_BITS);
+            } else {
+                a->d[i + w] |= (uint32_t)(cur >> BI_BITS);
+            }
+            a->d[i - 1 + w] = (uint32_t)(cur & BI_MASK);
+        }
+        (void)carry;
+        memset(a->d, 0, w * sizeof(uint32_t));
+        a->len = old + w + 1u;
+    }
+    bi_trim(a);
+}
+static int bi_cmp_abs(const BigInt *a, const BigInt *b) {
+    if (a->len != b->len) return (a->len < b->len) ? -1 : 1;
+    for (size_t i = a->len; i > 0; --i) {
+        if (a->d[i - 1] != b->d[i - 1]) return (a->d[i - 1] < b->d[i - 1]) ? -1 : 1;
+    }
+    return 0;
+}
+static void bi_add_abs(BigInt *out, const BigInt *a, const BigInt *b) {
+    size_t n = (a->len > b->len) ? a->len : b->len;
+    bi_reserve(out, n + 1u);
+    uint64_t c = 0;
+    for (size_t i = 0; i < n; ++i) {
+        uint64_t s = c + (i < a->len ? a->d[i] : 0u) + (i < b->len ? b->d[i] : 0u);
+        out->d[i] = (uint32_t)(s & BI_MASK);
+        c = s >> BI_BITS;
+    }
+    out->len = n;
+    if (c) out->d[out->len++] = (uint32_t)c;
+}
+static void bi_sub_abs(BigInt *out, const BigInt *a, const BigInt *b) {
+    /* requires |a| >= |b| */
+    bi_reserve(out, a->len);
+    int64_t borrow = 0;
+    for (size_t i = 0; i < a->len; ++i) {
+        int64_t diff = (int64_t)a->d[i] - (i < b->len ? (int64_t)b->d[i] : 0) - borrow;
+        if (diff < 0) { diff += (int64_t)BI_BASE; borrow = 1; } else borrow = 0;
+        out->d[i] = (uint32_t)diff;
+    }
+    out->len = a->len;
+    bi_trim(out);
+}
+static void bi_add_signed(BigInt *out, const BigInt *a, const BigInt *b, int b_sign_mul) {
+    int sb = b->sign * b_sign_mul;
+    if (a->sign == 0) { bi_copy(out, b); out->sign = sb; return; }
+    if (sb == 0) { bi_copy(out, a); return; }
+    BigInt tmp; bi_init(&tmp);
+    if (a->sign == sb) {
+        bi_add_abs(&tmp, a, b);
+        tmp.sign = a->sign;
+    } else {
+        int cmp = bi_cmp_abs(a, b);
+        if (cmp == 0) { tmp.sign = 0; tmp.len = 0; }
+        else if (cmp > 0) { bi_sub_abs(&tmp, a, b); tmp.sign = a->sign; }
+        else { bi_sub_abs(&tmp, b, a); tmp.sign = sb; }
+    }
+    bi_trim(&tmp);
+    bi_copy(out, &tmp);
+    bi_free(&tmp);
+}
+static void bi_mul(BigInt *out, const BigInt *a, const BigInt *b) {
+    if (a->sign == 0 || b->sign == 0) { out->sign = 0; out->len = 0; return; }
+    size_t n = a->len + b->len;
+    uint32_t *res = (uint32_t *)calloc(n, sizeof(uint32_t));
+    if (!res) { fprintf(stderr, "OOM mul\n"); exit(3); }
+    for (size_t i = 0; i < a->len; ++i) {
+        uint64_t ai = a->d[i];
+        uint64_t carry = 0;
+        for (size_t j = 0; j < b->len; ++j) {
+            uint64_t cur = res[i + j] + ai * (uint64_t)b->d[j] + carry;
+            res[i + j] = (uint32_t)(cur & BI_MASK);
+            carry = cur >> BI_BITS;
+        }
+        res[i + b->len] = (uint32_t)(res[i + b->len] + carry);
+    }
+    free(out->d);
+    out->d = res; out->len = n; out->cap = n;
+    out->sign = a->sign * b->sign;
+    bi_trim(out);
+}
+static void bi_divexact(BigInt *q, const BigInt *a, const BigInt *b) {
+    /* Exact division a / b assuming b != 0 divides a exactly (Bareiss invariant!). */
+    if (a->sign == 0) { q->sign = 0; q->len = 0; return; }
+    int qsign = a->sign * b->sign;
+    int cmp = bi_cmp_abs(a, b);
+    if (cmp == 0) { bi_set_i64(q, qsign); return; }
+    if (cmp < 0) { fprintf(stderr, "Bareiss non-exact div!\n"); exit(4); }
+
+    /* Knuth Algorithm D (base 2^30) */
+    size_t n = b->len;
+    size_t m = a->len - n;
+    if (n == 1) {
+        uint64_t d = b->d[0];
+        bi_reserve(q, a->len);
+        uint64_t rem = 0;
+        for (size_t i = a->len; i > 0; --i) {
+            uint64_t cur = (rem << BI_BITS) | a->d[i - 1];
+            q->d[i - 1] = (uint32_t)(cur / d);
+            rem = cur % d;
+        }
+        if (rem != 0) { fprintf(stderr, "Bareiss rem!=0 (n=1)\n"); exit(4); }
+        q->len = a->len; q->sign = qsign; bi_trim(q);
+        return;
+    }
+    unsigned sh = 0;
+    uint32_t top = b->d[n - 1];
+    while ((top << sh) < (BI_BASE >> 1)) sh++;
+    BigInt u, v; bi_init(&u); bi_init(&v);
+    bi_copy(&u, a); u.sign = 1;
+    bi_copy(&v, b); v.sign = 1;
+    if (sh > 0) { bi_shl(&u, (int)sh); bi_shl(&v, (int)sh); }
+    bi_reserve(&u, a->len + 2u);
+    while (u.len <= m + n) u.d[u.len++] = 0;
+    bi_reserve(q, m + 1u);
+    memset(q->d, 0, (m + 1u) * sizeof(uint32_t));
+    q->len = m + 1u;
+
+    uint64_t vn1 = v.d[n - 1], vn2 = v.d[n - 2];
+    for (size_t j = m + 1u; j > 0; --j) {
+        size_t jj = j - 1u;
+        uint64_t u2 = ((uint64_t)u.d[jj + n] << BI_BITS) | u.d[jj + n - 1];
+        uint64_t qhat = u2 / vn1;
+        uint64_t rhat = u2 % vn1;
+        if (qhat >= BI_BASE) { qhat = BI_BASE - 1u; rhat += vn1; }
+        while (rhat < BI_BASE && qhat * vn2 > ((rhat << BI_BITS) | u.d[jj + n - 2])) {
+            qhat--; rhat += vn1;
+        }
+        int64_t borrow = 0;
+        for (size_t i = 0; i < n; ++i) {
+            uint64_t p = qhat * (uint64_t)v.d[i];
+            int64_t sub = (int64_t)u.d[jj + i] - (int64_t)(p & BI_MASK) - borrow;
+            u.d[jj + i] = (uint32_t)(sub & (int64_t)BI_MASK);
+            borrow = (int64_t)(p >> BI_BITS) - (sub >> BI_BITS);
+        }
+        int64_t sub_top = (int64_t)u.d[jj + n] - borrow;
+        if (sub_top < 0) {
+            qhat--;
+            uint64_t carry = 0;
+            for (size_t i = 0; i < n; ++i) {
+                uint64_t s = (uint64_t)u.d[jj + i] + v.d[i] + carry;
+                u.d[jj + i] = (uint32_t)(s & BI_MASK);
+                carry = s >> BI_BITS;
+            }
+            sub_top += (int64_t)carry;
+        }
+        u.d[jj + n] = (uint32_t)sub_top;
+        q->d[jj] = (uint32_t)qhat;
+    }
+    u.len = n; bi_trim(&u);
+    if (u.len != 0) { fprintf(stderr, "Bareiss rem!=0\n"); exit(4); }
+    q->sign = qsign; bi_trim(q);
+    bi_free(&u); bi_free(&v);
+}
+
+static void decompose_double(double x, int64_t *sig, int *exp_out) {
+    if (x == 0.0 || !isfinite(x)) { *sig = 0; *exp_out = 0; return; }
+    int e = 0;
+    double m = frexp(x, &e);
+    int64_t s = (int64_t)ldexp(m, 53);
+    int ex = e - 53;
+    while (s != 0 && (s & 1) == 0) { s /= 2; ex++; }
+    *sig = s; *exp_out = ex;
+}
+
+static bool verify_dd_matrix_pd_bigint(uint32_t n, const double *hi, const double *lo, uint32_t *fail_piv) {
+    *fail_piv = 0u;
+    if (n == 0u) return true;
+    int min_exp = 0;
+    for (uint32_t i = 0; i < n; ++i) {
+        for (uint32_t j = i; j < n; ++j) {
+            double h = hi[(size_t)i * n + j], l = lo[(size_t)i * n + j];
+            if (!isfinite(h) || !isfinite(l)) return false;
+            int64_t sh, sl; int eh, el;
+            decompose_double(h, &sh, &eh);
+            decompose_double(l, &sl, &el);
+            if (sh != 0 && eh < min_exp) min_exp = eh;
+            if (sl != 0 && el < min_exp) min_exp = el;
+        }
+    }
+    int scale = (min_exp < 0) ? -min_exp : 0;
+    size_t nn = (size_t)n * n;
+    BigInt *M = (BigInt *)malloc(nn * sizeof(BigInt));
+    for (size_t idx = 0; idx < nn; ++idx) bi_init(&M[idx]);
+    for (uint32_t i = 0; i < n; ++i) {
+        for (uint32_t j = i; j < n; ++j) {
+            int64_t sh, sl; int eh, el;
+            decompose_double(hi[(size_t)i * n + j], &sh, &eh);
+            decompose_double(lo[(size_t)i * n + j], &sl, &el);
+            BigInt bh, bl; bi_init(&bh); bi_init(&bl);
+            bi_set_i64(&bh, sh); if (sh != 0) bi_shl(&bh, eh + scale);
+            bi_set_i64(&bl, sl); if (sl != 0) bi_shl(&bl, el + scale);
+            bi_add_signed(&M[(size_t)i * n + j], &bh, &bl, 1);
+            if (i != j) bi_copy(&M[(size_t)j * n + i], &M[(size_t)i * n + j]);
+            bi_free(&bh); bi_free(&bl);
+        }
+    }
+    BigInt prev_piv, p1, p2, diff;
+    bi_init(&prev_piv); bi_init(&p1); bi_init(&p2); bi_init(&diff);
+    bi_set_i64(&prev_piv, 1);
+    bool ok = true;
+    for (uint32_t k = 0; k < n; ++k) {
+        const BigInt *piv = &M[(size_t)k * n + k];
+        if (piv->sign <= 0) { ok = false; *fail_piv = k; break; }
+        for (uint32_t i = k + 1u; i < n; ++i) {
+            for (uint32_t j = i; j < n; ++j) {
+                bi_mul(&p1, piv, &M[(size_t)i * n + j]);
+                bi_mul(&p2, &M[(size_t)i * n + k], &M[(size_t)k * n + j]);
+                bi_add_signed(&diff, &p1, &p2, -1);
+                if (k == 0u) bi_copy(&M[(size_t)i * n + j], &diff);
+                else bi_divexact(&M[(size_t)i * n + j], &diff, &prev_piv);
+                if (i != j) bi_copy(&M[(size_t)j * n + i], &M[(size_t)i * n + j]);
+            }
+        }
+        bi_copy(&prev_piv, piv);
+    }
+    bi_free(&prev_piv); bi_free(&p1); bi_free(&p2); bi_free(&diff);
+    for (size_t idx = 0; idx < nn; ++idx) bi_free(&M[idx]);
+    free(M);
+    return ok;
+}
+
+/* ============================================================================
+ * 2. Strict IEEE-754 Outward-Rounded Interval Arithmetic (FE_DOWNWARD/UPWARD)
+ * ============================================================================ */
+typedef struct { double lo, hi; } Iv;
+
+/* IEEE-754 Binary64 Guaranteed Outward Rounding (zero fesetround overhead, 100% portable C11):
+ * In FE_TONEAREST, |fl(a op b) - (a op b)| <= 0.5*ulp(r) <= 2^-53*|r| + 2^-1075.
+ * Inflating by 2^-52*|r| + 2^-1022 guarantees strict outward containment for every finite pair! */
+static double out_dn(double r) {
+    if (!isfinite(r)) return r;
+    return r - (fabs(r) * 2.220446049250313080847263336181640625e-16 + 2.22507385850720138309023271733240406421921598046233e-308);
+}
+static double out_up(double r) {
+    if (!isfinite(r)) return r;
+    return r + (fabs(r) * 2.220446049250313080847263336181640625e-16 + 2.22507385850720138309023271733240406421921598046233e-308);
+}
+static double add_lo(double a, double b) { return out_dn(a + b); }
+static double add_hi(double a, double b) { return out_up(a + b); }
+static double sub_lo(double a, double b) { return out_dn(a - b); }
+static double sub_hi(double a, double b) { return out_up(a - b); }
+static double mul_lo(double a, double b) { return out_dn(a * b); }
+static double mul_hi(double a, double b) { return out_up(a * b); }
+static double div_lo(double a, double b) { return out_dn(a / b); }
+static double div_hi(double a, double b) { return out_up(a / b); }
+static double sqrt_lo(double a) { double r = out_dn(sqrt(a)); return (r < 0.0) ? 0.0 : r; }
+static double sqrt_hi(double a) { return out_up(sqrt(a)); }
+
+static Iv iv_pt(double x) { Iv r = {x, x}; return r; }
+static Iv iv_of(double a, double b) { Iv r = {a, b}; return r; }
+static Iv iv_neg(Iv a) { Iv r = {-a.hi, -a.lo}; return r; }
+static Iv iv_add(Iv a, Iv b) { Iv r = {add_lo(a.lo, b.lo), add_hi(a.hi, b.hi)}; return r; }
+static Iv iv_sub(Iv a, Iv b) { Iv r = {sub_lo(a.lo, b.hi), sub_hi(a.hi, b.lo)}; return r; }
+static Iv iv_scale(Iv a, double s) {
+    if (s >= 0.0) return iv_of(mul_lo(a.lo, s), mul_hi(a.hi, s));
+    return iv_of(mul_lo(a.hi, s), mul_hi(a.lo, s));
+}
+static Iv iv_mul(Iv a, Iv b) {
+    double p1 = mul_lo(a.lo, b.lo), p2 = mul_lo(a.lo, b.hi), p3 = mul_lo(a.hi, b.lo), p4 = mul_lo(a.hi, b.hi);
+    double q1 = mul_hi(a.lo, b.lo), q2 = mul_hi(a.lo, b.hi), q3 = mul_hi(a.hi, b.lo), q4 = mul_hi(a.hi, b.hi);
+    double lo = p1; if (p2 < lo) lo = p2; if (p3 < lo) lo = p3; if (p4 < lo) lo = p4;
+    double hi = q1; if (q2 > hi) hi = q2; if (q3 > hi) hi = q3; if (q4 > hi) hi = q4;
+    return iv_of(lo, hi);
+}
+static Iv iv_sq(Iv a) {
+    if (a.lo >= 0.0) return iv_of(mul_lo(a.lo, a.lo), mul_hi(a.hi, a.hi));
+    if (a.hi <= 0.0) return iv_of(mul_lo(a.hi, a.hi), mul_hi(a.lo, a.lo));
+    double m = (-a.lo > a.hi) ? -a.lo : a.hi;
+    return iv_of(0.0, mul_hi(m, m));
+}
+static bool iv_div(Iv a, Iv b, Iv *out) {
+    if (b.lo <= 0.0 && b.hi >= 0.0) return false;
+    double p1 = div_lo(a.lo, b.lo), p2 = div_lo(a.lo, b.hi), p3 = div_lo(a.hi, b.lo), p4 = div_lo(a.hi, b.hi);
+    double q1 = div_hi(a.lo, b.lo), q2 = div_hi(a.lo, b.hi), q3 = div_hi(a.hi, b.lo), q4 = div_hi(a.hi, b.hi);
+    double lo = p1; if (p2 < lo) lo = p2; if (p3 < lo) lo = p3; if (p4 < lo) lo = p4;
+    double hi = q1; if (q2 > hi) hi = q2; if (q3 > hi) hi = q3; if (q4 > hi) hi = q4;
+    *out = iv_of(lo, hi);
+    return true;
+}
+static Iv iv_sqrt(Iv a) {
+    double lo = (a.lo <= 0.0) ? 0.0 : sqrt_lo(a.lo);
+    double hi = (a.hi <= 0.0) ? 0.0 : sqrt_hi(a.hi);
+    return iv_of(lo, hi);
+}
+static double iv_maxabs(Iv a) {
+    double u = fabs(a.lo), v = fabs(a.hi);
+    return (u > v) ? u : v;
+}
+static Iv iv_pi(void) {
+    const double p = 3.141592653589793115997963468544185161590576171875;
+    return iv_of(p, nextafter(p, 4.0));
+}
+static Iv iv_exp_pt(double x) {
+    if (x < -740.0) return iv_of(0.0, ldexp(1.0, -1022));
+    if (x > 700.0) return iv_of(1e300, INFINITY);
+    const double l2 = 0.69314718055994528622676398299518041312694549560546875;
+    Iv ln2 = iv_of(l2, nextafter(l2, 1.0));
+    double kf = round(x / 0.6931471805599453);
+    int k = (int)kf;
+    Iv r = iv_sub(iv_pt(x), iv_mul(iv_pt(kf), ln2));
+    Iv sum = iv_pt(1.0), term = iv_pt(1.0);
+    for (int m = 1; m <= 20; ++m) {
+        Iv nxt;
+        if (!iv_div(iv_mul(term, r), iv_pt((double)m), &nxt)) return iv_of(0.0, INFINITY);
+        term = nxt;
+        sum = iv_add(sum, term);
+    }
+    double rm = iv_maxabs(r);
+    double rem = 1e-24;
+    if (rm > 0.5) {
+        double p = 1.0;
+        for (int m = 1; m <= 21; ++m) p *= rm / (double)m;
+        rem = p * 3.0;
+    }
+    sum = iv_add(sum, iv_of(-rem, rem));
+    double lo = ldexp(sum.lo, k); if (lo < 0.0) lo = 0.0;
+    double hi = ldexp(sum.hi, k);
+    return iv_of(lo, hi);
+}
+static Iv iv_exp(Iv x) {
+    Iv a = iv_exp_pt(x.lo), b = iv_exp_pt(x.hi);
+    return iv_of(a.lo, b.hi);
+}
+static Iv iv_log_pt(double x) {
+    if (!(x > 0.0)) return iv_of(-INFINITY, -INFINITY);
+    int e = 0;
+    double m = frexp(x, &e);
+    if (m < 0.7071067811865475) { m *= 2.0; --e; }
+    Iv mIv = iv_pt(m), u;
+    iv_div(iv_sub(mIv, iv_pt(1.0)), iv_add(mIv, iv_pt(1.0)), &u);
+    Iv u2 = iv_mul(u, u), p = u, sum = u;
+    for (int k = 1; k <= 11; ++k) {
+        p = iv_mul(p, u2);
+        Iv term;
+        iv_div(p, iv_pt((double)(2 * k + 1)), &term);
+        sum = iv_add(sum, term);
+    }
+    double um = iv_maxabs(u);
+    double rem = 1e-22;
+    if (um > 0.0) {
+        double up = um;
+        for (int k = 0; k < 22; ++k) up *= um;
+        double den = 1.0 - um * um; if (den < 0.5) den = 0.5;
+        rem = div_hi(mul_hi(2.0, up), mul_lo(23.0, den));
+    }
+    const double l2 = 0.69314718055994528622676398299518041312694549560546875;
+    Iv ln2 = iv_of(l2, nextafter(l2, 1.0));
+    return iv_add(iv_add(iv_scale(sum, 2.0), iv_of(-rem, rem)), iv_mul(iv_pt((double)e), ln2));
+}
+static Iv iv_log(Iv x) {
+    Iv a = iv_log_pt(x.lo), b = iv_log_pt(x.hi);
+    return iv_of(a.lo, b.hi);
+}
+static Iv iv_psi0_pt(double v, uint32_t two_a, double b) {
+    Iv lin = iv_mul(iv_pt(b), iv_sub(iv_pt(v), iv_pt(1.0)));
+    if (two_a == 0u) return iv_exp(iv_neg(lin));
+    Iv lp = iv_scale(iv_log_pt(v), 0.5 * (double)two_a);
+    return iv_exp(iv_sub(lp, lin));
+}
+static Iv iv_psi0(Iv v, uint32_t two_a, double b) {
+    if (b >= 0.5 * (double)two_a && v.lo >= 1.0) {
+        Iv pHi = iv_psi0_pt(v.hi, two_a, b);
+        Iv pLo = iv_psi0_pt(v.lo, two_a, b);
+        return iv_of(pHi.lo, pLo.hi);
+    }
+    Iv lin = iv_mul(iv_pt(b), iv_sub(v, iv_pt(1.0)));
+    if (two_a == 0u) return iv_exp(iv_neg(lin));
+    Iv lp = iv_scale(iv_log(v), 0.5 * (double)two_a);
+    return iv_exp(iv_sub(lp, lin));
+}
+
+/* ============================================================================
+ * 2b. Rigorous 106-bit Double-Double Interval Arithmetic (DDI, Pure ISO C11)
+ * ============================================================================ */
+typedef struct { double h, l; } DD;
+typedef struct { DD v; double rad; } DDI;
+
+static DD dd_two_sum(double a, double b) {
+    volatile double s = a + b;
+    volatile double v = s - a;
+    volatile double e = (a - (s - v)) + (b - v);
+    DD r = {s, e};
+    return r;
+}
+static DD dd_quick_two_sum(double a, double b) {
+    volatile double s = a + b;
+    volatile double e = b - (s - a);
+    DD r = {s, e};
+    return r;
+}
+static DD dd_two_prod(double a, double b) {
+    volatile double p = a * b;
+    volatile double e = fma(a, b, -p);
+    DD r = {p, e};
+    return r;
+}
+static DD dd_add(DD a, DD b) {
+    DD s = dd_two_sum(a.h, b.h);
+    DD t = dd_two_sum(a.l, b.l);
+    s.l += t.h;
+    s = dd_quick_two_sum(s.h, s.l);
+    s.l += t.l;
+    return dd_quick_two_sum(s.h, s.l);
+}
+static DD dd_sub(DD a, DD b) { DD nb = {-b.h, -b.l}; return dd_add(a, nb); }
+static DD dd_mul(DD a, DD b) {
+    DD p = dd_two_prod(a.h, b.h);
+    p.l += a.h * b.l + a.l * b.h;
+    return dd_quick_two_sum(p.h, p.l);
+}
+static DD dd_div(DD a, DD b) {
+    double q1 = a.h / b.h;
+    DD r = dd_sub(a, dd_mul((DD){q1, 0.0}, b));
+    double q2 = r.h / b.h;
+    r = dd_sub(r, dd_mul((DD){q2, 0.0}, b));
+    double q3 = r.h / b.h;
+    DD s = dd_quick_two_sum(q1, q2);
+    return dd_add(s, (DD){q3, 0.0});
+}
+static double dd_mag(DD a) { return add_hi(fabs(a.h), fabs(a.l)); }
+static DDI ddi_pt(double x) { DDI r = {{x, 0.0}, 0.0}; return r; }
+static DDI ddi_from_dd(double h, double l) {
+    DD s = dd_two_sum(h, l);
+    DDI r = {s, 0.0};
+    return r;
+}
+static DDI ddi_add(DDI a, DDI b) {
+    /* Exact Knuth TwoSum EFT identity: (a.h+a.l)+(b.h+b.l) = v.h+v.l+t.l+w.l */
+    DD s = dd_two_sum(a.v.h, b.v.h);
+    DD t = dd_two_sum(a.v.l, b.v.l);
+    DD w = dd_two_sum(s.l, t.h);
+    DD v = dd_two_sum(s.h, w.h);
+    double dropped = add_hi(fabs(t.l), fabs(w.l));
+    double r = add_hi(add_hi(a.rad, b.rad), dropped);
+    DDI out = {v, r};
+    return out;
+}
+static DDI ddi_sub(DDI a, DDI b) {
+    DDI nb = {{-b.v.h, -b.v.l}, b.rad};
+    return ddi_add(a, nb);
+}
+static DDI ddi_mul(DDI a, DDI b) {
+    /* Exact TwoProd/TwoSum EFT identity: (a.h+a.l)*(b.h+b.l) = v.h+v.l+x1.l+x2.l+x3.l+y1.l+y2.l+t.l */
+    DD p = dd_two_prod(a.v.h, b.v.h);
+    DD x1 = dd_two_prod(a.v.h, b.v.l);
+    DD x2 = dd_two_prod(a.v.l, b.v.h);
+    DD x3 = dd_two_prod(a.v.l, b.v.l);
+    DD y1 = dd_two_sum(x1.h, x2.h);
+    DD y2 = dd_two_sum(y1.h, x3.h);
+    DD t = dd_two_sum(p.l, y2.h);
+    DD v = dd_two_sum(p.h, t.h);
+    double ma = dd_mag(a.v), mb = dd_mag(b.v);
+    double dropped = add_hi(add_hi(add_hi(fabs(x1.l), fabs(x2.l)), add_hi(fabs(x3.l), fabs(y1.l))),
+                            add_hi(fabs(y2.l), fabs(t.l)));
+    double prop = add_hi(add_hi(mul_hi(ma, b.rad), mul_hi(mb, a.rad)), mul_hi(a.rad, b.rad));
+    DDI out = {v, add_hi(prop, dropped)};
+    return out;
+}
+static bool ddi_div(DDI a, DDI b, DDI *out) {
+    double mb_lo = sub_lo(dd_mag(b.v), b.rad);
+    if (!(mb_lo > 0.0)) return false;
+    DD q = dd_div(a.v, b.v);
+    double mq = dd_mag(q);
+    /* Exact self-certifying residual identity: a_v/b_v - q = (a_v - q*b_v)/b_v */
+    DDI qa = ddi_mul(ddi_from_dd(q.h, q.l), ddi_from_dd(b.v.h, b.v.l));
+    DDI rem = ddi_sub(ddi_from_dd(a.v.h, a.v.l), qa);
+    double rem_hi = add_hi(dd_mag(rem.v), rem.rad);
+    double num = add_hi(add_hi(a.rad, mul_hi(mq, b.rad)), rem_hi);
+    double r = div_hi(num, mb_lo);
+    out->v = q;
+    out->rad = r;
+    return isfinite(q.h) && isfinite(q.l) && isfinite(r);
+}
+static Iv ddi_to_iv(DDI a) {
+    double lo = sub_lo(add_lo(a.v.h, a.v.l), a.rad);
+    double hi = add_hi(add_hi(a.v.h, a.v.l), a.rad);
+    return iv_of(lo, hi);
+}
+static Iv iv_vol_ball(uint32_t n) {
+    Iv pi = iv_pi(), num = iv_pt(1.0), den = iv_pt(1.0), out;
+    if (n % 2u == 0u) {
+        for (uint32_t k = 1u; k <= n / 2u; ++k) {
+            num = iv_mul(num, pi);
+            den = iv_mul(den, iv_pt((double)k));
+        }
+    } else {
+        num = iv_pt(2.0);
+        for (uint32_t k = 1u; k <= n / 2u; ++k) {
+            num = iv_mul(num, iv_scale(pi, 2.0));
+            den = iv_mul(den, iv_pt((double)(2u * k + 1u)));
+        }
+    }
+    iv_div(num, den, &out);
+    return out;
+}
+
+/* ============================================================================
+ * 3. Certificate Representation & Minimal Strict JSON Parser
+ * ============================================================================ */
+typedef struct {
+    uint32_t order;
+    double *hi;
+    double *lo;
+} DdMat;
+
+typedef struct {
+    uint32_t dim, D, d_ang, mr, two_a;
+    double s0, v_cut, b_decay, gamma_decay, t_max, u_max;
+    double claimed_density;
+    DdMat Q0, Q1, G0_aug;
+    DdMat *Gl; /* length d_ang */
+} Sp3Cert;
+
+static void free_mat(DdMat *m) { free(m->hi); free(m->lo); m->hi = m->lo = NULL; m->order = 0; }
+static void free_cert(Sp3Cert *c) {
+    free_mat(&c->Q0); free_mat(&c->Q1); free_mat(&c->G0_aug);
+    if (c->Gl) { for (uint32_t l = 0; l < c->d_ang; ++l) free_mat(&c->Gl[l]); free(c->Gl); }
+    memset(c, 0, sizeof(*c));
+}
+
+static const char *skip_ws(const char *p) { while (*p && isspace((unsigned char)*p)) p++; return p; }
+static const char *find_key(const char *src, const char *key) {
+    char pat[128];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+    const char *p = strstr(src, pat);
+    if (!p) return NULL;
+    p += strlen(pat);
+    p = skip_ws(p);
+    if (*p != ':') return NULL;
+    return skip_ws(p + 1);
+}
+static bool parse_u32_key(const char *src, const char *key, uint32_t *out) {
+    const char *p = find_key(src, key);
+    if (!p) return false;
+    char *end = NULL;
+    unsigned long v = strtoul(p, &end, 10);
+    if (end == p) return false;
+    *out = (uint32_t)v;
+    return true;
+}
+static bool parse_hex_key(const char *src, const char *key, double *out) {
+    const char *p = find_key(src, key);
+    if (!p || *p != '"') return false;
+    char *end = NULL;
+    double v = strtod(p + 1, &end);
+    if (end == p + 1 || *end != '"') return false;
+    *out = v;
+    return true;
+}
+static bool parse_dbl_key(const char *src, const char *key, double *out) {
+    const char *p = find_key(src, key);
+    if (!p) return false;
+    char *end = NULL;
+    double v = strtod(p, &end);
+    if (end == p) return false;
+    *out = v;
+    return true;
+}
+static const char *parse_hex_array(const char *p, double *dst, size_t n) {
+    p = skip_ws(p);
+    if (*p != '[') return NULL;
+    p++;
+    for (size_t i = 0; i < n; ++i) {
+        p = skip_ws(p);
+        if (*p != '"') return NULL;
+        char *end = NULL;
+        dst[i] = strtod(p + 1, &end);
+        if (end == p + 1 || *end != '"') return NULL;
+        p = skip_ws(end + 1);
+        if (i + 1 < n) { if (*p != ',') return NULL; p++; }
+    }
+    p = skip_ws(p);
+    if (*p != ']') return NULL;
+    return p + 1;
+}
+static const char *parse_dd_mat(const char *p, DdMat *m) {
+    p = skip_ws(p);
+    if (*p != '{') return NULL;
+    const char *po = find_key(p, "order");
+    if (!po) return NULL;
+    m->order = (uint32_t)strtoul(po, NULL, 10);
+    size_t nn = (size_t)m->order * m->order;
+    m->hi = (double *)malloc(nn * sizeof(double));
+    m->lo = (double *)malloc(nn * sizeof(double));
+    const char *ph = find_key(p, "hi");
+    const char *pl = find_key(p, "lo");
+    if (!ph || !pl) return NULL;
+    ph = parse_hex_array(ph, m->hi, nn);
+    pl = parse_hex_array(pl, m->lo, nn);
+    if (!ph || !pl) return NULL;
+    const char *end = skip_ws(pl);
+    if (*end != '}') return NULL;
+    return end + 1;
+}
+
+static bool load_cert(const char *path, Sp3Cert *c) {
+    memset(c, 0, sizeof(*c));
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return false;
+    fseek(fp, 0, SEEK_END);
+    long sz = ftell(fp);
+    fseek(fp, 0, SEEK_SET);
+    char *buf = (char *)malloc((size_t)sz + 1u);
+    if (!buf || fread(buf, 1, (size_t)sz, fp) != (size_t)sz) { fclose(fp); free(buf); return false; }
+    buf[sz] = '\0';
+    fclose(fp);
+
+    bool ok = parse_u32_key(buf, "dim", &c->dim) &&
+              parse_u32_key(buf, "radial_deg", &c->D) &&
+              parse_u32_key(buf, "d_ang", &c->d_ang) &&
+              parse_u32_key(buf, "mr", &c->mr) &&
+              parse_u32_key(buf, "two_a", &c->two_a) &&
+              parse_hex_key(buf, "s0_hex", &c->s0) &&
+              parse_hex_key(buf, "v_cut_hex", &c->v_cut) &&
+              parse_hex_key(buf, "b_decay_hex", &c->b_decay) &&
+              parse_hex_key(buf, "gamma_decay_hex", &c->gamma_decay) &&
+              parse_hex_key(buf, "t_max_hex", &c->t_max) &&
+              parse_hex_key(buf, "u_max_hex", &c->u_max) &&
+              parse_dbl_key(buf, "certified_density_hi", &c->claimed_density);
+    if (ok) {
+        const char *pQ0 = find_key(buf, "Q0");
+        const char *pQ1 = find_key(buf, "Q1");
+        const char *pG0 = find_key(buf, "G0_aug");
+        const char *pGl = find_key(buf, "Gl");
+        if (!pQ0 || !pQ1 || !pG0 || !pGl) ok = false;
+        else {
+            ok = (parse_dd_mat(pQ0, &c->Q0) != NULL) &&
+                 (parse_dd_mat(pQ1, &c->Q1) != NULL) &&
+                 (parse_dd_mat(pG0, &c->G0_aug) != NULL);
+            if (ok) {
+                c->Gl = (DdMat *)calloc(c->d_ang, sizeof(DdMat));
+                pGl = skip_ws(pGl);
+                if (*pGl != '[') ok = false;
+                else {
+                    pGl++;
+                    for (uint32_t l = 0; l < c->d_ang && ok; ++l) {
+                        pGl = parse_dd_mat(pGl, &c->Gl[l]);
+                        if (!pGl) { ok = false; break; }
+                        pGl = skip_ws(pGl);
+                        if (l + 1u < c->d_ang) { if (*pGl != ',') { ok = false; break; } pGl++; }
+                    }
+                }
+            }
+        }
+    }
+    free(buf);
+    if (!ok) free_cert(c);
+    return ok;
+}
+
+/* ============================================================================
+ * 4. Independent 106-bit DDI + Outward-Interval Mathematical Verification Engine
+ * ============================================================================ */
+static void mul_s_lag_ddi(DDI alpha, const DDI *in, size_t n, DDI *out) {
+    for (size_t k = 0; k <= n; ++k) out[k] = ddi_pt(0.0);
+    for (size_t k = 0; k < n; ++k) {
+        if (in[k].v.h == 0.0 && in[k].v.l == 0.0 && in[k].rad == 0.0) continue;
+        DDI dk = ddi_pt((double)k);
+        DDI diag = ddi_add(ddi_add(ddi_mul(dk, ddi_pt(2.0)), ddi_pt(1.0)), alpha);
+        DDI upC = ddi_add(ddi_add(dk, ddi_pt(1.0)), alpha);
+        out[k] = ddi_add(out[k], ddi_mul(in[k], diag));
+        out[k + 1u] = ddi_sub(out[k + 1u], ddi_mul(in[k], upC));
+        if (k > 0u) out[k - 1u] = ddi_sub(out[k - 1u], ddi_mul(in[k], dk));
+    }
+}
+
+static DDI eval_lag_poly_at_ddi(DDI alpha, uint32_t deg, const DDI *c, DDI s) {
+    DDI l0 = ddi_pt(1.0);
+    if (deg == 0u) return ddi_mul(c[0], l0);
+    DDI inv1A;
+    ddi_div(ddi_pt(1.0), ddi_add(ddi_pt(1.0), alpha), &inv1A);
+    DDI l1 = ddi_sub(ddi_pt(1.0), ddi_mul(s, inv1A));
+    DDI acc = ddi_add(ddi_mul(c[0], l0), ddi_mul(c[1], l1));
+    for (uint32_t k = 1u; k < deg; ++k) {
+        DDI dk = ddi_pt((double)k), invD;
+        ddi_div(ddi_pt(1.0), ddi_add(ddi_add(dk, ddi_pt(1.0)), alpha), &invD);
+        DDI c1 = ddi_sub(ddi_add(ddi_add(ddi_mul(dk, ddi_pt(2.0)), ddi_pt(1.0)), alpha), s);
+        DDI l2 = ddi_mul(ddi_sub(ddi_mul(c1, l1), ddi_mul(dk, l0)), invD);
+        acc = ddi_add(acc, ddi_mul(c[k + 1u], l2));
+        l0 = l1; l1 = l2;
+    }
+    return acc;
+}
+
+static Iv eval_lag_poly_mvt_ddi(DDI alpha, uint32_t D, const DDI *pDdi, const DDI *pDerivDdi, Iv sIv) {
+    double mid = 0.5 * (sIv.lo + sIv.hi);
+    Iv pMid = ddi_to_iv(eval_lag_poly_at_ddi(alpha, D, pDdi, ddi_pt(mid)));
+    if (sIv.lo == sIv.hi) return pMid;
+    double h1 = sub_hi(sIv.hi, mid), h2 = sub_hi(mid, sIv.lo);
+    double h = (h1 > h2) ? h1 : h2;
+    DDI sBox = {{mid, 0.0}, h};
+    DDI alpha1 = ddi_add(alpha, ddi_pt(1.0));
+    Iv dBox = ddi_to_iv(eval_lag_poly_at_ddi(alpha1, D - 1u, pDerivDdi, sBox));
+    Iv mvt = iv_add(pMid, iv_mul(iv_of(-h, h), dBox));
+    Iv dir = ddi_to_iv(eval_lag_poly_at_ddi(alpha, D, pDdi, sBox));
+    double lo = (mvt.lo > dir.lo) ? mvt.lo : dir.lo;
+    double hi = (mvt.hi < dir.hi) ? mvt.hi : dir.hi;
+    return iv_of(lo, hi);
+}
+
+static bool verify_mobius_tail_ddi(DDI alpha, uint32_t D, double s_cut, const DDI *pDdi) {
+    size_t len = (size_t)D + 1u;
+    DDI sc = ddi_pt(s_cut), inv1A;
+    if (!ddi_div(ddi_pt(1.0), ddi_add(ddi_pt(1.0), alpha), &inv1A)) return false;
+    DDI *binom = (DDI *)malloc(len * sizeof(DDI));
+    binom[0] = ddi_pt(1.0);
+    for (uint32_t j = 1u; j <= D; ++j) {
+        if (!ddi_div(ddi_mul(binom[j - 1u], ddi_pt((double)(D - j + 1u))), ddi_pt((double)j), &binom[j])) {
+            free(binom); return false;
+        }
+    }
+    DDI *l0 = (DDI *)malloc(len * sizeof(DDI));
+    DDI *l1 = (DDI *)malloc(len * sizeof(DDI));
+    DDI *l2 = (DDI *)malloc(len * sizeof(DDI));
+    DDI *ash = (DDI *)malloc(len * sizeof(DDI));
+    Iv *bern = (Iv *)malloc(len * sizeof(Iv));
+    const double mults[9] = {1.0, 0.5, 2.0, 0.25, 4.0, 8.0, 16.0, 0.125, 32.0};
+    bool ok = false;
+    for (int mi = 0; mi < 9 && !ok; ++mi) {
+        double L = s_cut * mults[mi]; if (L < 1.0) L = 1.0;
+        DDI LDdi = ddi_pt(L);
+        for (size_t j = 0; j < len; ++j) { l0[j] = ddi_pt(0.0); l1[j] = ddi_pt(0.0); ash[j] = ddi_pt(0.0); }
+        l0[0] = ddi_pt(1.0);
+        ash[0] = ddi_add(ash[0], pDdi[0]);
+        if (D >= 1u) {
+            l1[0] = ddi_sub(ddi_pt(1.0), ddi_mul(sc, inv1A));
+            l1[1] = ddi_sub(ddi_pt(0.0), ddi_mul(LDdi, inv1A));
+            ash[0] = ddi_add(ash[0], ddi_mul(pDdi[1], l1[0]));
+            ash[1] = ddi_add(ash[1], ddi_mul(pDdi[1], l1[1]));
+        }
+        for (uint32_t k = 1u; k < D; ++k) {
+            DDI dk = ddi_pt((double)k);
+            DDI c0 = ddi_sub(ddi_add(ddi_add(ddi_mul(dk, ddi_pt(2.0)), ddi_pt(1.0)), alpha), sc);
+            DDI invDen; ddi_div(ddi_pt(1.0), ddi_add(ddi_add(dk, ddi_pt(1.0)), alpha), &invDen);
+            for (uint32_t j = 0u; j <= k + 1u; ++j) l2[j] = ddi_pt(0.0);
+            for (uint32_t j = 0u; j <= k; ++j) {
+                DDI v = ddi_mul(c0, l1[j]);
+                if (j < k) v = ddi_sub(v, ddi_mul(dk, l0[j]));
+                l2[j] = ddi_add(l2[j], ddi_mul(v, invDen));
+                l2[j + 1u] = ddi_sub(l2[j + 1u], ddi_mul(ddi_mul(LDdi, l1[j]), invDen));
+            }
+            for (uint32_t j = 0u; j <= k + 1u; ++j) ash[j] = ddi_add(ash[j], ddi_mul(pDdi[k + 1u], l2[j]));
+            memcpy(l0, l1, len * sizeof(DDI));
+            memcpy(l1, l2, len * sizeof(DDI));
+        }
+        bool pok = true;
+        double worst = INFINITY;
+        for (uint32_t j = 0u; j <= D; ++j) {
+            DDI negA = ddi_sub(ddi_pt(0.0), ash[j]), bj;
+            if (!ddi_div(negA, binom[j], &bj)) { pok = false; break; }
+            bern[j] = ddi_to_iv(bj);
+            if (!isfinite(bern[j].lo) || !isfinite(bern[j].hi)) { pok = false; break; }
+            if (bern[j].lo < worst) worst = bern[j].lo;
+        }
+        if (!pok) continue;
+        if (worst >= 0.0) { ok = true; break; }
+        size_t cap = 64u, sp = 0u;
+        Iv **stk = (Iv **)malloc(cap * sizeof(Iv *));
+        uint32_t *dep = (uint32_t *)malloc(cap * sizeof(uint32_t));
+        stk[0] = (Iv *)malloc(len * sizeof(Iv));
+        memcpy(stk[0], bern, len * sizeof(Iv));
+        dep[0] = 0u; sp = 1u;
+        bool seg_ok = true;
+        uint64_t ops = 0;
+        Iv *tmp = (Iv *)malloc(len * sizeof(Iv));
+        while (sp > 0u) {
+            Iv *cur = stk[--sp]; uint32_t dcur = dep[sp];
+            if (++ops > 20000u) { free(cur); seg_ok = false; break; }
+            double mn = INFINITY;
+            for (size_t j = 0; j < len; ++j) if (cur[j].lo < mn) mn = cur[j].lo;
+            if (mn >= 0.0) { free(cur); continue; }
+            if (cur[0].hi < 0.0 || cur[len - 1u].hi < 0.0 || dcur >= 24u) { free(cur); seg_ok = false; break; }
+            Iv *left = (Iv *)malloc(len * sizeof(Iv));
+            Iv *right = (Iv *)malloc(len * sizeof(Iv));
+            memcpy(tmp, cur, len * sizeof(Iv));
+            free(cur);
+            left[0] = tmp[0]; right[len - 1u] = tmp[len - 1u];
+            for (size_t r = 1u; r < len; ++r) {
+                for (size_t i = 0; i < len - r; ++i) tmp[i] = iv_scale(iv_add(tmp[i], tmp[i + 1u]), 0.5);
+                left[r] = tmp[0]; right[len - 1u - r] = tmp[len - 1u - r];
+            }
+            if (sp + 2u > cap) {
+                cap *= 2u;
+                stk = (Iv **)realloc(stk, cap * sizeof(Iv *));
+                dep = (uint32_t *)realloc(dep, cap * sizeof(uint32_t));
+            }
+            stk[sp] = right; dep[sp++] = dcur + 1u;
+            stk[sp] = left;  dep[sp++] = dcur + 1u;
+        }
+        while (sp > 0u) free(stk[--sp]);
+        free(stk); free(dep); free(tmp);
+        if (seg_ok) { ok = true; break; }
+    }
+    free(bern); free(ash); free(l2); free(l1); free(l0); free(binom);
+    return ok;
+}
+
+static void eval_geg_val_deriv_ddi(uint32_t dim, uint32_t d_ang, const Iv *coeffs, Iv m3_bound,
+                                   Iv thIv, Iv *val_out, Iv *der_out) {
+    double mid = 0.5 * (thIv.lo + thIv.hi);
+    double h1 = sub_hi(thIv.hi, mid), h2 = sub_hi(mid, thIv.lo);
+    double h = (h1 > h2) ? h1 : h2;
+    Iv pIv[129], dpIv[129], d2Iv[129];
+    pIv[0] = iv_pt(1.0); dpIv[0] = iv_pt(0.0); d2Iv[0] = iv_pt(0.0);
+    if (d_ang >= 1u) {
+        DDI mD = ddi_pt(mid), dm2 = ddi_pt((double)(dim - 2u));
+        DDI p0 = ddi_pt(1.0), p1 = mD;
+        DDI dp0 = ddi_pt(0.0), dp1 = ddi_pt(1.0);
+        DDI d20 = ddi_pt(0.0), d21 = ddi_pt(0.0);
+        pIv[1] = iv_pt(mid); dpIv[1] = iv_pt(1.0); d2Iv[1] = iv_pt(0.0);
+        for (uint32_t k = 1u; k < d_ang; ++k) {
+            uint32_t l = k + 1u;
+            DDI dk = ddi_pt((double)k);
+            DDI c1 = ddi_add(ddi_mul(dk, ddi_pt(2.0)), dm2);
+            DDI invD; ddi_div(ddi_pt(1.0), ddi_add(dk, dm2), &invD);
+            DDI p2 = ddi_mul(ddi_sub(ddi_mul(ddi_mul(c1, mD), p1), ddi_mul(dk, p0)), invD);
+            DDI dp2 = ddi_mul(ddi_sub(ddi_mul(c1, ddi_add(p1, ddi_mul(mD, dp1))), ddi_mul(dk, dp0)), invD);
+            DDI d22 = ddi_mul(ddi_sub(ddi_mul(c1, ddi_add(ddi_mul(ddi_pt(2.0), dp1), ddi_mul(mD, d21))), ddi_mul(dk, d20)), invD);
+            pIv[l] = ddi_to_iv(p2);
+            dpIv[l] = ddi_to_iv(dp2);
+            d2Iv[l] = ddi_to_iv(d22);
+            p0 = p1; p1 = p2; dp0 = dp1; dp1 = dp2; d20 = d21; d21 = d22;
+        }
+    }
+    Iv f0 = coeffs[0], f1 = iv_pt(0.0), f2 = iv_pt(0.0);
+    for (uint32_t l = 1u; l <= d_ang; ++l) {
+        f0 = iv_add(f0, iv_mul(coeffs[l], pIv[l]));
+        f1 = iv_add(f1, iv_mul(coeffs[l], dpIv[l]));
+        f2 = iv_add(f2, iv_mul(coeffs[l], d2Iv[l]));
+    }
+    Iv dx = iv_of(-h, h);
+    Iv dx2 = iv_of(0.0, mul_hi(h, h));
+    Iv rVal = iv_mul(m3_bound, iv_scale(iv_of(0.0, mul_hi(h, mul_hi(h, h))), 1.0 / 6.0));
+    Iv rDer = iv_mul(m3_bound, iv_scale(dx2, 0.5));
+    *val_out = iv_add(iv_add(f0, iv_mul(dx, f1)), iv_add(iv_mul(iv_scale(dx2, 0.5), f2), iv_of(-rVal.hi, rVal.hi)));
+    if (der_out) {
+        *der_out = iv_add(iv_add(f1, iv_mul(dx, f2)), iv_of(-rDer.hi, rDer.hi));
+    }
+}
+
+static void eval_geg_iv(uint32_t dim, uint32_t d_ang, Iv t, Iv *out) {
+    out[0] = iv_pt(1.0);
+    if (d_ang == 0u) return;
+    out[1] = t;
+    double dm2 = (double)(dim - 2u);
+    for (uint32_t k = 1u; k < d_ang; ++k) {
+        double dk = (double)k;
+        Iv num = iv_sub(iv_mul(iv_mul(iv_pt(2.0 * dk + dm2), t), out[k]), iv_mul(iv_pt(dk), out[k - 1u]));
+        Iv nxt;
+        iv_div(num, iv_pt(dk + dm2), &nxt);
+        if (t.lo >= -1.0 && t.hi <= 1.0) {
+            if (nxt.lo < -1.0) nxt.lo = -1.0;
+            if (nxt.hi > 1.0) nxt.hi = 1.0;
+        }
+        out[k + 1u] = nxt;
+    }
+}
+
+static void eval_shell_iv(uint32_t mr, double gamma, Iv v, Iv *r) {
+    r[0] = iv_pt(1.0);
+    if (mr <= 1u) return;
+    Iv ue = iv_exp(iv_mul(iv_pt(-gamma), iv_sub(v, iv_pt(1.0))));
+    Iv q = iv_sub(iv_scale(ue, 2.0), iv_pt(1.0));
+    Iv t0 = iv_pt(1.0), t1 = q;
+    if (t1.lo < -1.0) t1.lo = -1.0; if (t1.hi > 1.0) t1.hi = 1.0;
+    r[1] = ue;
+    if (mr == 2u) return;
+    r[2] = iv_mul(ue, t1);
+    for (uint32_t j = 3u; j < mr; ++j) {
+        Iv t2 = iv_sub(iv_mul(iv_scale(q, 2.0), t1), t0);
+        if (t2.lo < -1.0) t2.lo = -1.0; if (t2.hi > 1.0) t2.hi = 1.0;
+        r[j] = iv_mul(ue, t2);
+        t0 = t1; t1 = t2;
+    }
+}
+
+typedef struct { Iv v, du, dx; } Dual2;
+static Dual2 d2_const(double c) { Dual2 r = {iv_pt(c), iv_pt(0.0), iv_pt(0.0)}; return r; }
+static Dual2 d2_add(Dual2 a, Dual2 b) { Dual2 r = {iv_add(a.v, b.v), iv_add(a.du, b.du), iv_add(a.dx, b.dx)}; return r; }
+static Dual2 d2_sub(Dual2 a, Dual2 b) { Dual2 r = {iv_sub(a.v, b.v), iv_sub(a.du, b.du), iv_sub(a.dx, b.dx)}; return r; }
+static Dual2 d2_scale(Dual2 a, double s) { Dual2 r = {iv_scale(a.v, s), iv_scale(a.du, s), iv_scale(a.dx, s)}; return r; }
+static Dual2 d2_mul(Dual2 a, Dual2 b) {
+    Dual2 r = {iv_mul(a.v, b.v),
+               iv_add(iv_mul(a.du, b.v), iv_mul(a.v, b.du)),
+               iv_add(iv_mul(a.dx, b.v), iv_mul(a.v, b.dx))};
+    return r;
+}
+static Dual2 d2_div(Dual2 a, Dual2 b) {
+    Iv q, invB; iv_div(a.v, b.v, &q); iv_div(iv_pt(1.0), b.v, &invB);
+    Dual2 r = {q, iv_mul(iv_sub(a.du, iv_mul(q, b.du)), invB), iv_mul(iv_sub(a.dx, iv_mul(q, b.dx)), invB)};
+    return r;
+}
+static Dual2 d2_sqrt(Dual2 a) {
+    Iv s = iv_sqrt(a.v), inv2s; iv_div(iv_pt(0.5), s, &inv2s);
+    Dual2 r = {s, iv_mul(a.du, inv2s), iv_mul(a.dx, inv2s)};
+    return r;
+}
+static Dual2 d2_exp(Dual2 a) {
+    Iv e = iv_exp(a.v);
+    Dual2 r = {e, iv_mul(e, a.du), iv_mul(e, a.dx)};
+    return r;
+}
+static Dual2 d2_log(Dual2 a) {
+    Iv lv = iv_log(a.v), invA; iv_div(iv_pt(1.0), a.v, &invA);
+    Dual2 r = {lv, iv_mul(a.du, invA), iv_mul(a.dx, invA)};
+    return r;
+}
+
+typedef struct {
+    bool pass;
+    bool psd_ok;
+    bool pair_compact_ok;
+    bool pair_tail_ok;
+    bool tri1_ok, tri2_ok, tri3_ok, tri4_ok;
+    double derived_density_hi;
+    double total_sec;
+    const char *fail_stage;
+} VerifyReport;
+
+static VerifyReport verify_cert(const Sp3Cert *c) {
+    VerifyReport rep;
+    memset(&rep, 0, sizeof(rep));
+    rep.fail_stage = "none";
+    double t0 = wall_sec();
+
+    uint32_t m0 = (c->D % 2u == 1u) ? ((c->D + 1u) / 2u) : (c->D / 2u + 1u);
+    uint32_t m1 = (c->D % 2u == 1u) ? ((c->D + 1u) / 2u) : (c->D / 2u);
+    uint32_t mr = c->mr;
+    if (c->dim < 2u || c->D < 4u || mr < 1u || mr > 16u || c->d_ang > 120u ||
+        c->Q0.order != m0 || c->Q1.order != m1 || c->G0_aug.order != mr + 1u) {
+        rep.fail_stage = "schema_mismatch"; rep.total_sec = wall_sec() - t0; return rep;
+    }
+
+    /* 1. Exact BigInt PD check of ALL matrices */
+    uint32_t fp = 0u;
+    bool pd = verify_dd_matrix_pd_bigint(m0, c->Q0.hi, c->Q0.lo, &fp) &&
+              verify_dd_matrix_pd_bigint(m1, c->Q1.hi, c->Q1.lo, &fp) &&
+              verify_dd_matrix_pd_bigint(mr + 1u, c->G0_aug.hi, c->G0_aug.lo, &fp);
+    for (uint32_t l = 0; l < c->d_ang && pd; ++l) {
+        if (c->Gl[l].order != mr) { pd = false; break; }
+        pd = pd && verify_dd_matrix_pd_bigint(mr, c->Gl[l].hi, c->Gl[l].lo, &fp);
+    }
+    rep.psd_ok = pd;
+    if (!pd) { rep.fail_stage = "exact_bigint_pd"; rep.total_sec = wall_sec() - t0; return rep; }
+
+    /* 2. Exact 106-bit DDI Laguerre product table & pHat(s), p(s), p'(s) reconstruction */
+    DDI alphaDdi;
+    ddi_div(ddi_pt((double)c->dim - 2.0), ddi_pt(2.0), &alphaDdi);
+    size_t Dp1 = (size_t)c->D + 1u;
+    DDI ***prod = (DDI ***)malloc(m0 * sizeof(DDI **));
+    DDI *sTmp = (DDI *)malloc((Dp1 + 4u) * sizeof(DDI));
+    for (uint32_t i = 0; i < m0; ++i) {
+        prod[i] = (DDI **)malloc(m0 * sizeof(DDI *));
+        for (uint32_t j = 0; j < m0; ++j) prod[i][j] = (DDI *)calloc((size_t)(i + j + 2u), sizeof(DDI));
+        prod[i][0][i] = ddi_pt(1.0);
+        if (m0 > 1u) {
+            mul_s_lag_ddi(alphaDdi, prod[i][0], i + 1u, sTmp);
+            prod[i][1][i] = ddi_pt(1.0);
+            DDI inv1A; ddi_div(ddi_pt(1.0), ddi_add(ddi_pt(1.0), alphaDdi), &inv1A);
+            for (size_t k = 0; k <= (size_t)i + 1u; ++k) prod[i][1][k] = ddi_sub(prod[i][1][k], ddi_mul(inv1A, sTmp[k]));
+        }
+        for (uint32_t j = 2u; j < m0; ++j) {
+            mul_s_lag_ddi(alphaDdi, prod[i][j - 1u], i + j, sTmp);
+            DDI dj = ddi_pt((double)j), den = ddi_add(dj, alphaDdi);
+            DDI c1, cS, c2;
+            ddi_div(ddi_add(ddi_sub(ddi_mul(dj, ddi_pt(2.0)), ddi_pt(1.0)), alphaDdi), den, &c1);
+            ddi_div(ddi_pt(-1.0), den, &cS);
+            ddi_div(ddi_pt(-(double)(j - 1u)), den, &c2);
+            for (size_t k = 0; k < (size_t)(i + j); ++k) prod[i][j][k] = ddi_add(prod[i][j][k], ddi_mul(c1, prod[i][j - 1u][k]));
+            for (size_t k = 0; k <= (size_t)(i + j); ++k) prod[i][j][k] = ddi_add(prod[i][j][k], ddi_mul(cS, sTmp[k]));
+            for (size_t k = 0; k < (size_t)(i + j - 1u); ++k) prod[i][j][k] = ddi_add(prod[i][j][k], ddi_mul(c2, prod[i][j - 2u][k]));
+        }
+    }
+
+    DDI *pHat = (DDI *)calloc(Dp1, sizeof(DDI));
+    for (uint32_t i = 0; i < m0; ++i) {
+        for (uint32_t j = 0; j <= i; ++j) {
+            size_t idx = (size_t)i * m0 + j;
+            DDI qij = ddi_from_dd(c->Q0.hi[idx], c->Q0.lo[idx]);
+            DDI w = (i == j) ? qij : ddi_mul(qij, ddi_pt(2.0));
+            for (size_t k = 0; k <= (size_t)(i + j) && k <= c->D; ++k) pHat[k] = ddi_add(pHat[k], ddi_mul(w, prod[i][j][k]));
+        }
+    }
+    for (uint32_t i = 0; i < m1; ++i) {
+        for (uint32_t j = 0; j <= i; ++j) {
+            size_t idx = (size_t)i * m1 + j;
+            DDI qij = ddi_from_dd(c->Q1.hi[idx], c->Q1.lo[idx]);
+            DDI w = (i == j) ? qij : ddi_mul(qij, ddi_pt(2.0));
+            mul_s_lag_ddi(alphaDdi, prod[i][j], i + j + 1u, sTmp);
+            for (size_t k = 0; k <= (size_t)(i + j + 1u) && k <= c->D; ++k) pHat[k] = ddi_add(pHat[k], ddi_mul(w, sTmp[k]));
+        }
+    }
+    for (uint32_t i = 0; i < m0; ++i) { for (uint32_t j = 0; j < m0; ++j) free(prod[i][j]); free(prod[i]); }
+    free(prod); free(sTmp);
+
+    DDI *pDdi = (DDI *)malloc(Dp1 * sizeof(DDI));
+    DDI *pDerivDdi = (DDI *)malloc(c->D * sizeof(DDI));
+    DDI pHat0Ddi = ddi_pt(0.0), p0Ddi = ddi_pt(0.0);
+    for (uint32_t k = 0; k <= c->D; ++k) {
+        pHat0Ddi = ddi_add(pHat0Ddi, pHat[k]);
+        pDdi[k] = ((k & 1u) == 0u) ? pHat[k] : ddi_sub(ddi_pt(0.0), pHat[k]);
+        p0Ddi = ddi_add(p0Ddi, pDdi[k]);
+    }
+    free(pHat);
+    {
+        DDI inv1A; ddi_div(ddi_pt(1.0), ddi_add(ddi_pt(1.0), alphaDdi), &inv1A);
+        for (uint32_t k = 1u; k <= c->D; ++k) {
+            pDerivDdi[k - 1u] = ddi_mul(pDdi[k], ddi_mul(ddi_pt(-(double)k), inv1A));
+        }
+    }
+    Iv pHat0 = ddi_to_iv(pHat0Ddi), p0 = ddi_to_iv(p0Ddi);
+    if (!(pHat0.lo > 0.0)) { free(pDdi); free(pDerivDdi); rep.fail_stage = "phat0_not_pos"; rep.total_sec = wall_sec() - t0; return rep; }
+
+    /* Convert G0_aug and Gl to Iv */
+    Iv G0[17 * 17];
+    for (size_t idx = 0; idx < (size_t)(mr + 1u) * (mr + 1u); ++idx)
+        G0[idx] = iv_add(iv_pt(c->G0_aug.hi[idx]), iv_pt(c->G0_aug.lo[idx]));
+    Iv Gl[128][16 * 16];
+    for (uint32_t l = 0; l < c->d_ang; ++l)
+        for (size_t idx = 0; idx < (size_t)mr * mr; ++idx)
+            Gl[l][idx] = iv_add(iv_pt(c->Gl[l].hi[idx]), iv_pt(c->Gl[l].lo[idx]));
+    Iv diagM[16 * 16];
+    for (uint32_t i = 0; i < mr; ++i) {
+        for (uint32_t j = 0; j < mr; ++j) {
+            Iv s = G0[(1u + i) * (mr + 1u) + (1u + j)];
+            for (uint32_t l = 0; l < c->d_ang; ++l) s = iv_add(s, Gl[l][i * mr + j]);
+            diagM[i * mr + j] = s;
+        }
+    }
+
+    /* 3a. Pair on [1, v_cut] via 106-bit DDI MVT Laguerre + zero-overflow iv_psi0 */
+    {
+        typedef struct { double lo, hi; uint32_t d; } Seg1;
+        size_t cap = 4096u, sp = 0u;
+        Seg1 *st = (Seg1 *)malloc(cap * sizeof(Seg1));
+        for (uint32_t i = 64u; i > 0u; --i) {
+            st[sp++] = (Seg1){1.0 + (c->v_cut - 1.0) * (double)(i - 1u) / 64.0,
+                              1.0 + (c->v_cut - 1.0) * (double)i / 64.0, 0u};
+        }
+        bool ok = true;
+        uint64_t boxes = 0;
+        while (sp > 0u) {
+            Seg1 cur = st[--sp];
+            if (++boxes > 250000u) { ok = false; break; }
+            Iv vIv = iv_of(cur.lo, cur.hi);
+            Iv sIv = iv_mul(iv_pt(c->s0), vIv);
+            Iv pv = eval_lag_poly_mvt_ddi(alphaDdi, c->D, pDdi, pDerivDdi, sIv);
+            Iv fv = iv_mul(pv, iv_exp(iv_neg(iv_scale(sIv, 0.5))));
+            Iv psi0 = iv_psi0(vIv, c->two_a, c->b_decay);
+            Iv r[16]; eval_shell_iv(mr, c->gamma_decay, vIv, r);
+            Iv k0x = iv_pt(0.0), kxx = iv_pt(0.0);
+            for (uint32_t i = 0; i < mr; ++i) {
+                k0x = iv_add(k0x, iv_mul(G0[1u + i], r[i]));
+                for (uint32_t j = 0; j < mr; ++j) kxx = iv_add(kxx, iv_mul(diagM[i * mr + j], iv_mul(r[i], r[j])));
+            }
+            Iv val = iv_add(iv_add(fv, iv_mul(iv_scale(psi0, 2.0), k0x)), iv_mul(iv_mul(psi0, psi0), kxx));
+            if (val.hi <= 0.0) continue;
+            double mid = 0.5 * (cur.lo + cur.hi);
+            if (cur.d >= 40u || !(mid > cur.lo && mid < cur.hi)) { ok = false; break; }
+            if (sp + 2u > cap) { cap *= 2u; st = (Seg1 *)realloc(st, cap * sizeof(Seg1)); }
+            st[sp++] = (Seg1){mid, cur.hi, cur.d + 1u};
+            st[sp++] = (Seg1){cur.lo, mid, cur.d + 1u};
+        }
+        free(st);
+        rep.pair_compact_ok = ok;
+    }
+
+    /* 3b. Pair tail on [v_cut, +inf): 106-bit DDI Shifted-Taylor Mobius-Bernstein + kernel tail */
+    {
+        Iv sCutIv = iv_mul(iv_pt(c->s0), iv_pt(c->v_cut));
+        bool mob = verify_mobius_tail_ddi(alphaDdi, c->D, sCutIv.lo, pDdi);
+        bool mono = (c->v_cut * c->b_decay >= 0.5 * (double)c->two_a);
+        Iv eGam = iv_exp(iv_mul(iv_pt(-c->gamma_decay), iv_pt(c->v_cut - 1.0)));
+        Iv psiC = iv_psi0_pt(c->v_cut, c->two_a, c->b_decay);
+        Iv rhs = iv_scale(G0[1u], 2.0);
+        for (uint32_t j = 1u; j < mr; ++j) rhs = iv_add(rhs, iv_mul(iv_pt(2.0 * iv_maxabs(G0[1u + j])), eGam));
+        Iv db = iv_pt(0.0);
+        for (uint32_t i = 0; i < mr; ++i) {
+            for (uint32_t j = 0; j < mr; ++j) {
+                Iv t = iv_pt(iv_maxabs(diagM[i * mr + j]));
+                if (i > 0u) t = iv_mul(t, eGam);
+                if (j > 0u) t = iv_mul(t, eGam);
+                db = iv_add(db, t);
+            }
+        }
+        rhs = iv_add(rhs, iv_mul(psiC, db));
+        rep.pair_tail_ok = mob && mono && (rhs.hi <= 0.0);
+    }
+    free(pDdi); free(pDerivDdi);
+
+    /* Exact power-of-2 congruence rescaling of G0[1+i,1+j] & Gl for homogeneous triangle checks */
+    Iv G0s[17 * 17];
+    Iv Gls[128][16 * 16];
+    double inv_scale = 1.0;
+    {
+        double ref = fabs(G0[(mr + 1u) + 1u].hi);
+        if (ref > 0.0 && isfinite(ref)) {
+            int e = 0;
+            (void)frexp(ref, &e);
+            inv_scale = ldexp(1.0, -e);
+        }
+    }
+    Iv M1 = iv_pt(0.0), M2 = iv_pt(0.0), Mall = iv_pt(0.0);
+    for (uint32_t i = 0; i < mr; ++i) {
+        for (uint32_t j = 0; j < mr; ++j) {
+            G0s[(1u + i) * (mr + 1u) + (1u + j)] = iv_scale(G0[(1u + i) * (mr + 1u) + (1u + j)], inv_scale);
+            double ab = iv_maxabs(G0s[(1u + i) * (mr + 1u) + (1u + j)]);
+            for (uint32_t l = 0; l < c->d_ang; ++l) {
+                Gls[l][i * mr + j] = iv_scale(Gl[l][i * mr + j], inv_scale);
+                ab += iv_maxabs(Gls[l][i * mr + j]);
+            }
+            Mall = iv_add(Mall, iv_pt(ab));
+            if (i == 0u && j > 0u) M1 = iv_add(M1, iv_pt(ab));
+            if (i > 0u && j > 0u) M2 = iv_add(M2, iv_pt(ab));
+        }
+    }
+
+    /* 4. Global Cyclic Triangle Proof on ALL {T >= 1, u >= 1, -1 <= t <= 1/(2u)} */
+    bool use_allscale = (mr == 1u) && (c->b_decay >= 0.5 * (double)c->two_a);
+    if (use_allscale) {
+        Iv qCoeffs[129];
+        qCoeffs[0] = G0s[(mr + 1u) + 1u];
+        for (uint32_t l = 1u; l <= c->d_ang; ++l) qCoeffs[l] = Gls[l - 1u][0];
+        Iv m3B = iv_pt(0.0);
+        {
+            Iv den3 = iv_mul(iv_mul(iv_pt((double)(c->dim - 1u)), iv_pt((double)(c->dim + 1u))), iv_pt((double)(c->dim + 3u)));
+            for (uint32_t l = 3u; l <= c->d_ang; ++l) {
+                Iv num = iv_mul(iv_mul(iv_pt((double)l), iv_pt((double)(l - 1u))), iv_pt((double)(l - 2u)));
+                num = iv_mul(num, iv_mul(iv_mul(iv_pt((double)(l + c->dim - 2u)), iv_pt((double)(l + c->dim - 1u))), iv_pt((double)(l + c->dim))));
+                Iv p3; iv_div(num, den3, &p3);
+                m3B = iv_add(m3B, iv_mul(iv_pt(iv_maxabs(qCoeffs[l])), p3));
+            }
+        }
+        typedef struct { double lo, hi; uint32_t d; } Seg1;
+        bool qNegOk = true;
+        double maxQHi = -INFINITY;
+        {
+            size_t cap = 1024u, sp = 0u;
+            Seg1 *st = (Seg1 *)malloc(cap * sizeof(Seg1));
+            for (uint32_t i = 0; i < 64u; ++i)
+                st[sp++] = (Seg1){-1.0 + 1.5 * (double)i / 64.0, -1.0 + 1.5 * (double)(i + 1u) / 64.0, 0u};
+            uint64_t bq = 0;
+            while (sp > 0u) {
+                Seg1 cur = st[--sp];
+                if (++bq > 50000u) { qNegOk = false; break; }
+                Iv qv; eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, iv_of(cur.lo, cur.hi), &qv, NULL);
+                if (qv.hi < 0.0) { if (qv.hi > maxQHi) maxQHi = qv.hi; continue; }
+                double mid = 0.5 * (cur.lo + cur.hi);
+                Iv mv; eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, iv_pt(mid), &mv, NULL);
+                if (mv.lo >= 0.0 || cur.d >= 32u) { qNegOk = false; break; }
+                if (sp + 2u > cap) { cap *= 2u; st = (Seg1 *)realloc(st, cap * sizeof(Seg1)); }
+                st[sp++] = (Seg1){mid, cur.hi, cur.d + 1u};
+                st[sp++] = (Seg1){cur.lo, mid, cur.d + 1u};
+            }
+            free(st);
+        }
+        double deltaQ = (qNegOk && maxQHi < 0.0) ? (-maxQHi) : 0.0;
+
+        bool qSignOk = qNegOk && (deltaQ > 0.0);
+        {
+            size_t cap = 1024u, sp = 0u;
+            Seg1 *st = (Seg1 *)malloc(cap * sizeof(Seg1));
+            for (uint32_t i = 0; i < 64u; ++i)
+                st[sp++] = (Seg1){0.5 + 0.5 * (double)i / 64.0, 0.5 + 0.5 * (double)(i + 1u) / 64.0, 0u};
+            uint64_t bm = 0;
+            while (qSignOk && sp > 0u) {
+                Seg1 cur = st[--sp];
+                if (++bm > 50000u) { qSignOk = false; break; }
+                Iv qv, qd; eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, iv_of(cur.lo, cur.hi), &qv, &qd);
+                if (qv.hi < 0.0 || qd.lo > 0.0) continue;
+                double mid = 0.5 * (cur.lo + cur.hi);
+                Iv mv, md; eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, iv_pt(mid), &mv, &md);
+                if ((mv.lo >= 0.0 && md.hi <= 0.0) || cur.d >= 32u) { qSignOk = false; break; }
+                if (sp + 2u > cap) { cap *= 2u; st = (Seg1 *)realloc(st, cap * sizeof(Seg1)); }
+                st[sp++] = (Seg1){mid, cur.hi, cur.d + 1u};
+                st[sp++] = (Seg1){cur.lo, mid, cur.d + 1u};
+            }
+            free(st);
+        }
+
+        bool ok2d = true;
+        {
+            typedef struct { double u0, u1, x0, x1; uint32_t d; } Box2;
+            size_t cap = 8192u, sp = 0u;
+            Box2 *st = (Box2 *)malloc(cap * sizeof(Box2));
+            for (uint32_t iu = 0; iu < 16u; ++iu)
+                for (uint32_t ix = 0; ix < 16u; ++ix)
+                    st[sp++] = (Box2){1.0 + (c->u_max - 1.0) * (double)iu / 16.0,
+                                      1.0 + (c->u_max - 1.0) * (double)(iu + 1u) / 16.0,
+                                      (double)ix / 16.0, (double)(ix + 1u) / 16.0, 0u};
+            uint64_t boxes = 0;
+            while (sp > 0u) {
+                Box2 cur = st[--sp];
+                ++boxes;
+                double um = 0.5 * (cur.u0 + cur.u1), xm = 0.5 * (cur.x0 + cur.x1);
+                /* Fast exact analytic prune: Q(t) <= -deltaQ < 0 ALWAYS on t in [-1, 0.5]!
+                 * And |Q(x)| <= Mall ALWAYS! Plus if alp.hi <= 0.5 then Q(alp) <= -deltaQ < 0,
+                 * and if bet.hi <= 0.5 then Q(bet) <= -deltaQ < 0! */
+                Dual2 uD = {iv_of(cur.u0, cur.u1), iv_pt(1.0), iv_pt(0.0)};
+                Dual2 xiD = {iv_of(cur.x0, cur.x1), iv_pt(0.0), iv_pt(1.0)};
+                Dual2 tD = d2_add(d2_const(-1.0), d2_mul(xiD, d2_add(d2_const(1.0), d2_div(d2_const(0.5), uD))));
+                if (tD.v.lo < -1.0) tD.v.lo = -1.0; if (tD.v.hi > 0.5 / cur.u0) tD.v.hi = 0.5 / cur.u0;
+                Dual2 u2D = d2_mul(uD, uD);
+                Dual2 delD = d2_mul(d2_sub(d2_const(1.0), xiD), d2_add(d2_const(1.0), d2_scale(uD, 2.0)));
+                if (delD.v.lo < 0.0) delD.v.lo = 0.0;
+                Dual2 w2D = d2_add(u2D, delD), wD = d2_sqrt(w2D);
+                Dual2 alpD = d2_div(d2_add(d2_const(1.0), delD), d2_scale(wD, 2.0));
+                if (alpD.v.lo < -1.0) alpD.v.lo = -1.0; if (alpD.v.hi > 1.0) alpD.v.hi = 1.0;
+                Dual2 betD = d2_div(d2_sub(d2_add(d2_scale(u2D, 2.0), delD), d2_const(1.0)), d2_scale(d2_mul(uD, wD), 2.0));
+                if (betD.v.lo < -1.0) betD.v.lo = -1.0; if (betD.v.hi > 1.0) betD.v.hi = 1.0;
+                if (alpD.v.hi <= 0.5 && betD.v.hi <= 0.5) continue;
+                Dual2 w13D = d2_exp(d2_sub(d2_scale(d2_log(d2_div(w2D, u2D)), 0.5 * (double)c->two_a), d2_scale(delD, c->b_decay)));
+                Dual2 w23D = d2_exp(d2_sub(d2_scale(d2_log(w2D), 0.5 * (double)c->two_a), d2_scale(d2_sub(w2D, d2_const(1.0)), c->b_decay)));
+                {
+                    double posW = 0.0;
+                    if (alpD.v.hi > 0.5) posW = add_hi(posW, w13D.v.hi);
+                    if (betD.v.hi > 0.5) posW = add_hi(posW, w23D.v.hi);
+                    if (mul_hi(posW, Mall.hi) < deltaQ) continue;
+                }
+                if (boxes > 10000000u) { ok2d = false; break; }
+                Iv midV;
+                {
+                    Iv uIv = iv_pt(um), xiIv = iv_pt(xm), inv2u;
+                    iv_div(iv_pt(0.5), uIv, &inv2u);
+                    Iv tIv = iv_add(iv_pt(-1.0), iv_mul(xiIv, iv_add(iv_pt(1.0), inv2u)));
+                    if (tIv.lo < -1.0) tIv.lo = -1.0; if (tIv.hi > 1.0) tIv.hi = 1.0;
+                    Iv u2 = iv_sq(uIv);
+                    Iv del = iv_mul(iv_sub(iv_pt(1.0), xiIv), iv_add(iv_pt(1.0), iv_scale(uIv, 2.0)));
+                    if (del.lo < 0.0) del.lo = 0.0;
+                    Iv w2 = iv_add(u2, del), wIv = iv_sqrt(w2), alp, bet, w2u2;
+                    iv_div(iv_add(iv_pt(1.0), del), iv_scale(wIv, 2.0), &alp);
+                    if (alp.lo < -1.0) alp.lo = -1.0; if (alp.hi > 1.0) alp.hi = 1.0;
+                    iv_div(iv_sub(iv_add(iv_scale(u2, 2.0), del), iv_pt(1.0)), iv_scale(iv_mul(uIv, wIv), 2.0), &bet);
+                    if (bet.lo < -1.0) bet.lo = -1.0; if (bet.hi > 1.0) bet.hi = 1.0;
+                    iv_div(w2, u2, &w2u2);
+                    Iv w13 = iv_exp(iv_sub(iv_scale(iv_log(w2u2), 0.5 * (double)c->two_a), iv_mul(iv_pt(c->b_decay), del)));
+                    Iv w23 = iv_exp(iv_sub(iv_scale(iv_log(w2), 0.5 * (double)c->two_a), iv_mul(iv_pt(c->b_decay), iv_sub(w2, iv_pt(1.0)))));
+                    Iv q1, q2, q3;
+                    eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, tIv, &q1, NULL);
+                    eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, alp, &q2, NULL);
+                    eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, bet, &q3, NULL);
+                    midV = iv_add(q1, iv_add(iv_mul(w13, q2), iv_mul(w23, q3)));
+                }
+                if (midV.lo > 0.0) { ok2d = false; break; }
+                Iv q1v, q1d, q2v, q2d, q3v, q3d;
+                eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, tD.v, &q1v, &q1d);
+                eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, alpD.v, &q2v, &q2d);
+                eval_geg_val_deriv_ddi(c->dim, c->d_ang, qCoeffs, m3B, betD.v, &q3v, &q3d);
+                Dual2 Q1D = {q1v, iv_mul(q1d, tD.du), iv_mul(q1d, tD.dx)};
+                Dual2 Q2D = {q2v, iv_mul(q2d, alpD.du), iv_mul(q2d, alpD.dx)};
+                Dual2 Q3D = {q3v, iv_mul(q3d, betD.du), iv_mul(q3d, betD.dx)};
+                Dual2 totD = d2_add(Q1D, d2_add(d2_mul(w13D, Q2D), d2_mul(w23D, Q3D)));
+                double hU = mul_hi(0.5, sub_hi(cur.u1, cur.u0)), hX = mul_hi(0.5, sub_hi(cur.x1, cur.x0));
+                double wU = mul_hi(hU, iv_maxabs(totD.du)), wX = mul_hi(hX, iv_maxabs(totD.dx));
+                double rad = add_hi(wU, wX);
+                double mvHi = add_hi(midV.hi, rad);
+                double upper = (totD.v.hi < mvHi) ? totD.v.hi : mvHi;
+                if (upper <= 0.0) continue;
+                if (cur.d >= 44u) { ok2d = false; break; }
+                if (sp + 2u > cap) { cap *= 2u; st = (Box2 *)realloc(st, cap * sizeof(Box2)); }
+                if (wX >= wU) {
+                    st[sp++] = (Box2){cur.u0, cur.u1, xm, cur.x1, cur.d + 1u};
+                    st[sp++] = (Box2){cur.u0, cur.u1, cur.x0, xm, cur.d + 1u};
+                } else {
+                    st[sp++] = (Box2){um, cur.u1, cur.x0, cur.x1, cur.d + 1u};
+                    st[sp++] = (Box2){cur.u0, um, cur.x0, cur.x1, cur.d + 1u};
+                }
+            }
+            free(st);
+        }
+
+        double tSplit = 0.48 - 1.0 / c->u_max;
+        if (tSplit > 0.35) tSplit = 0.35;
+        double u2Min = c->u_max * c->u_max;
+        double rU = 1.0 + 1.0 / c->u_max;
+        Iv w23Max = iv_psi0_pt(u2Min, c->two_a, c->b_decay);
+        Iv w13Max = iv_exp(iv_sub(iv_scale(iv_log_pt(rU * rU), 0.5 * (double)c->two_a),
+                                  iv_pt(c->b_decay * (1.0 + 2.0 * c->u_max * tSplit))));
+        Iv tailErr = iv_mul(iv_add(w13Max, w23Max), Mall);
+        bool tailOk = (tSplit > 0.0) && (u2Min * c->b_decay >= 0.5 * (double)c->two_a) && (tailErr.hi < deltaQ);
+
+        rep.tri1_ok = ok2d;
+        rep.tri2_ok = tailOk;
+        rep.tri3_ok = qNegOk && qSignOk;
+        rep.tri4_ok = qNegOk && qSignOk && tailOk;
+    } else {
+        {
+            typedef struct { double t0, t1, u0, u1, x0, x1; uint32_t d; } Box3;
+            size_t cap = 16384u, sp = 0u;
+            Box3 *st = (Box3 *)malloc(cap * sizeof(Box3));
+            for (uint32_t it = 0; it < 6u; ++it)
+                for (uint32_t iu = 0; iu < 6u; ++iu)
+                    for (uint32_t ix = 0; ix < 6u; ++ix)
+                        st[sp++] = (Box3){1.0 + (c->t_max - 1.0) * (double)it / 6.0, 1.0 + (c->t_max - 1.0) * (double)(it + 1u) / 6.0,
+                                          1.0 + (c->u_max - 1.0) * (double)iu / 6.0, 1.0 + (c->u_max - 1.0) * (double)(iu + 1u) / 6.0,
+                                          (double)ix / 6.0, (double)(ix + 1u) / 6.0, 0u};
+            bool ok = true;
+            uint64_t boxes = 0;
+            while (sp > 0u) {
+                Box3 cur = st[--sp];
+                if (++boxes > 1500000u) { ok = false; break; }
+                Iv TIv = iv_of(cur.t0, cur.t1), uIv = iv_of(cur.u0, cur.u1), xiIv = iv_of(cur.x0, cur.x1);
+                Iv inv2u; iv_div(iv_pt(0.5), uIv, &inv2u);
+                Iv tIv = iv_add(iv_pt(-1.0), iv_mul(xiIv, iv_add(iv_pt(1.0), inv2u)));
+                if (tIv.lo < -1.0) tIv.lo = -1.0; if (tIv.hi > 0.5 / cur.u0) tIv.hi = 0.5 / cur.u0;
+                Iv u2 = iv_sq(uIv);
+                Iv delta = iv_mul(iv_sub(iv_pt(1.0), xiIv), iv_add(iv_pt(1.0), iv_scale(uIv, 2.0)));
+                if (delta.lo < 0.0) delta.lo = 0.0;
+                Iv w2 = iv_add(u2, delta), wIv = iv_sqrt(w2);
+                Iv alp, bet;
+                iv_div(iv_add(iv_pt(1.0), delta), iv_scale(wIv, 2.0), &alp);
+                if (alp.lo < -1.0) alp.lo = -1.0; if (alp.hi > 1.0) alp.hi = 1.0;
+                iv_div(iv_sub(iv_add(iv_scale(u2, 2.0), delta), iv_pt(1.0)), iv_scale(iv_mul(uIv, wIv), 2.0), &bet);
+                if (bet.lo < -1.0) bet.lo = -1.0; if (bet.hi > 1.0) bet.hi = 1.0;
+                Iv v1 = TIv, v2 = iv_mul(TIv, u2), v3 = iv_mul(TIv, w2), w2u2;
+                iv_div(w2, u2, &w2u2);
+                Iv w13 = iv_exp(iv_sub(iv_scale(iv_log(w2u2), 0.5 * (double)c->two_a), iv_mul(iv_pt(c->b_decay), iv_mul(TIv, delta))));
+                Iv w23 = iv_exp(iv_sub(iv_scale(iv_log(w2), 0.5 * (double)c->two_a), iv_mul(iv_pt(c->b_decay), iv_mul(TIv, iv_sub(w2, iv_pt(1.0))))));
+                Iv r1[16], r2[16], r3[16], P1[129], P2[129], P3[129];
+                eval_shell_iv(mr, c->gamma_decay, v1, r1);
+                eval_shell_iv(mr, c->gamma_decay, v2, r2);
+                eval_shell_iv(mr, c->gamma_decay, v3, r3);
+                eval_geg_iv(c->dim, c->d_ang, tIv, P1);
+                eval_geg_iv(c->dim, c->d_ang, alp, P2);
+                eval_geg_iv(c->dim, c->d_ang, bet, P3);
+                Iv s1 = iv_pt(0.0), s2 = iv_pt(0.0), s3 = iv_pt(0.0);
+                for (uint32_t i = 0; i < mr; ++i) {
+                    for (uint32_t j = 0; j < mr; ++j) {
+                        Iv a12 = iv_mul(r1[i], r2[j]), a13 = iv_mul(r1[i], r3[j]), a23 = iv_mul(r2[i], r3[j]);
+                        Iv g0 = G0s[(1u + i) * (mr + 1u) + (1u + j)];
+                        s1 = iv_add(s1, iv_mul(g0, a12));
+                        s2 = iv_add(s2, iv_mul(g0, a13));
+                        s3 = iv_add(s3, iv_mul(g0, a23));
+                        for (uint32_t l = 1u; l <= c->d_ang; ++l) {
+                            Iv gl = Gls[l - 1u][i * mr + j];
+                            s1 = iv_add(s1, iv_mul(iv_mul(gl, a12), P1[l]));
+                            s2 = iv_add(s2, iv_mul(iv_mul(gl, a13), P2[l]));
+                            s3 = iv_add(s3, iv_mul(iv_mul(gl, a23), P3[l]));
+                        }
+                    }
+                }
+                Iv tot = iv_add(s1, iv_add(iv_mul(w13, s2), iv_mul(w23, s3)));
+                if (tot.hi <= 0.0) continue;
+                if (cur.d >= 36u) { ok = false; break; }
+                if (sp + 2u > cap) { cap *= 2u; st = (Box3 *)realloc(st, cap * sizeof(Box3)); }
+                double dT = (cur.t1 - cur.t0) / (c->t_max - 1.0);
+                double dU = (cur.u1 - cur.u0) / (c->u_max - 1.0);
+                double dX = (cur.x1 - cur.x0);
+                if (dX >= dU && dX >= dT) {
+                    double xm = 0.5 * (cur.x0 + cur.x1);
+                    st[sp++] = (Box3){cur.t0, cur.t1, cur.u0, cur.u1, xm, cur.x1, cur.d + 1u};
+                    st[sp++] = (Box3){cur.t0, cur.t1, cur.u0, cur.u1, cur.x0, xm, cur.d + 1u};
+                } else if (dU >= dT) {
+                    double um = 0.5 * (cur.u0 + cur.u1);
+                    st[sp++] = (Box3){cur.t0, cur.t1, um, cur.u1, cur.x0, cur.x1, cur.d + 1u};
+                    st[sp++] = (Box3){cur.t0, cur.t1, cur.u0, um, cur.x0, cur.x1, cur.d + 1u};
+                } else {
+                    double tm = 0.5 * (cur.t0 + cur.t1);
+                    st[sp++] = (Box3){tm, cur.t1, cur.u0, cur.u1, cur.x0, cur.x1, cur.d + 1u};
+                    st[sp++] = (Box3){cur.t0, tm, cur.u0, cur.u1, cur.x0, cur.x1, cur.d + 1u};
+                }
+            }
+            free(st);
+            rep.tri1_ok = ok;
+        }
+        {
+            double tSplit = 0.48 - 1.0 / c->u_max; if (tSplit > 0.35) tSplit = 0.35;
+            double u2Min = c->u_max * c->u_max;
+            bool monoU = (tSplit > 0.0) && (u2Min * c->b_decay >= 0.5 * (double)c->two_a);
+            Iv eGamU = iv_exp(iv_mul(iv_pt(-c->gamma_decay), iv_pt(u2Min - 1.0)));
+            Iv errU = iv_mul(iv_add(M1, M2), eGamU);
+            Iv w23Max = iv_psi0_pt(u2Min, c->two_a, c->b_decay);
+            Iv term3Max = iv_mul(w23Max, Mall);
+            double rU = 1.0 + 1.0 / c->u_max;
+            Iv w13Max2a = iv_exp(iv_sub(iv_scale(iv_log_pt(rU * rU), 0.5 * (double)c->two_a),
+                                        iv_pt(c->b_decay * (1.0 + 2.0 * c->u_max * tSplit))));
+            Iv add2a = iv_add(iv_add(errU, iv_mul(w13Max2a, Mall)), term3Max);
+            Iv add2b = iv_add(errU, term3Max);
+            double bounds[2][2] = {{-1.0, -tSplit}, {-tSplit, 1.0 / c->u_max + tSplit}};
+            Iv adds[2] = {add2a, add2b};
+            bool ok = monoU;
+            typedef struct { double a0, a1, b0, b1; uint32_t d; } Box2;
+            for (int pass = 0; pass < 2 && ok; ++pass) {
+                double thLo = bounds[pass][0], thHi = bounds[pass][1];
+                size_t cap = 4096u, sp = 0u;
+                Box2 *st = (Box2 *)malloc(cap * sizeof(Box2));
+                for (uint32_t i = 0; i < 8u; ++i)
+                    for (uint32_t j = 0; j < 12u; ++j)
+                        st[sp++] = (Box2){1.0 + (c->t_max - 1.0) * (double)i / 8.0, 1.0 + (c->t_max - 1.0) * (double)(i + 1u) / 8.0,
+                                          thLo + (thHi - thLo) * (double)j / 12.0, thLo + (thHi - thLo) * (double)(j + 1u) / 12.0, 0u};
+                uint64_t boxes = 0;
+                while (sp > 0u) {
+                    Box2 cur = st[--sp];
+                    if (++boxes > 250000u) { ok = false; break; }
+                    Iv rA[16], P[129];
+                    eval_shell_iv(mr, c->gamma_decay, iv_of(cur.a0, cur.a1), rA);
+                    eval_geg_iv(c->dim, c->d_ang, iv_of(cur.b0, cur.b1), P);
+                    Iv s = iv_pt(0.0);
+                    for (uint32_t i = 0; i < mr; ++i) s = iv_add(s, iv_mul(G0s[(1u + i) * (mr + 1u) + 1u], rA[i]));
+                    for (uint32_t l = 1u; l <= c->d_ang; ++l) {
+                        Iv cl = iv_pt(0.0);
+                        for (uint32_t i = 0; i < mr; ++i) cl = iv_add(cl, iv_mul(Gls[l - 1u][i * mr + 0u], rA[i]));
+                        s = iv_add(s, iv_mul(cl, P[l]));
+                    }
+                    Iv val = iv_add(s, adds[pass]);
+                    if (val.hi <= 0.0) continue;
+                    if (cur.d >= 30u) { ok = false; break; }
+                    if (sp + 2u > cap) { cap *= 2u; st = (Box2 *)realloc(st, cap * sizeof(Box2)); }
+                    if ((cur.a1 - cur.a0) / (c->t_max - 1.0) >= (cur.b1 - cur.b0) / (thHi - thLo)) {
+                        double am = 0.5 * (cur.a0 + cur.a1);
+                        st[sp++] = (Box2){am, cur.a1, cur.b0, cur.b1, cur.d + 1u};
+                        st[sp++] = (Box2){cur.a0, am, cur.b0, cur.b1, cur.d + 1u};
+                    } else {
+                        double bm = 0.5 * (cur.b0 + cur.b1);
+                        st[sp++] = (Box2){cur.a0, cur.a1, bm, cur.b1, cur.d + 1u};
+                        st[sp++] = (Box2){cur.a0, cur.a1, cur.b0, bm, cur.d + 1u};
+                    }
+                }
+                free(st);
+            }
+            rep.tri2_ok = ok;
+        }
+        {
+            Iv eGamT = iv_exp(iv_mul(iv_pt(-c->gamma_decay), iv_pt(c->t_max - 1.0)));
+            Iv epsT = iv_add(iv_mul(iv_scale(M1, 2.0), eGamT), iv_mul(M2, iv_mul(eGamT, eGamT)));
+            double uSplitT = (c->u_max < 2.5) ? c->u_max : 2.5;
+            typedef struct { double u0, u1, x0, x1; uint32_t d; } Box2;
+            size_t cap = 4096u, sp = 0u;
+            Box2 *st = (Box2 *)malloc(cap * sizeof(Box2));
+            for (uint32_t iu = 0; iu < 12u; ++iu)
+                for (uint32_t ix = 0; ix < 12u; ++ix)
+                    st[sp++] = (Box2){1.0 + (uSplitT - 1.0) * (double)iu / 12.0, 1.0 + (uSplitT - 1.0) * (double)(iu + 1u) / 12.0,
+                                      (double)ix / 12.0, (double)(ix + 1u) / 12.0, 0u};
+            bool ok3 = true;
+            uint64_t boxes = 0;
+            while (sp > 0u) {
+                Box2 cur = st[--sp];
+                if (++boxes > 250000u) { ok3 = false; break; }
+                Iv uIv = iv_of(cur.u0, cur.u1), xiIv = iv_of(cur.x0, cur.x1), inv2u;
+                iv_div(iv_pt(0.5), uIv, &inv2u);
+                Iv tIv = iv_add(iv_pt(-1.0), iv_mul(xiIv, iv_add(iv_pt(1.0), inv2u)));
+                if (tIv.lo < -1.0) tIv.lo = -1.0; if (tIv.hi > 0.5 / cur.u0) tIv.hi = 0.5 / cur.u0;
+                Iv u2 = iv_sq(uIv);
+                Iv delta = iv_mul(iv_sub(iv_pt(1.0), xiIv), iv_add(iv_pt(1.0), iv_scale(uIv, 2.0)));
+                if (delta.lo < 0.0) delta.lo = 0.0;
+                Iv w2 = iv_add(u2, delta), wIv = iv_sqrt(w2), alp, bet, w2u2;
+                iv_div(iv_add(iv_pt(1.0), delta), iv_scale(wIv, 2.0), &alp);
+                if (alp.lo < -1.0) alp.lo = -1.0; if (alp.hi > 1.0) alp.hi = 1.0;
+                iv_div(iv_sub(iv_add(iv_scale(u2, 2.0), delta), iv_pt(1.0)), iv_scale(iv_mul(uIv, wIv), 2.0), &bet);
+                if (bet.lo < -1.0) bet.lo = -1.0; if (bet.hi > 1.0) bet.hi = 1.0;
+                Iv P1[129], P2[129], P3[129];
+                eval_geg_iv(c->dim, c->d_ang, tIv, P1);
+                eval_geg_iv(c->dim, c->d_ang, alp, P2);
+                eval_geg_iv(c->dim, c->d_ang, bet, P3);
+                Iv f1 = G0s[(mr + 1u) + 1u], f2 = f1, f3 = f1;
+                for (uint32_t l = 1u; l <= c->d_ang; ++l) {
+                    Iv gl0 = Gls[l - 1u][0];
+                    f1 = iv_add(f1, iv_mul(gl0, P1[l]));
+                    f2 = iv_add(f2, iv_mul(gl0, P2[l]));
+                    f3 = iv_add(f3, iv_mul(gl0, P3[l]));
+                }
+                f1 = iv_add(f1, epsT); f2 = iv_add(f2, epsT); f3 = iv_add(f3, epsT);
+                iv_div(w2, u2, &w2u2);
+                Iv f3p = iv_of(0.0, f3.hi > 0.0 ? f3.hi : 0.0);
+                Iv w2PowExp = iv_exp(iv_sub(iv_scale(iv_log(w2), 0.5 * (double)c->two_a),
+                                            iv_mul(iv_pt(c->b_decay * c->t_max), iv_sub(u2, iv_pt(1.0)))));
+                Iv w2u2Pow = iv_exp(iv_scale(iv_log(w2u2), 0.5 * (double)c->two_a));
+                Iv B = iv_add(iv_mul(w2u2Pow, f2), iv_mul(w2PowExp, f3p));
+                Iv Bp = iv_of(0.0, B.hi > 0.0 ? B.hi : 0.0);
+                Iv expD = iv_exp(iv_mul(iv_pt(-c->b_decay * c->t_max), delta));
+                Iv val = iv_add(f1, iv_mul(expD, Bp));
+                if (val.hi <= 0.0) continue;
+                if (cur.d >= 32u) { ok3 = false; break; }
+                if (sp + 2u > cap) { cap *= 2u; st = (Box2 *)realloc(st, cap * sizeof(Box2)); }
+                if ((cur.u1 - cur.u0) / (uSplitT - 1.0) >= (cur.x1 - cur.x0)) {
+                    double um = 0.5 * (cur.u0 + cur.u1);
+                    st[sp++] = (Box2){um, cur.u1, cur.x0, cur.x1, cur.d + 1u};
+                    st[sp++] = (Box2){cur.u0, um, cur.x0, cur.x1, cur.d + 1u};
+                } else {
+                    double xm = 0.5 * (cur.x0 + cur.x1);
+                    st[sp++] = (Box2){cur.u0, cur.u1, xm, cur.x1, cur.d + 1u};
+                    st[sp++] = (Box2){cur.u0, cur.u1, cur.x0, xm, cur.d + 1u};
+                }
+            }
+            free(st);
+            rep.tri3_ok = ok3;
+
+            double tSplit = 0.48 - 1.0 / uSplitT; if (tSplit > 0.35) tSplit = 0.35;
+            double u2Min = uSplitT * uSplitT;
+            bool ok4 = (tSplit > 0.0) && (c->t_max * u2Min * c->b_decay >= 0.5 * (double)c->two_a);
+            Iv w23R4 = iv_exp(iv_sub(iv_scale(iv_log_pt(u2Min), 0.5 * (double)c->two_a),
+                                     iv_pt(c->b_decay * c->t_max * (u2Min - 1.0))));
+            double rU = 1.0 + 1.0 / uSplitT;
+            Iv w13R4 = iv_exp(iv_sub(iv_scale(iv_log_pt(rU * rU), 0.5 * (double)c->two_a),
+                                     iv_pt(c->b_decay * c->t_max * (1.0 + 2.0 * uSplitT * tSplit))));
+            Iv add4 = iv_add(iv_add(epsT, iv_mul(w13R4, Mall)), iv_mul(w23R4, Mall));
+            typedef struct { double lo, hi; uint32_t d; } Seg1;
+            size_t cap4 = 1024u, sp4 = 0u;
+            Seg1 *s4 = (Seg1 *)malloc(cap4 * sizeof(Seg1));
+            double th4Hi = 1.0 / uSplitT + tSplit;
+            for (uint32_t i = 0; i < 32u; ++i)
+                s4[sp4++] = (Seg1){-1.0 + (1.0 + th4Hi) * (double)i / 32.0, -1.0 + (1.0 + th4Hi) * (double)(i + 1u) / 32.0, 0u};
+            uint64_t b4 = 0;
+            while (ok4 && sp4 > 0u) {
+                Seg1 cur = s4[--sp4];
+                if (++b4 > 50000u) { ok4 = false; break; }
+                Iv P[129]; eval_geg_iv(c->dim, c->d_ang, iv_of(cur.lo, cur.hi), P);
+                Iv s = G0s[(mr + 1u) + 1u];
+                for (uint32_t l = 1u; l <= c->d_ang; ++l) s = iv_add(s, iv_mul(Gls[l - 1u][0], P[l]));
+                Iv val = iv_add(s, add4);
+                if (val.hi <= 0.0) continue;
+                if (cur.d >= 28u) { ok4 = false; break; }
+                if (sp4 + 2u > cap4) { cap4 *= 2u; s4 = (Seg1 *)realloc(s4, cap4 * sizeof(Seg1)); }
+                double mid = 0.5 * (cur.lo + cur.hi);
+                s4[sp4++] = (Seg1){mid, cur.hi, cur.d + 1u};
+                s4[sp4++] = (Seg1){cur.lo, mid, cur.d + 1u};
+            }
+            free(s4);
+            rep.tri4_ok = ok4;
+        }
+    }
+
+    /* 5. Outward-rounded final density upper bound */
+    {
+        Iv pi = iv_pi(), vol = iv_vol_ball(c->dim), r0sq, ratio;
+        iv_div(iv_pt(c->s0), iv_scale(pi, 2.0), &r0sq);
+        Iv qr0 = iv_scale(r0sq, 0.25), powR = iv_pt(1.0);
+        for (uint32_t k = 0; k < c->dim / 2u; ++k) powR = iv_mul(powR, qr0);
+        if (c->dim & 1u) powR = iv_mul(powR, iv_sqrt(qr0));
+        iv_div(iv_add(p0, G0[0]), pHat0, &ratio);
+        Iv dens = iv_mul(vol, iv_mul(powR, ratio));
+        rep.derived_density_hi = dens.hi;
+    }
+
+    rep.pass = rep.psd_ok && rep.pair_compact_ok && rep.pair_tail_ok &&
+               rep.tri1_ok && rep.tri2_ok && rep.tri3_ok && rep.tri4_ok;
+    if (!rep.pass) {
+        if (!rep.pair_compact_ok) rep.fail_stage = "pair_compact";
+        else if (!rep.pair_tail_ok) rep.fail_stage = "pair_tail";
+        else if (!rep.tri1_ok) rep.fail_stage = "tri_region1";
+        else if (!rep.tri2_ok) rep.fail_stage = "tri_region2";
+        else if (!rep.tri3_ok) rep.fail_stage = "tri_region3";
+        else if (!rep.tri4_ok) rep.fail_stage = "tri_region4";
+    }
+    rep.total_sec = wall_sec() - t0;
+    return rep;
+}
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        fprintf(stderr, "Usage: %s <sp3_cds.cert.json> [--tamper-test]\n", argv[0]);
+        return 2;
+    }
+    const char *path = argv[1];
+    bool tamper = (argc >= 3 && strcmp(argv[2], "--tamper-test") == 0);
+    Sp3Cert cert;
+    if (!load_cert(path, &cert)) {
+        fprintf(stderr, "SP3_C11_CHECK FAIL parse_error file=%s\n", path);
+        return 1;
+    }
+    VerifyReport r = verify_cert(&cert);
+    printf("SP3_C11_CHECK %s file=%s dim=%u D=%u d_ang=%u mr=%u 2a=%u s0=%.6f\n",
+           r.pass ? "PASS" : "FAIL", path, cert.dim, cert.D, cert.d_ang, cert.mr, cert.two_a, cert.s0);
+    printf("  exact_bigint_pd=%s pair_compact=%s pair_tail=%s tri=(%s,%s,%s,%s) fail=%s\n",
+           r.psd_ok ? "PASS" : "FAIL", r.pair_compact_ok ? "PASS" : "FAIL", r.pair_tail_ok ? "PASS" : "FAIL",
+           r.tri1_ok ? "PASS" : "FAIL", r.tri2_ok ? "PASS" : "FAIL",
+           r.tri3_ok ? "PASS" : "FAIL", r.tri4_ok ? "PASS" : "FAIL", r.fail_stage);
+    printf("  derived_density_upper_bound <= %.16f (claimed=%.16f) time=%.3fs\n",
+           r.derived_density_hi, cert.claimed_density, r.total_sec);
+
+    int rc = r.pass ? 0 : 1;
+    if (tamper && r.pass) {
+        int rej = 0;
+        /* Tamper 1: negate Q0[0,0] -> must fail exact_bigint_pd */
+        { double sv = cert.Q0.hi[0]; cert.Q0.hi[0] = -fabs(sv) - 1.0;
+          VerifyReport t = verify_cert(&cert); cert.Q0.hi[0] = sv; if (!t.pass) rej++; }
+        /* Tamper 2: negate G0_aug[0,0] -> must fail exact_bigint_pd */
+        { double sv = cert.G0_aug.hi[0]; cert.G0_aug.hi[0] = -1.0;
+          VerifyReport t = verify_cert(&cert); cert.G0_aug.hi[0] = sv; if (!t.pass) rej++; }
+        /* Tamper 3: blow up G0_aug[0,1] positive -> must fail pair_tail / pair_compact */
+        { double sv = cert.G0_aug.hi[1]; cert.G0_aug.hi[1] = 1e3; cert.G0_aug.hi[cert.mr + 1u] = 1e3;
+          VerifyReport t = verify_cert(&cert); cert.G0_aug.hi[1] = sv; cert.G0_aug.hi[cert.mr + 1u] = sv; if (!t.pass) rej++; }
+        /* Tamper 4: boost G0_aug[1,1] hugely -> must fail tri regions */
+        { size_t idx = (size_t)(cert.mr + 1u) + 1u; double sv = cert.G0_aug.hi[idx]; cert.G0_aug.hi[idx] += 1e6;
+          VerifyReport t = verify_cert(&cert); cert.G0_aug.hi[idx] = sv; if (!t.pass) rej++; }
+        /* Tamper 5: shrink s0 by 20% -> must fail pair_compact */
+        { double sv = cert.s0; cert.s0 *= 0.8;
+          VerifyReport t = verify_cert(&cert); cert.s0 = sv; if (!t.pass) rej++; }
+        /* Tamper 6: corrupt Gl[0][0,0] negative -> must fail exact_bigint_pd */
+        { double sv = cert.Gl[0].hi[0]; cert.Gl[0].hi[0] = -1.0;
+          VerifyReport t = verify_cert(&cert); cert.Gl[0].hi[0] = sv; if (!t.pass) rej++; }
+        printf("  active_tamper_rejection=%d/6 (%s)\n", rej, (rej == 6) ? "PASS" : "FAIL");
+        if (rej != 6) rc = 1;
+    }
+    free_cert(&cert);
+    return rc;
+}
