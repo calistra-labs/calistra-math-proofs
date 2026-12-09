@@ -181,3 +181,23 @@ $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, $u(0,t) = 0
 - `paper/calistra-kissing-upper-bounds-7d.tex` documents seven certificates and their comparison with the December 6, 2026 MIT table.
 - `paper/calistra-inviscid-gclm-ac.tex` — arXiv-ready (`math.AP`) LaTeX note documenting the 12-digit inviscid 1D gCLM critical-transition enclosure $a_c \in (0.689066533700, 0.689066533702)$ and 492-patch continuous global branch.
 - `AUDIT_SUMMARY.md` — Complete forensic audit across all four mathematical discovery domains (sphere packing / kissing numbers, conformal bootstrap / 2-RDM SDP, PDE blowup, and extremal combinatorics), documenting every strict inclusion, the focused $d=5$ $\tau(5) \le 42$ $Q_{43}$ frontier run, and every excluded non-record result (including why the Leech $d = 25, 27, 28, 29$ extensions were excluded against late-2026 live MIT table records).
+
+---
+
+## 5. Minimal Harmonic Energy World Records on $S^{n-1}$ (`harmonic-energy/`)
+
+Eleven explicit $N$-point unit-sphere configurations strictly improving Henry Cohn's live MIT Minimal Harmonic Energy table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/), snapshot fetched December 8, 2026) across dimensions $n \in \{7, 10, 11, 12, 17, 18, 20\}$ ($N \in \{60, 61, 62, 63, 64\}$), polished to 106-bit Double-Double precision ($\max_i |\|x_i\|_2 - 1| < 8 \times 10^{-32}$, $\|\operatorname{grad} E_n\|_\infty < 10^{-29}$) and independently certified from lossless hex-float coordinates by the standalone zero-dependency ISO C11 outward-rounded 106-bit EFT DDI verifier `harmonic-energy/harmonic_energy_c11_verifier.c` (4/4 analytic controls + 4/4 active `--tamper-test` rejection):
+
+- **`n=7, N=63`**: `580.205825234758 < 580.5552292483` (`-0.349404`, ref `[4]`)
+- **`n=10, N=64`**: `227.447372699231 < 227.4787241360` (`-0.031351`, ref `[4]`)
+- **`n=11, N=61`**: `143.485817880225 < 143.7009592397` (`-0.215141`, ref `[4]`)
+- **`n=11, N=62`**: `149.508415069700 < 149.5890128335` (`-0.080598`, ref `[4]`)
+- **`n=12, N=62`**: `106.250035149053 < 106.5309652321` (`-0.280930`, ref `[4]`)
+- **`n=12, N=63`**: `110.523838667923 < 110.7109666530` (`-0.187128`, ref `[4]`)
+- **`n=12, N=64`**: `114.856138058405 < 114.9164843912` (`-0.060346`, ref `[4]`)
+- **`n=17, N=60`**: `16.548434919636 < 16.5852280982` (`-0.036793`, ref `[41]`)
+- **`n=17, N=61`**: `17.307362023588 < 17.3109753324` (`-0.003613`, ref `[5]`)
+- **`n=18, N=62`**: `12.673732910016 < 12.6826382799` (`-0.008905`, ref `[41]`)
+- **`n=20, N=62`**: `6.169379418493 < 6.1800039402` (`-0.010625`, ref `[4]`)
+
+Compile and run `harmonic-energy/harmonic_energy_c11_verifier.c` (`cc -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror`) against `--self-test --tamper-test`, `controls/*.hev1.txt`, and `certificates/*.hev1.txt` (see `harmonic-energy/README.md`).
