@@ -1,0 +1,15 @@
+=== [ENGINE-1] Exact Dual-Rank Sub-Simplex Theorem: d_c^2 <= n - (N*n - m) / (N - 1)^2 (1 <= d < n) ===
+[CLOSED-100%] Gr(2,5) N=3 (d=1) | exact=7/4 (1.7500000000) vs MIT=1.7499999999 (bnd=1.8000000000) | ortho=0.00e+00 pair_dev=0.00e+00
+[CLOSED-100%] Gr(2,7) N=4 (d=1) | exact=17/9 (1.8888888889) vs MIT=1.8888888888 (bnd=1.9047619048) | ortho=1.54e-32 pair_dev=6.16e-33
+[CLOSED-100%] Gr(3,7) N=3 (d=2) | exact=5/2 (2.5000000000) vs MIT=2.4999999999 (bnd=2.5714285715) | ortho=0.00e+00 pair_dev=0.00e+00
+[CLOSED-100%] Gr(3,8) N=3 (d=1) | exact=11/4 (2.7500000000) vs MIT=2.7499999999 (bnd=2.8125000000) | ortho=0.00e+00 pair_dev=0.00e+00
+[CLOSED-100%] Gr(2,9) N=5 (d=1) | exact=31/16 (1.9375000000) vs MIT=1.9374999999 (bnd=1.9444444445) | ortho=2.93e-32 pair_dev=6.93e-33
+[CLOSED-100%] Gr(3,10) N=4 (d=2) | exact=25/9 (2.7777777778) vs MIT=2.7777777777 (bnd=2.8000000000) | ortho=2.18e-32 pair_dev=1.23e-32
+[CLOSED-100%] Gr(2,11) N=6 (d=1) | exact=49/25 (1.9600000000) vs MIT=1.9599999999 (bnd=1.9636363637) | ortho=3.08e-32 pair_dev=3.85e-33
+[CLOSED-100%] Gr(3,11) N=4 (d=1) | exact=26/9 (2.8888888889) vs MIT=2.8888888888 (bnd=2.9090909091) | ortho=1.54e-32 pair_dev=6.16e-33
+[CLOSED-100%] Gr(2,13) N=7 (d=1) | exact=71/36 (1.9722222222) vs MIT=1.9722222222 (bnd=1.9743589744) | ortho=5.39e-32 pair_dev=4.62e-33
+[CLOSED-100%] Gr(3,13) N=5 (d=2) | exact=23/8 (2.8750000000) vs MIT=2.8749999999 (bnd=2.8846153847) | ortho=4.14e-32 pair_dev=1.39e-32
+[CLOSED-100%] Gr(3,14) N=5 (d=1) | exact=47/16 (2.9375000000) vs MIT=2.9374999999 (bnd=2.9464285715) | ortho=2.93e-32 pair_dev=6.93e-33
+[CLOSED-100%] Gr(2,15) N=8 (d=1) | exact=97/49 (1.9795918367) vs MIT=1.9795918367 (bnd=1.9809523810) | ortho=2.12e-32 pair_dev=2.12e-33
+[CLOSED-100%] Gr(3,16) N=6 (d=2) | exact=73/25 (2.9200000000) vs MIT=2.9199999999 (bnd=2.9250000000) | ortho=4.36e-32 pair_dev=7.70e-33
+=== [ENGINE-1 SUMMARY] unmarked_rows=13 | exact_100pct_closed=13 ===
