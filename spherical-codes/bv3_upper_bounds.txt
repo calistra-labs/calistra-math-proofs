@@ -1,0 +1,26 @@
+=== BV3-CLR UPPER BOUND: dim=3 s0=0.5 deg=10 ===
+[BV3-CLR] dim=3 deg=10 s0=0.5 certified=0 upperBound=0.000000000000 floor=0 elapsed=0.121s refusal=sdp_not_converged
+=== BV3-CLR UPPER BOUND: dim=4 s0=0.5 deg=10 ===
+  [BV3-CLR 3D-BERN] ok=1 exam=1906 neg=819 out=4 mult=89 maxDep=24 maxErr=5.573e-15 time=0.02s
+  [BV3-CLR 1D-CERT] deg1D=20 e1Direct=0.000e+00 midErr=1.647e-17 maxChebRad=1.421e-27
+[BV3-CLR] dim=4 deg=10 s0=0.5 certified=1 upperBound=24.140009613982 floor=24 elapsed=1.375s refusal=none
+=== BV3-CLR UPPER BOUND: dim=5 s0=0.5 deg=10 ===
+  [BV3-CLR 3D-BERN] ok=1 exam=2028 neg=953 out=4 mult=57 maxDep=34 maxErr=2.187e-14 time=0.02s
+  [BV3-CLR 1D-CERT] deg1D=20 e1Direct=0.000e+00 midErr=6.919e-17 maxChebRad=7.452e-28
+[BV3-CLR] dim=5 deg=10 s0=0.5 certified=1 upperBound=45.162561739452 floor=45 elapsed=0.835s refusal=none
+=== BV3-CLR UPPER BOUND: dim=6 s0=0.5 deg=10 ===
+  [BV3-CLR 3D-BERN] ok=1 exam=2806 neg=1218 out=16 mult=67 maxDep=28 maxErr=1.283e-14 time=0.02s
+  [BV3-CLR 1D-CERT] deg1D=20 e1Direct=0.000e+00 midErr=8.038e-17 maxChebRad=5.148e-27
+[BV3-CLR] dim=6 deg=10 s0=0.5 certified=1 upperBound=78.919831928822 floor=78 elapsed=0.893s refusal=none
+=== BV3-CLR UPPER BOUND: dim=8 s0=0.5 deg=10 ===
+  [BV3-CLR 3D-BERN] ok=1 exam=1498 neg=535 out=41 mult=121 maxDep=38 maxErr=1.421e-14 time=0.03s
+  [BV3-CLR 1D-CERT] deg1D=20 e1Direct=0.000e+00 midErr=1.016e-16 maxChebRad=2.776e-27
+[BV3-CLR] dim=8 deg=10 s0=0.5 certified=1 upperBound=240.000023014802 floor=240 elapsed=0.699s refusal=none
+=== BV3-CLR UPPER BOUND: dim=4 s0=0.3333333333333333 deg=10 ===
+  [BV3-CLR 3D-BERN] ok=1 exam=6171 neg=1174 out=296 mult=1549 maxDep=24 maxErr=4.510e-15 time=0.14s
+  [BV3-CLR 1D-CERT] deg1D=20 e1Direct=0.000e+00 midErr=5.607e-18 maxChebRad=6.933e-25
+[BV3-CLR] dim=4 deg=10 s0=0.333333333333333 certified=1 upperBound=15.000918781179 floor=15 elapsed=1.220s refusal=none
+=== BV3-CLR UPPER BOUND: dim=5 s0=0.3333333333333333 deg=10 ===
+  [BV3-CLR 3D-BERN] ok=1 exam=5239 neg=1772 out=149 mult=579 maxDep=28 maxErr=8.901e-15 time=0.06s
+  [BV3-CLR 1D-CERT] deg1D=20 e1Direct=0.000e+00 midErr=9.948e-18 maxChebRad=1.745e-24
+[BV3-CLR] dim=5 deg=10 s0=0.333333333333333 certified=1 upperBound=23.178823555444 floor=23 elapsed=0.996s refusal=none

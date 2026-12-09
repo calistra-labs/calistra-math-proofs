@@ -1,0 +1,15 @@
+=== Calistra Zero-Trust C11 Soundness Controls ===
+[PASS] soundness_icosahedron_12_R3   upper=0.44721359549995793 err_vs_inv_sqrt5=1.622e-32 edges=30 rattlers=0
+[PASS] soundness_E8_240_R8           upper=0.5 err_vs_0.5=8.779e-33 edges=6720 rattlers=0
+[PASS] soundness_projective_6_R3     upper=0.44721359549995793 err_vs_inv_sqrt5=1.622e-32 edges=15 rattlers=0
+=== Calistra Zero-Trust C11 Tamper-Rejection Suite (4/4) ===
+[PASS] tamper_1_coord_perturbation_1e-12  rejected=1 msg=certified upper bound 0.44721359550040513 is NOT strictly < TABLE_BASELINE_DEC 0.44721359549995793928183473374626
+[PASS] tamper_2_projective_antipodal      rejected=1 upper=1.000000
+[PASS] tamper_3_zero_vector_rejected      rejected=1 msg=degenerate/zero norm at point 3
+[PASS] tamper_4_forged_dd_claim_&_hex     rejected=1 bad_hex=1 msg=certified upper bound 0.5 exceeds CLAIM_UPPER_HEX 0.5
+[CERTIFIED] certs/spherical_code_n4_N494.csc1 mode=SPHERICAL n=4 N=494 upper=0.9316355373959162 (hex=0x1.dcff5549d04ep-1 -0x1.9a39fb64f152ap-56 rad=1.421e-33) worst=(246,338) edges=1217 rattlers=37 beat_baseline=1 baseline=0.931637578863
+[CERTIFIED] certs/spherical_code_n7_N651.csc1 mode=SPHERICAL n=7 N=651 upper=0.72710355095733681 (hex=0x1.7446eaa8559f5p-1 0x1.2259630bff71ep-57 rad=3.046e-34) worst=(237,354) edges=3210 rattlers=80 beat_baseline=1 baseline=0.727103550977
+[CERTIFIED] certs/spherical_code_n7_N722.csc1 mode=SPHERICAL n=7 N=722 upper=0.74146875743919138 (hex=0x1.7ba1cb006a06ep-1 0x1.1292db3fc3101p-56 rad=6.735e-34) worst=(628,638) edges=3257 rattlers=120 beat_baseline=1 baseline=0.741468757495
+[CERTIFIED] certs/spherical_code_n7_N748.csc1 mode=SPHERICAL n=7 N=748 upper=0.7421433081926665 (hex=0x1.7bfa352b43f8p-1 0x1.ad7e83f89063cp-56 rad=1.443e-33) worst=(124,468) edges=2990 rattlers=97 beat_baseline=1 baseline=0.742143443826
+[CERTIFIED] certs/spherical_code_n8_N300.csc1 mode=SPHERICAL n=8 N=300 upper=0.58592484243289344 (hex=0x1.2bfe57485392fp-1 0x1.5f6ce7f1cdca5p-55 rad=2.757e-33) worst=(123,125) edges=1793 rattlers=29 beat_baseline=1 baseline=0.585924842666
+VERDICT: PASS (0 failures)
