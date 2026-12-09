@@ -1,16 +1,21 @@
-# Grassmannian Codes: 17 Certified World Records, 17 Exact 100% Closures, & 1,017 Certified Upper-Bound Advances
+# Grassmannian Codes: 17 Certified World Records, 17 Exact 100% Closures, & 1,292 Certified Upper-Bound Advances (100% Blank-Bound Table Completion)
 
-Independent, zero-trust 106-bit Double-Double interval (`DDI`) and 212-bit Quad-Double interval (`QDI`) proof certificates and plain-decimal frame files establishing **1,047 certified advances** on [Henry Cohn's MIT Grassmannian Codes table](https://cohn.mit.edu/grassmannian/) (Conway–Hardin–Sloane packings of $N$ subspaces of dimension $n$ in $\mathbb{R}^m$, $m \le 16$, snapshot verified 2026-12-09):
+Independent, zero-trust 106-bit Double-Double interval (`DDI`) and 212-bit Quad-Double interval (`QDI`) proof certificates and plain-decimal frame files establishing **1,322 certified advances** on [Henry Cohn's MIT Grassmannian Codes table](https://cohn.mit.edu/grassmannian/) (Conway–Hardin–Sloane packings of $N$ subspaces of dimension $n$ in $\mathbb{R}^m$, $m \le 16$, 3,511 rows, snapshot verified 2026-12-09):
 
 - **17 strict lower-bound world records** (`certs/*.cert.json`, `cohn-txt/*.txt`), each independently verified by the standalone zero-dependency strict ISO C11 polar-enclosure verifier (`verify_grassmannian.c`, 17/17 `[PASS]`, 4/4 active `--tamper-test` rejection).
 - **4 exact 100% simplex-bound closures** ($\mathrm{Gr}(3,6)\,N{=}17$, $\mathrm{Gr}(3,7)\,N{=}23$, $\mathrm{Gr}(2,10)\,N{=}28$, $\mathrm{Gr}(2,16)\,N{=}49$) proved via $\mathbb{Z}_2$- and $\mathbb{Z}_3$-equivariant 106-bit `DDI` Newton–Kantorovich existence certificates (`verify_grassmannian_kant.c`, 4/4 `[PASS]`, dual 4/4 active `--tamper-test` rejection).
 - **13 exact 100% dual-rank sub-simplex closures** (`upper-bounds/dual_rank_13_exact_closures.txt`) closing 13/13 unmarked $n \ge 2$ rows ($N n - m = d \in \{1, \dots, n-1\}$) to their exact rational ceiling $d_c^2 = n - \frac{Nn - m}{(N-1)^2}$ with 106-bit `DD` Helmert-simplex witnesses ($\text{ortho} \le 5.39 \times 10^{-32}$, $\text{pair\_dev} \le 1.39 \times 10^{-32}$).
-- **326 certified upper-bound improvements strictly beating Henry Cohn's listed MIT bounds**:
+- **411 certified upper-bound improvements strictly beating Henry Cohn's listed MIT bounds**:
   - **198** unique open $\mathrm{Gr}(1, m)$ ($\mathbb{R}\mathrm{P}^{m-1}$) rows via antipodal even-symmetrized Bachoc–Vallentin 3-point SDP ($\deg = 12$, **212-bit `QDI` PSD verified `qdi=1`**, closing up to **84.2%** of the open gap; `upper-bounds/gr1_bv3_198_beats_listed_212qdi.txt`).
   - **128** unique open $\mathrm{Gr}(2, m)$ rows via Bachoc (2006) 2-point Jack–Jacobi zonal LP ($\deg = 10$, 106-bit `DD` basis orthogonality leak $\le 2.00 \times 10^{-15}$, **outward 106-bit `DDI` `TriangleBernstein` + active `tamper=1`**, closing up to **46.7%** of the open gap; `upper-bounds/gr2_bachoc_128_beats_listed_106ddi.txt`).
-- **691 certified new upper bounds on blank-bound MIT rows**:
-  - **389** unique open blank-bound $\mathrm{Gr}(1, m)$ rows via 212-bit `QDI` antipodal BV3 ($\deg = 10$, `qdi=1`; `upper-bounds/gr1_bv3_389_new_blank_212qdi.txt`).
-  - **302** unique open blank-bound $\mathrm{Gr}(2, m)$ rows via 106-bit `DDI` Bachoc `TriangleBernstein` ($\deg = 10$, active `tamper=1`; `upper-bounds/gr2_bachoc_302_new_blank_106ddi.txt`).
+  - **66** unique open $\mathrm{Gr}(3, m)$ rows via general $\mathrm{Gr}(n, m)$ algebraic de Bruijn Pfaffian zonal LP ($\deg = 8$, 41 polynomials, $\text{leak} \le 1.33 \times 10^{-18}$, $\text{tieLeak} \le 3.51 \times 10^{-24}$, **exact volume-verified tetrahedral triangulation + 106-bit outward `DDI` 3-simplex de Casteljau Bernstein + active `tamper=1`**, closing up to **21.0%** of the open gap; `upper-bounds/gr3_bachoc_66_beats_listed_106ddi.txt`).
+  - **19** unique open $\mathrm{Gr}(4, m)$ rows via general $\mathrm{Gr}(n, m)$ algebraic de Bruijn Pfaffian zonal LP ($\deg = 8$, 53 polynomials, $\text{leak} \le 7.16 \times 10^{-17}$, $\text{tieLeak} \le 2.76 \times 10^{-20}$, **exact volume-verified 4-simplex triangulation + 106-bit outward `DDI` 4-simplex de Casteljau Bernstein + active `tamper=1`**, closing up to **7.3%** of the open gap; `upper-bounds/gr4_bachoc_19_beats_listed_106ddi.txt`).
+- **881 / 881 (100.0% COMPLETE!) certified new upper bounds on EVERY blank-bound MIT row across the entire 3,511-row table**:
+  - **389 / 389** blank $\mathrm{Gr}(1, m)$ rows via 212-bit `QDI` antipodal BV3 ($\deg = 10$, `qdi=1`; `upper-bounds/gr1_bv3_389_new_blank_212qdi.txt`).
+  - **302 / 302** blank $\mathrm{Gr}(2, m)$ rows via 106-bit `DDI` Bachoc `TriangleBernstein` ($\deg = 10$, active `tamper=1`; `upper-bounds/gr2_bachoc_302_new_blank_106ddi.txt`).
+  - **148 / 148** blank $\mathrm{Gr}(3, m)$ rows via 106-bit `DDI` 3-simplex de Casteljau Bernstein ($\deg = 8$, active `tamper=1`; `upper-bounds/gr3_bachoc_148_new_blank_106ddi.txt`).
+  - **42 / 42** blank $\mathrm{Gr}(4, m)$ rows via 106-bit `DDI` 4-simplex de Casteljau Bernstein ($\deg = 6$, $\text{leak} \le 2.10 \times 10^{-21}$, active `tamper=1`; `upper-bounds/gr4_bachoc_42_new_blank_106ddi.txt`).
+  - *(Zero blank-bound rows exist for $n \ge 5$ on Cohn's table.)*
 
 Each packing consists of $N$ orthonormal frames $U_1, \dots, U_N \in \mathbb{R}^{m \times n}$ ($U_i^\top U_i = I_n$, projector $P_i = U_i U_i^\top \in \mathrm{Gr}(n, m)$) maximizing the minimum squared chordal distance:
 $$d_c^2(P_i, P_j) = n - \operatorname{tr}(P_i P_j) = n - \|U_i^\top U_j\|_F^2 \qquad (1 \le i < j \le N).$$
@@ -58,15 +63,19 @@ Across all 3,511 rows of Henry Cohn's table ($m \le 16$), **zero** open rows are
 
 ---
 
-## Certified Upper-Bound & Dual-Rank Exact-Closure Advances (`upper-bounds/`, 1,030 Rows)
+## Certified Upper-Bound & Dual-Rank Exact-Closure Advances (`upper-bounds/`, 1,305 Rows)
 
 | Category | File | Certified Rows | Method & Independent Rigor | Highlight Results |
 |---|---|---:|---|---|
 | **Exact Dual-Rank Closures** | `upper-bounds/dual_rank_13_exact_closures.txt` | **13** | Exact sub-simplex theorem $d_c^2 \le n - \frac{Nn-m}{(N-1)^2}$ ($1 \le Nn-m < n$) + 106-bit `DD` Helmert-simplex witnesses | 13/13 unmarked $n \ge 2$ rows closed 100% ($\mathrm{Gr}(2,5)\,N{=}3$ at $7/4$ through $\mathrm{Gr}(3,16)\,N{=}6$ at $73/25$; $\text{ortho} \le 5.39 \times 10^{-32}$) |
 | **$\mathrm{Gr}(1, m)$ Beats Listed MIT Bounds** | `upper-bounds/gr1_bv3_198_beats_listed_212qdi.txt` | **198** | Antipodal Bachoc–Vallentin 3-point SDP ($\deg = 12$, **212-bit `QDI` PSD verified `qdi=1`**) | $\mathrm{Gr}(1,6)\,N{=}34,35$: `0.8333 -> <= 0.7632` (**84.2%**); $D_5$ $\mathrm{Gr}(1,5)\,N{=}20$: `0.8000 -> <= 0.7608` (**78.5%**); $\mathrm{Gr}(1,4)\,N{=}10$: `0.8333 -> <= 0.8184` (**68.2%**) |
 | **$\mathrm{Gr}(2, m)$ Beats Listed MIT Bounds** | `upper-bounds/gr2_bachoc_128_beats_listed_106ddi.txt` | **128** | Bachoc (2006) 2-point Jack–Jacobi zonal LP ($\deg = 10$, **outward 106-bit `DDI` `TriangleBernstein` + active `tamper=1`**) | $\mathrm{Gr}(2,6)\,N{=}40$: `1.3333 -> <= 1.2781` (**46.7%**); $\mathrm{Gr}(2,7)\,N{=}54$: `1.4286 -> <= 1.3697` (**46.0%**); $\mathrm{Gr}(2,8)\,N{=}70$: `1.5000 -> <= 1.4438` (**43.2%**) |
-| **$\mathrm{Gr}(1, m)$ Newly Bounded from Blank** | `upper-bounds/gr1_bv3_389_new_blank_212qdi.txt` | **389** | Antipodal BV3 3-point SDP ($\deg = 10$, **212-bit `QDI` PSD verified `qdi=1`**) | Certifies rigorous distance upper bounds for 389 previously unbounded open $\mathrm{Gr}(1, m)$ rows ($m = 3 \dots 9$, up to $N = 100$) |
-| **$\mathrm{Gr}(2, m)$ Newly Bounded from Blank** | `upper-bounds/gr2_bachoc_302_new_blank_106ddi.txt` | **302** | Bachoc 2-point Jack–Jacobi zonal LP ($\deg = 10$, **outward 106-bit `DDI` `TriangleBernstein` + active `tamper=1`**) | Certifies rigorous distance upper bounds for 302 previously unbounded open $\mathrm{Gr}(2, m)$ rows ($m = 4 \dots 9$, up to $N = 100$) |
+| **$\mathrm{Gr}(3, m)$ Beats Listed MIT Bounds** | `upper-bounds/gr3_bachoc_66_beats_listed_106ddi.txt` | **66** | General $\mathrm{Gr}(n, m)$ algebraic de Bruijn Pfaffian zonal LP ($\deg = 8$, $\text{leak} \le 1.33 \times 10^{-18}$, **outward 106-bit `DDI` 3-simplex Bernstein + `tamper=1`**) | $\mathrm{Gr}(3,9)\,N{=}88$: `2.0000 -> <= 1.9765` (**21.0%**); $\mathrm{Gr}(3,10)\,N{=}100$: `2.1000 -> <= 2.0785` (**20.7%**); $\mathrm{Gr}(3,7)\,N{=}54$: `1.7143 -> <= 1.7032` (**10.5%**) |
+| **$\mathrm{Gr}(4, m)$ Beats Listed MIT Bounds** | `upper-bounds/gr4_bachoc_19_beats_listed_106ddi.txt` | **19** | General $\mathrm{Gr}(n, m)$ algebraic de Bruijn Pfaffian zonal LP ($\deg = 8$, $\text{leak} \le 7.16 \times 10^{-17}$, **outward 106-bit `DDI` 4-simplex Bernstein + `tamper=1`**) | $\mathrm{Gr}(4,10)\,N{=}100$: `2.4000 -> <= 2.3932` (**7.3%**); $\mathrm{Gr}(4,9)\,N{=}88$: `2.2222 -> <= 2.2157` (**6.2%**) |
+| **$\mathrm{Gr}(1, m)$ Newly Bounded from Blank** | `upper-bounds/gr1_bv3_389_new_blank_212qdi.txt` | **389** | Antipodal BV3 3-point SDP ($\deg = 10$, **212-bit `QDI` PSD verified `qdi=1`**) | Certifies 389/389 (100%) previously unbounded open $\mathrm{Gr}(1, m)$ rows ($m = 3 \dots 9$, up to $N = 100$) |
+| **$\mathrm{Gr}(2, m)$ Newly Bounded from Blank** | `upper-bounds/gr2_bachoc_302_new_blank_106ddi.txt` | **302** | Bachoc 2-point Jack–Jacobi zonal LP ($\deg = 10$, **outward 106-bit `DDI` `TriangleBernstein` + active `tamper=1`**) | Certifies 302/302 (100%) previously unbounded open $\mathrm{Gr}(2, m)$ rows ($m = 4 \dots 9$, up to $N = 100$) |
+| **$\mathrm{Gr}(3, m)$ Newly Bounded from Blank** | `upper-bounds/gr3_bachoc_148_new_blank_106ddi.txt` | **148** | General $\mathrm{Gr}(n, m)$ zonal LP ($\deg = 8$, **outward 106-bit `DDI` 3-simplex Bernstein + active `tamper=1`**) | Certifies 148/148 (100%) previously unbounded open $\mathrm{Gr}(3, m)$ rows ($m = 6 \dots 9$, up to $N = 100$) |
+| **$\mathrm{Gr}(4, m)$ Newly Bounded from Blank** | `upper-bounds/gr4_bachoc_42_new_blank_106ddi.txt` | **42** | General $\mathrm{Gr}(n, m)$ zonal LP ($\deg = 6$, $\text{leak} \le 2.10 \times 10^{-21}$, **outward 106-bit `DDI` 4-simplex Bernstein + active `tamper=1`**) | Certifies 42/42 (100%) previously unbounded open $\mathrm{Gr}(4, m)$ rows ($m = 8 \dots 9$, up to $N = 100$) |
 
 ---
 
@@ -121,7 +130,7 @@ Applying exact involution-rank (`L_4 = min(n, a+b, 2c, m-n)`), `Z_3` quadratic t
 - `verify_grassmannian_kant.c` — Standalone zero-dependency strict ISO C11 106-bit DDI Newton–Kantorovich exact-existence verifier (`Z_2`/`Z_3`).
 - `certs/grassmannian_m<m>_n<n>_N<N>.cert.json` — Exact 106-bit Double-Double hex-float proof certificates (`calistra-grassmannian-v1`, 17 world records).
 - `cohn-txt/<m>-<n>-<N>.txt` — Plain-decimal column-frame files formatted for submission to Henry Cohn's MIT table (17 world records).
-- `upper-bounds/` — Certified upper-bound & exact dual-rank closure receipts (1,030 unique open MIT rows: 13 exact dual-rank closures, 198 $\mathrm{Gr}(1,m)$ + 128 $\mathrm{Gr}(2,m)$ strict beats of Cohn's listed bounds, 389 $\mathrm{Gr}(1,m)$ + 302 $\mathrm{Gr}(2,m)$ newly bounded from blank).
+- `upper-bounds/` — Certified upper-bound & exact dual-rank closure receipts (1,305 unique open MIT rows: 13 exact dual-rank closures, 411 strict beats of Cohn's listed bounds across $n=1,2,3,4$, and 881/881 = 100% of all blank-bound rows across the entire table).
 - `c11_verification_receipt.txt` — Standalone C11 polar-enclosure self-test, 4/4 tamper-test, and 17/17 record verification log.
 - `kant_c11_verification_receipt.txt` — Standalone C11 Newton–Kantorovich 4/4 exact-closure proofs and dual 4/4 tamper-test receipt (`Z_3` and `Z_2`).
-- `SHA256SUMS.txt` — SHA-256 checksums for all 44 verified files in `grassmannian-codes/`.
+- `SHA256SUMS.txt` — SHA-256 checksums for all 48 verified files in `grassmannian-codes/`.

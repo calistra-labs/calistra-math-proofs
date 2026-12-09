@@ -1,0 +1,22 @@
+# Certified Gr(4, m) Upper-Bound Improvements Strictly Beating Henry Cohn's Live MIT Table
+# Engine: General Gr(n, m) Exact 106-bit DD Algebraic de Bruijn Pfaffian Zonal LP (deg=8, nt=53, max_ortho_leak=7.16e-17, tie_leak=2.76e-20)
+# Certification: Exact volume-verified staircase 4-simplex triangulation (volRelErr<=3.5e-16) + 106-bit outward DDI 4-simplex de Casteljau Bernstein + active tamper=1
+[GR4-UB] Gr(4, 9) N= 80 | MIT=2.1371278935 | MIT_BND=2.2222222223 | CERT_UB=2.2215729049 | dBnd=-0.0006493 (gap_closed=  0.8%) | certN<=79.999694 eBern=1.6e-07 L=4 vErr=0.0e+00 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4, 9) N= 81 | MIT=2.1349072135 | MIT_BND=2.2222222223 | CERT_UB=2.2207805523 | dBnd=-0.0014417 (gap_closed=  1.7%) | certN<=80.998386 eBern=5.7e-07 L=4 vErr=2.3e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4, 9) N= 82 | MIT=2.1325556033 | MIT_BND=2.2222222223 | CERT_UB=2.2200083707 | dBnd=-0.0022139 (gap_closed=  2.5%) | certN<=81.996612 eBern=6.6e-07 L=4 vErr=1.2e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4, 9) N= 83 | MIT=2.1299502986 | MIT_BND=2.2222222223 | CERT_UB=2.2192541504 | dBnd=-0.0029681 (gap_closed=  3.2%) | certN<=82.996307 eBern=5.2e-07 L=4 vErr=0.0e+00 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4, 9) N= 84 | MIT=2.1273759052 | MIT_BND=2.2222222223 | CERT_UB=2.2185171919 | dBnd=-0.0037050 (gap_closed=  3.9%) | certN<=83.997608 eBern=2.0e-07 L=4 vErr=1.2e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4, 9) N= 85 | MIT=2.1248388461 | MIT_BND=2.2222222223 | CERT_UB=2.2177999325 | dBnd=-0.0044223 (gap_closed=  4.5%) | certN<=84.996327 eBern=1.6e-07 L=4 vErr=0.0e+00 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4, 9) N= 86 | MIT=2.1226585927 | MIT_BND=2.2222222223 | CERT_UB=2.2170993162 | dBnd=-0.0051229 (gap_closed=  5.1%) | certN<=85.995837 eBern=7.9e-07 L=4 vErr=2.3e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4, 9) N= 87 | MIT=2.1199020622 | MIT_BND=2.2222222223 | CERT_UB=2.2164141599 | dBnd=-0.0058081 (gap_closed=  5.7%) | certN<=86.996722 eBern=3.2e-07 L=4 vErr=1.2e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4, 9) N= 88 | MIT=2.1175099010 | MIT_BND=2.2222222223 | CERT_UB=2.2157447153 | dBnd=-0.0064775 (gap_closed=  6.2%) | certN<=87.998119 eBern=3.0e-07 L=4 vErr=1.2e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 91 | MIT=2.3246407867 | MIT_BND=2.4000000000 | CERT_UB=2.3992478727 | dBnd=-0.0007521 (gap_closed=  1.0%) | certN<=90.998488 eBern=2.9e-07 L=4 vErr=1.7e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 92 | MIT=2.3228074261 | MIT_BND=2.4000000000 | CERT_UB=2.3985110803 | dBnd=-0.0014889 (gap_closed=  1.9%) | certN<=91.998932 eBern=4.2e-07 L=4 vErr=1.7e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 93 | MIT=2.3201355345 | MIT_BND=2.4000000000 | CERT_UB=2.3977917361 | dBnd=-0.0022083 (gap_closed=  2.8%) | certN<=92.997718 eBern=3.4e-07 L=4 vErr=1.6e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 94 | MIT=2.3185060905 | MIT_BND=2.4000000000 | CERT_UB=2.3970876304 | dBnd=-0.0029124 (gap_closed=  3.6%) | certN<=93.997255 eBern=7.5e-07 L=4 vErr=0.0e+00 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 95 | MIT=2.3165569814 | MIT_BND=2.4000000000 | CERT_UB=2.3963966368 | dBnd=-0.0036034 (gap_closed=  4.3%) | certN<=94.999656 eBern=4.2e-08 L=4 vErr=1.6e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 96 | MIT=2.3142215355 | MIT_BND=2.4000000000 | CERT_UB=2.3957224999 | dBnd=-0.0042775 (gap_closed=  5.0%) | certN<=95.999146 eBern=3.8e-08 L=4 vErr=1.6e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 97 | MIT=2.3122025375 | MIT_BND=2.4000000000 | CERT_UB=2.3950618342 | dBnd=-0.0049382 (gap_closed=  5.6%) | certN<=96.999909 eBern=3.4e-07 L=4 vErr=1.6e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 98 | MIT=2.3106260022 | MIT_BND=2.4000000000 | CERT_UB=2.3944167589 | dBnd=-0.0055832 (gap_closed=  6.2%) | certN<=97.998002 eBern=9.0e-07 L=4 vErr=0.0e+00 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N= 99 | MIT=2.3086388499 | MIT_BND=2.4000000000 | CERT_UB=2.3937851850 | dBnd=-0.0062148 (gap_closed=  6.8%) | certN<=98.995576 eBern=2.3e-07 L=4 vErr=1.6e-16 tamper=1 -> *** BEATS_MIT_BOUND ***
+[GR4-UB] Gr(4,10) N=100 | MIT=2.3066542407 | MIT_BND=2.4000000000 | CERT_UB=2.3931630597 | dBnd=-0.0068369 (gap_closed=  7.3%) | certN<=99.999017 eBern=4.5e-07 L=4 vErr=0.0e+00 tamper=1 -> *** BEATS_MIT_BOUND ***
