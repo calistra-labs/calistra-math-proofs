@@ -2,7 +2,7 @@ Calistra Grassmannian Codes — Independent Strict ISO C11 Verification Receipt
 Standard: ISO C11 (-std=c11 -pedantic-errors -Wall -Wextra -Werror), zero external dependencies
 Arithmetic: 106-bit Dekker/Veltkamp Error-Free-Transform Double-Double outward interval enclosure
 Exact polar factor bound: ||Q_i - U_i||_F <= delta_i / (1 + sqrt(1 - delta_i))
-Records verified: 14 / 14 strict improvements over https://cohn.mit.edu/grassmannian/
+Records verified: 16 / 16 strict improvements over https://cohn.mit.edu/grassmannian/ (incl. 4 exact 100% simplex-bound closures)
 
 === Standalone Strict ISO C11 Grassmannian Verifier Self-Test ===
 [CONTROL-1] Gr(1,3) N=6 icosahedron (exact 4/5): dc2=[0.7999999999999999, 0.8000000000000002] ortho<=1.67e-32 -> PASS
@@ -16,24 +16,32 @@ Records verified: 14 / 14 strict improvements over https://cohn.mit.edu/grassman
 [CONTROL-3] Gr(2,6) N=3 mutually orthogonal (exact 2): dc2=[1.9999999999999998, 2.0000000000000004] ortho<=3.07e-144 -> PASS
 === SELF-TEST ALL PASS ===
 
-[PASS] Gr(2,10) N=28 | dc2_lo=1.6592592592501845 dc2_hi=1.6592592592501849 | MIT=1.6592592579 (delta=+0.000000001350) | ortho<=2.95e-32 polar<=1.47e-32 worst=(0,1) | VERIFIED
+[PASS] Gr(2,10) N=28 | dc2_lo=1.6592592592592590 dc2_hi=1.6592592592592594 | MIT=1.6592592579 (delta=+0.000000001359) | ortho<=4.03e-32 polar<=2.01e-32 worst=(0,1) | VERIFIED
 [PASS] Gr(5,10) N=50 | dc2_lo=2.5507821711974179 dc2_hi=2.5507821711974188 | MIT=2.5507773133 (delta=+0.000004857897) | ortho<=4.94e-32 polar<=2.47e-32 worst=(5,16) | VERIFIED
 [PASS] Gr(3,11) N=46 | dc2_lo=2.2303025378157058 dc2_hi=2.2303025378157066 | MIT=2.2303003617 (delta=+0.000002176116) | ortho<=3.70e-32 polar<=1.85e-32 worst=(6,40) | VERIFIED
 [PASS] Gr(4,11) N=55 | dc2_lo=2.5925718385165695 dc2_hi=2.5925718385165704 | MIT=2.5925557084 (delta=+0.000016130117) | ortho<=5.07e-32 polar<=2.53e-32 worst=(14,24) | VERIFIED
 [PASS] Gr(4,11) N=56 | dc2_lo=2.5914592445345677 dc2_hi=2.5914592445345686 | MIT=2.5914457245 (delta=+0.000013520035) | ortho<=4.86e-32 polar<=2.43e-32 worst=(48,52) | VERIFIED
 [PASS] Gr(4,11) N=70 | dc2_lo=2.5451726522098874 dc2_hi=2.5451726522098883 | MIT=2.5450273920 (delta=+0.000145260210) | ortho<=5.38e-32 polar<=2.69e-32 worst=(45,62) | VERIFIED
+[PASS] Gr(2,12) N=35 | dc2_lo=1.7156862730718467 dc2_hi=1.7156862730718472 | MIT=1.7156862653 (delta=+0.000000007772) | ortho<=3.15e-32 polar<=1.58e-32 worst=(0,1) | VERIFIED
 [PASS] Gr(3,12) N=52 | dc2_lo=2.2941086880083246 dc2_hi=2.2941086880083255 | MIT=2.2940953553 (delta=+0.000013332708) | ortho<=3.69e-32 polar<=1.84e-32 worst=(23,50) | VERIFIED
 [PASS] Gr(4,12) N=63 | dc2_lo=2.7096360593096018 dc2_hi=2.7096360593096027 | MIT=2.7096251698 (delta=+0.000010889510) | ortho<=6.00e-32 polar<=3.00e-32 worst=(23,32) | VERIFIED
 [PASS] Gr(4,12) N=64 | dc2_lo=2.7087237096442740 dc2_hi=2.7087237096442749 | MIT=2.7087223356 (delta=+0.000001374044) | ortho<=5.39e-32 polar<=2.69e-32 worst=(20,47) | VERIFIED
 [PASS] Gr(4,12) N=66 | dc2_lo=2.7066156120126164 dc2_hi=2.7066156120126172 | MIT=2.7065918448 (delta=+0.000023767213) | ortho<=4.44e-32 polar<=2.22e-32 worst=(29,41) | VERIFIED
 [PASS] Gr(4,12) N=67 | dc2_lo=2.7054237156738146 dc2_hi=2.7054237156738155 | MIT=2.7054146831 (delta=+0.000009032574) | ortho<=5.15e-32 polar<=2.58e-32 worst=(7,25) | VERIFIED
-[PASS] Gr(2,16) N=49 | dc2_lo=1.7864580814094435 dc2_hi=1.7864580814094440 | MIT=1.7864578813 (delta=+0.000000200109) | ortho<=4.02e-32 polar<=2.01e-32 worst=(0,1) | VERIFIED
-[PASS] Gr(3,6) N=17 | dc2_lo=1.5937499999991300 dc2_hi=1.5937499999991305 | MIT=1.5937499980 (delta=+0.000000001999) | ortho<=2.87e-32 polar<=1.43e-32 worst=(5,10) | VERIFIED
-[PASS] Gr(4,8) N=31 | dc2_lo=2.0666666666664306 dc2_hi=2.0666666666664315 | MIT=2.0666662978 (delta=+0.000000368866) | ortho<=4.42e-32 polar<=2.21e-32 worst=(1,5) | VERIFIED
+[PASS] Gr(2,16) N=49 | dc2_lo=1.7864583333333330 dc2_hi=1.7864583333333335 | MIT=1.7864578813 (delta=+0.000000452033) | ortho<=3.28e-32 polar<=1.64e-32 worst=(0,1) | VERIFIED
+[PASS] Gr(3,6) N=17 | dc2_lo=1.5937499999999998 dc2_hi=1.5937500000000002 | MIT=1.5937499980 (delta=+0.000000002000) | ortho<=3.29e-32 polar<=1.65e-32 worst=(0,1) | VERIFIED
+[PASS] Gr(3,7) N=23 | dc2_lo=1.7922077922077919 dc2_hi=1.7922077922077924 | MIT=1.7922077655 (delta=+0.000000026708) | ortho<=3.53e-32 polar<=1.76e-32 worst=(0,1) | VERIFIED
+[PASS] Gr(4,8) N=31 | dc2_lo=2.0666666666664355 dc2_hi=2.0666666666664364 | MIT=2.0666662978 (delta=+0.000000368866) | ortho<=4.04e-32 polar<=2.02e-32 worst=(6,28) | VERIFIED
 
-=== Active 4/4 Tamper Test on certs/grassmannian_m8_n4_N31.cert.json ===
-  [TAMPER-1 ortho-shrink 0.92x] REJECTED (PASS) (REJECTED: Frame 0 orthogonality defect ||U_i^T U_i - I||_F <= 3.072000e-01 >= 0.25)
+=== Active 4/4 Tamper Test on certs/grassmannian_m16_n2_N49.cert.json ===
+  [TAMPER-1 ortho-shrink 0.92x] REJECTED (PASS) (REJECTED: certified dc2_lo=1.707978117108433 does NOT strictly exceed mit_dc2=1.786457881300000)
   [TAMPER-2 rank-deficient/singular] REJECTED (PASS) (REJECTED: Frame 0 orthogonality defect ||U_i^T U_i - I||_F <= 1.414214e+00 >= 0.25)
-  [TAMPER-3 subspace collision] REJECTED (PASS) (REJECTED: certified dc2_lo=-0.000000000000000 does NOT strictly exceed mit_dc2=2.066666297800000)
-  [TAMPER-4 forged baseline +1e-11] REJECTED (PASS) (REJECTED: certified dc2_lo=2.066666666666431 does NOT strictly exceed mit_dc2=2.066666666676432)
+  [TAMPER-3 subspace collision] REJECTED (PASS) (REJECTED: certified dc2_lo=-0.000000000000000 does NOT strictly exceed mit_dc2=1.786457881300000)
+  [TAMPER-4 forged baseline +1e-11] REJECTED (PASS) (REJECTED: certified dc2_lo=1.786458333333333 does NOT strictly exceed mit_dc2=1.786458333343333)
 [TAMPER-SUMMARY] 4 / 4 attacks REJECTED
+
+=== Certified Equivariant 106-Bit DDI Newton-Kantorovich Exact 100% Existence Receipts ===
+[PROVED-1] Gr(3,6)  N=17 | Z_3(a=2,c=2,f=2[1,1],k=5)  | Deff=46  Mtrue=45  slack=+1 | exact d_c^2 = 51/32   | res_dd=7.164e-32 | gap=4.930e-32 | spread=9.244e-32 | ||T||_F=1.466e-31 | eta<=1.719e-30 kappa<=9.054e-10 rhoR<=6.908e+01 L<=4.057e+05 h_K=1.395e-24 ball<=2.376e-28 -> PROVED_100%_EXACT
+[PROVED-2] Gr(3,7)  N=23 | Z_3(a=3,c=2,f=2[1,1],k=7)  | Deff=85  Mtrue=85  slack=+0 | exact d_c^2 = 138/77  | res_dd=9.553e-32 | gap=4.930e-32 | spread=9.861e-32 | ||T||_F=4.014e-31 | eta<=3.407e-30 kappa<=5.332e-09 rhoR<=2.648e+02 L<=8.063e+06 h_K=5.494e-23 ball<=1.804e-27 -> PROVED_100%_EXACT
+[PROVED-3] Gr(2,10) N=28 | Z_2(a=8,b=2,f=10[2,0],k=9) | Deff=235 Mtrue=235 slack=+0 | exact d_c^2 = 224/135 | res_dd=9.399e-32 | gap=1.695e-32 | spread=4.006e-32 | ||T||_F=3.325e-31 | eta<=2.439e-30 kappa<=3.756e-08 rhoR<=1.405e+03 L<=2.763e+08 h_K=1.348e-21 ball<=6.853e-27 -> PROVED_100%_EXACT
+[PROVED-4] Gr(2,16) N=49 | Z_2(a=12,b=4,f=13[2,0],k=18)| Deff=692 Mtrue=692 slack=+0 | exact d_c^2 = 343/192 | res_dd=8.936e-32 | gap=1.387e-32 | spread=2.619e-32 | ||T||_F=4.746e-31 | eta<=5.544e-30 kappa<=5.974e-07 rhoR<=8.163e+03 L<=1.633e+10 h_K=1.810e-19 ball<=9.051e-26 -> PROVED_100%_EXACT
