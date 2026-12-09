@@ -29,7 +29,7 @@ This directory packages **1,322 verified updates** to the live MIT Grassmannian 
   - **66** $\mathrm{Gr}(3, m)$ rows via exact algebraic de Bruijn Pfaffian zonal LP ($\deg = 8$, 106-bit outward `DDI` 3-simplex Bernstein + active tamper test, closing up to **21.0%**).
   - **19** $\mathrm{Gr}(4, m)$ rows via exact algebraic de Bruijn Pfaffian zonal LP ($\deg = 8$, 106-bit outward `DDI` 4-simplex Bernstein + active tamper test, closing up to **7.3%**).
 - **881 / 881 (`100.0%`) newly bounded rows eliminating every blank bound cell on the table:**
-  - **389** $\mathrm{Gr}(1, m)$ (212-bit `QDI` BV3), **302** $\mathrm{Gr}(2, m)$ (106-bit `DDI` `TriangleBernstein`, with **7** $\mathrm{Gr}(2, 4)$ rows $N \in \{19..24, 36\}$ further sharpened by our 8-block $\mathrm{O}(2) \times \mathrm{O}(2)$ 3-point SDP), **148** $\mathrm{Gr}(3, m)$ (106-bit `DDI` 3-simplex Bernstein), and **42** $\mathrm{Gr}(4, m)$ (106-bit `DDI` 4-simplex Bernstein).
+  - **389** $\mathrm{Gr}(1, m)$ (212-bit `QDI` BV3), **302** $\mathrm{Gr}(2, m)$ (106-bit `DDI` `TriangleBernstein`, with **33** $\mathrm{Gr}(2, 4)$ rows across $N \in \{19..100\}$ further sharpened beyond 2-point Bachoc LP by up to `-0.0040969` (`8.0%` additional gap closed) via our 11-block $\mathrm{O}(2) \times \mathrm{O}(m-2)$ 3-point SDP (`../upper-bounds/gr2_3pt_33_beats_2pt_212qdi.txt`, 212-bit `QDI` PSD verified, deterministic 3D collapsed-flat and 6D Hodge elliptope tight-equilateral audit)), **148** $\mathrm{Gr}(3, m)$ (106-bit `DDI` 3-simplex Bernstein), and **42** $\mathrm{Gr}(4, m)$ (106-bit `DDI` 4-simplex Bernstein).
 
 ---
 

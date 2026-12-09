@@ -1,0 +1,39 @@
+# Certified Gr(2, 4) 11-Block O(2)xO(m-2) 3-Point SDP Sharpenings Strictly Beating 2-Point Bachoc LP (33 Rows across N = 19..100)
+# Engine: 11-Block O(2)xO(m-2) 3-Point SDP (W0..W10 including W8=1(x)H~_4, W9=H_1(x)H~_3, and Weyl curvature W10=1(x)V~_(2,2) for m>=6; degLvl=2, 206 vars at m=4 / 209 vars at m=6)
+# Soundness Controls (ALL PASS): O(m)-invariance maxErr=1.12e-14 | Weyl(d=3) vanish err=2.05e-15 | 42/42 Gram-PSD in 212-bit QDI (worstMinEig=4.51e-10)
+# Exact Packing Controls (ALL PASS): Gr(2,4)@4/3 (N=4), Gr(2,4)@6/5 (N=6 icosahedral), Gr(2,5)@3/2 (N=5), Gr(2,6)@8/5 (N=6, Weyl W10 active)
+# Independent Audit: 212-bit QDI PSD verified (qdi=1), 128x64 pair grid, 24,000 random/Hodge/equilateral triples + deterministic 3D collapsed-flat grid + deterministic 6D Hodge elliptope tight-equilateral surface
+# Note: MIT_BND column shows our prior 2-point Bachoc LP certified ceiling (original MIT table cell was blank); CERT_UB strictly sharpens it further.
+[GR2-3PT] Gr(2, 4) N= 19 | MIT=0.9090909090 | MIT_BND=0.9743847933 | CERT_UB=0.9702878909 | dBnd=-0.0040969 (gap_closed=  6.3%) | adjN=18.996983 qdi=1 vP=6.2e-06 vT=7.1e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 20 | MIT=0.9090909090 | MIT_BND=0.9523869600 | CERT_UB=0.9489198014 | dBnd=-0.0034672 (gap_closed=  8.0%) | adjN=19.977212 qdi=1 vP=-2.4e-06 vT=3.9e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 21 | MIT=0.8683661711 | MIT_BND=0.9333396208 | CERT_UB=0.9304938950 | dBnd=-0.0028457 (gap_closed=  4.4%) | adjN=20.991647 qdi=1 vP=2.5e-06 vT=4.0e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 22 | MIT=0.8628666150 | MIT_BND=0.9166782605 | CERT_UB=0.9141031940 | dBnd=-0.0025751 (gap_closed=  4.8%) | adjN=21.981104 qdi=1 vP=3.3e-06 vT=2.5e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 23 | MIT=0.8450645945 | MIT_BND=0.9019630930 | CERT_UB=0.9001710268 | dBnd=-0.0017921 (gap_closed=  3.1%) | adjN=22.958118 qdi=1 vP=4.5e-06 vT=1.3e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 24 | MIT=0.8371599732 | MIT_BND=0.8888941346 | CERT_UB=0.8880225380 | dBnd=-0.0008716 (gap_closed=  1.7%) | adjN=23.980089 qdi=1 vP=6.1e-06 vT=1.2e-04 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 25 | MIT=0.8275329668 | MIT_BND=0.8771949846 | CERT_UB=0.8770189171 | dBnd=-0.0001761 (gap_closed=  0.4%) | adjN=24.940660 qdi=1 vP=5.6e-06 vT=6.5e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 34 | MIT=0.7548790292 | MIT_BND=0.8076866464 | CERT_UB=0.8076478690 | dBnd=-0.0000388 (gap_closed=  0.1%) | adjN=33.996750 qdi=1 vP=8.1e-06 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 36 | MIT=0.7476820941 | MIT_BND=0.7971892352 | CERT_UB=0.7970869682 | dBnd=-0.0001023 (gap_closed=  0.2%) | adjN=35.959867 qdi=1 vP=8.5e-06 vT=2.3e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 39 | MIT=0.7095158367 | MIT_BND=0.7742916851 | CERT_UB=0.7741808844 | dBnd=-0.0001108 (gap_closed=  0.2%) | adjN=38.993511 qdi=1 vP=9.2e-06 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 41 | MIT=0.6991869839 | MIT_BND=0.7595889004 | CERT_UB=0.7595298143 | dBnd=-0.0000591 (gap_closed=  0.1%) | adjN=40.995180 qdi=1 vP=8.4e-06 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 43 | MIT=0.6873492339 | MIT_BND=0.7460528472 | CERT_UB=0.7460240834 | dBnd=-0.0000288 (gap_closed=  0.0%) | adjN=42.996231 qdi=1 vP=8.7e-06 vT=2.2e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 62 | MIT=0.5940079172 | MIT_BND=0.6462601145 | CERT_UB=0.6460303910 | dBnd=-0.0002297 (gap_closed=  0.4%) | adjN=61.998263 qdi=1 vP=1.4e-05 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 63 | MIT=0.5914380719 | MIT_BND=0.6419973065 | CERT_UB=0.6418120534 | dBnd=-0.0001853 (gap_closed=  0.4%) | adjN=62.999667 qdi=1 vP=1.3e-05 vT=2.0e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 64 | MIT=0.5887084854 | MIT_BND=0.6378204239 | CERT_UB=0.6377843533 | dBnd=-0.0000361 (gap_closed=  0.1%) | adjN=63.997618 qdi=1 vP=1.3e-05 vT=1.9e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 65 | MIT=0.5874956396 | MIT_BND=0.6340975073 | CERT_UB=0.6339495013 | dBnd=-0.0001480 (gap_closed=  0.3%) | adjN=64.991981 qdi=1 vP=1.3e-05 vT=2.2e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 66 | MIT=0.5861639708 | MIT_BND=0.6307471007 | CERT_UB=0.6302354278 | dBnd=-0.0005117 (gap_closed=  1.1%) | adjN=65.998976 qdi=1 vP=1.3e-05 vT=2.9e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 67 | MIT=0.5813744641 | MIT_BND=0.6272126294 | CERT_UB=0.6268865555 | dBnd=-0.0003261 (gap_closed=  0.7%) | adjN=66.942044 qdi=1 vP=1.3e-05 vT=2.4e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 68 | MIT=0.5747982910 | MIT_BND=0.6235203674 | CERT_UB=0.6234942621 | dBnd=-0.0000261 (gap_closed=  0.1%) | adjN=67.941636 qdi=1 vP=1.4e-05 vT=2.9e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 70 | MIT=0.5711923013 | MIT_BND=0.6172547708 | CERT_UB=0.6169285456 | dBnd=-0.0003262 (gap_closed=  0.7%) | adjN=69.997422 qdi=1 vP=1.2e-05 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 71 | MIT=0.5702493044 | MIT_BND=0.6145921084 | CERT_UB=0.6139316312 | dBnd=-0.0006605 (gap_closed=  1.5%) | adjN=70.998358 qdi=1 vP=1.4e-05 vT=2.3e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 72 | MIT=0.5694237198 | MIT_BND=0.6119453873 | CERT_UB=0.6110525005 | dBnd=-0.0008929 (gap_closed=  2.1%) | adjN=71.998239 qdi=1 vP=1.4e-05 vT=2.2e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 73 | MIT=0.5568984686 | MIT_BND=0.6087768255 | CERT_UB=0.6084321051 | dBnd=-0.0003447 (gap_closed=  0.7%) | adjN=72.932503 qdi=1 vP=1.3e-05 vT=2.5e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 74 | MIT=0.5519998993 | MIT_BND=0.6053949799 | CERT_UB=0.6053818440 | dBnd=-0.0000131 (gap_closed=  0.0%) | adjN=73.995642 qdi=1 vP=1.3e-05 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 75 | MIT=0.5483606609 | MIT_BND=0.6027490886 | CERT_UB=0.6024701422 | dBnd=-0.0002789 (gap_closed=  0.5%) | adjN=74.999439 qdi=1 vP=1.4e-05 vT=2.2e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 76 | MIT=0.5457678485 | MIT_BND=0.6000334430 | CERT_UB=0.5996226422 | dBnd=-0.0004108 (gap_closed=  0.8%) | adjN=75.992539 qdi=1 vP=1.4e-05 vT=1.9e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 78 | MIT=0.5356171905 | MIT_BND=0.5940751373 | CERT_UB=0.5940464934 | dBnd=-0.0000286 (gap_closed=  0.0%) | adjN=77.998638 qdi=1 vP=1.4e-05 vT=2.7e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 88 | MIT=0.5140990176 | MIT_BND=0.5672377505 | CERT_UB=0.5670949442 | dBnd=-0.0001428 (gap_closed=  0.3%) | adjN=87.992610 qdi=1 vP=1.4e-05 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 89 | MIT=0.5139098120 | MIT_BND=0.5648962927 | CERT_UB=0.5646596836 | dBnd=-0.0002366 (gap_closed=  0.5%) | adjN=88.987751 qdi=1 vP=1.4e-05 vT=2.2e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 90 | MIT=0.5136535627 | MIT_BND=0.5625144941 | CERT_UB=0.5622638869 | dBnd=-0.0002506 (gap_closed=  0.5%) | adjN=89.995455 qdi=1 vP=1.2e-05 vT=2.5e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 92 | MIT=0.5082900208 | MIT_BND=0.5577544373 | CERT_UB=0.5576818798 | dBnd=-0.0000726 (gap_closed=  0.1%) | adjN=91.995527 qdi=1 vP=1.3e-05 vT=2.0e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 95 | MIT=0.5044435705 | MIT_BND=0.5511682714 | CERT_UB=0.5511339493 | dBnd=-0.0000343 (gap_closed=  0.1%) | adjN=94.999551 qdi=1 vP=1.4e-05 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N=100 | MIT=0.5009815795 | MIT_BND=0.5407101256 | CERT_UB=0.5406615290 | dBnd=-0.0000486 (gap_closed=  0.1%) | adjN=99.998067 qdi=1 vP=1.3e-05 vT=2.4e-06 -> *** BEATS_MIT_BOUND ***

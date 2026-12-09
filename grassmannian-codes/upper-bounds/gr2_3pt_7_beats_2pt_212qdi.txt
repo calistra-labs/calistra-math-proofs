@@ -1,10 +1,9 @@
-# Certified Gr(2, 4) 8-Block O(2)xO(2) 3-Point SDP Sharpenings Strictly Beating 2-Point Bachoc LP
-# Engine: 8-Block O(2)xO(m-2) 3-Point SDP (186 vars, 212-bit QDI PSD verified qdi=1, exact Hodge-star collapsed-factor flats + 16,000-triple independent audit)
-# Note: MIT_BND column shows our prior 2-point Bachoc LP certified ceiling (original MIT table cell was blank); CERT_UB strictly sharpens it further.
-[GR2-3PT] Gr(2, 4) N= 19 | MIT=0.9090909090 | MIT_BND=0.9743847933 | CERT_UB=0.9703763049 | dBnd=-0.0040085 (gap_closed=  6.1%) | adjN=18.994203 qdi=1 vP=4.4e-06 vT=5.3e-05 -> *** BEATS_MIT_BOUND ***
-[GR2-3PT] Gr(2, 4) N= 20 | MIT=0.9090909090 | MIT_BND=0.9523869600 | CERT_UB=0.9493629183 | dBnd=-0.0030240 (gap_closed=  7.0%) | adjN=19.978006 qdi=1 vP=5.5e-05 vT=9.0e-05 -> *** BEATS_MIT_BOUND ***
-[GR2-3PT] Gr(2, 4) N= 21 | MIT=0.8683661711 | MIT_BND=0.9333396208 | CERT_UB=0.9308014993 | dBnd=-0.0025381 (gap_closed=  3.9%) | adjN=20.997423 qdi=1 vP=2.0e-04 vT=6.7e-05 -> *** BEATS_MIT_BOUND ***
-[GR2-3PT] Gr(2, 4) N= 22 | MIT=0.8628666150 | MIT_BND=0.9166782605 | CERT_UB=0.9143557443 | dBnd=-0.0023225 (gap_closed=  4.3%) | adjN=21.992983 qdi=1 vP=5.9e-06 vT=6.4e-05 -> *** BEATS_MIT_BOUND ***
-[GR2-3PT] Gr(2, 4) N= 23 | MIT=0.8450645945 | MIT_BND=0.9019630930 | CERT_UB=0.9008655874 | dBnd=-0.0010975 (gap_closed=  1.9%) | adjN=22.928463 qdi=1 vP=3.5e-04 vT=5.7e-06 -> *** BEATS_MIT_BOUND ***
-[GR2-3PT] Gr(2, 4) N= 24 | MIT=0.8371599732 | MIT_BND=0.8888941346 | CERT_UB=0.8880477987 | dBnd=-0.0008463 (gap_closed=  1.6%) | adjN=23.994182 qdi=1 vP=2.4e-04 vT=4.0e-05 -> *** BEATS_MIT_BOUND ***
-[GR2-3PT] Gr(2, 4) N= 36 | MIT=0.7476820941 | MIT_BND=0.7971892352 | CERT_UB=0.7969594883 | dBnd=-0.0002297 (gap_closed=  0.5%) | adjN=35.993539 qdi=1 vP=3.1e-04 vT=2.1e-06 -> *** BEATS_MIT_BOUND ***
+# Superseded by gr2_3pt_33_beats_2pt_212qdi.txt (33 certified Gr(2, 4) rows across N = 19..100).
+# Below are the original 7 rows (N in {19..24, 36}) re-verified under the upgraded 11-block O(2)xO(m-2) 3-point SDP + deterministic 3D collapsed-flat & 6D Hodge elliptope tight-equilateral audit (qdi=1).
+[GR2-3PT] Gr(2, 4) N= 19 | MIT=0.9090909090 | MIT_BND=0.9743847933 | CERT_UB=0.9702878909 | dBnd=-0.0040969 (gap_closed=  6.3%) | adjN=18.996983 qdi=1 vP=6.2e-06 vT=7.1e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 20 | MIT=0.9090909090 | MIT_BND=0.9523869600 | CERT_UB=0.9489198014 | dBnd=-0.0034672 (gap_closed=  8.0%) | adjN=19.977212 qdi=1 vP=-2.4e-06 vT=3.9e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 21 | MIT=0.8683661711 | MIT_BND=0.9333396208 | CERT_UB=0.9304938950 | dBnd=-0.0028457 (gap_closed=  4.4%) | adjN=20.991647 qdi=1 vP=2.5e-06 vT=4.0e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 22 | MIT=0.8628666150 | MIT_BND=0.9166782605 | CERT_UB=0.9141031940 | dBnd=-0.0025751 (gap_closed=  4.8%) | adjN=21.981104 qdi=1 vP=3.3e-06 vT=2.5e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 23 | MIT=0.8450645945 | MIT_BND=0.9019630930 | CERT_UB=0.9001710268 | dBnd=-0.0017921 (gap_closed=  3.1%) | adjN=22.958118 qdi=1 vP=4.5e-06 vT=1.3e-05 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 24 | MIT=0.8371599732 | MIT_BND=0.8888941346 | CERT_UB=0.8880225380 | dBnd=-0.0008716 (gap_closed=  1.7%) | adjN=23.980089 qdi=1 vP=6.1e-06 vT=1.2e-04 -> *** BEATS_MIT_BOUND ***
+[GR2-3PT] Gr(2, 4) N= 36 | MIT=0.7476820941 | MIT_BND=0.7971892352 | CERT_UB=0.7970869682 | dBnd=-0.0001023 (gap_closed=  0.2%) | adjN=35.959867 qdi=1 vP=8.5e-06 vT=2.3e-06 -> *** BEATS_MIT_BOUND ***

@@ -1,0 +1,44 @@
+Subject: Grassmannian Codes Table Updates: 17 Improved Packings (4 Exact Simplex Closures), 13 Dual-Rank Closures, 411 Upper-Bound Improvements & 881 Blank-Bound Certifications
+
+Dear Prof. Cohn,
+
+We have prepared a self-contained, independently verifiable update package for the MIT Grassmannian Codes table (https://cohn.mit.edu/grassmannian/) covering real packings in Gr(n, m) for m <= 16, 1 <= n <= floor(m/2), and N <= 100 under squared chordal distance d_c^2(P_i, P_j) = n - ||U_i^T U_j||_F^2.
+
+All packings, plain-decimal frame files, CSV summaries, upper-bound certificates, and standalone zero-dependency strict ISO C11 verifiers are hosted in a single directory:
+
+  https://github.com/calistra-labs/calistra-math-proofs/tree/main/grassmannian-codes
+
+Summary of the 1,322 verified table updates (against the live table snapshot checked 2026-12-09):
+
+1. Lower-Bound Packings (submission/lower_bounds_17_records.csv, cohn-txt/*.txt, certs/*.cert.json)
+   - 17 strictly improved lower-bound packings (margins +1.36e-9 to +1.45e-4), formatted in plain-decimal column-frame text files (cohn-txt/<m>-<n>-<N>.txt) alongside 106-bit Double-Double hex-float certificates.
+   - Each packing is verified by the standalone strict ISO C11 verifier verify_grassmannian.c (-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off), which rigorously encloses the exact polar orthonormal factor Q_i = U_i (U_i^T U_i)^{-1/2} outward from ||U_i^T U_i - I_n||_F <= 6.00e-32 (17/17 PASS, 4/4 active --tamper-test rejection).
+   - 4 permanent 100% simplex-bound closures (resolving three rows previously marked "unclear" plus Gr(2,16) N=49) via Z_2- and Z_3-equivariant 106-bit Double-Double interval Newton-Kantorovich proofs (independently verified by verify_grassmannian_kant.c, 4/4 PASS, dual 4/4 tamper rejection):
+       * Gr(3, 6),  N = 17: exact d_c^2 = 51/32   (Z_3, h_K <= 6.83e-25)
+       * Gr(3, 7),  N = 23: exact d_c^2 = 138/77  (Z_3, h_K <= 2.55e-23)
+       * Gr(2, 10), N = 28: exact d_c^2 = 224/135 (Z_2, h_K <= 7.52e-22)
+       * Gr(2, 16), N = 49: exact d_c^2 = 343/192 (Z_2, h_K <= 7.16e-20)
+
+2. Exact Dual-Rank Closures & Certified Upper Bounds (submission/upper_bounds_1305_table_updates.csv, upper-bounds/*.txt)
+   - 13 exact 100% dual-rank sub-simplex closures (1 <= N*n - m < n, n >= 2), matching d_c^2 <= n - (N*n - m)/(N - 1)^2 to < 1e-31 via explicit 106-bit Double-Double Helmert-simplex frames.
+   - 411 strict improvements over currently listed upper bounds:
+       * 198 Gr(1, m) rows via antipodal Bachoc-Vallentin 3-point SDP (deg 12, 212-bit QDI PSD verified, up to 84.2% gap closed)
+       * 128 Gr(2, m) rows via Bachoc 2-point Jack-Jacobi zonal LP (deg 10, outward 106-bit DDI TriangleBernstein + tamper test, up to 46.7% gap closed)
+       *  66 Gr(3, m) rows via algebraic de Bruijn Pfaffian zonal LP (deg 8, outward 106-bit DDI 3-simplex Bernstein + tamper test, up to 21.0% gap closed)
+       *  19 Gr(4, m) rows via algebraic de Bruijn Pfaffian zonal LP (deg 8, outward 106-bit DDI 4-simplex Bernstein + tamper test, up to 7.3% gap closed)
+   - 881 / 881 (100.0%) newly certified upper bounds eliminating every blank bound cell across the entire table (389 Gr(1,m), 302 Gr(2,m), 148 Gr(3,m), 42 Gr(4,m)), including 33 Gr(2, 4) rows (N in {19..25, 34, 36, 39, 41, 43, 62..68, 70..76, 78, 88..90, 92, 95, 100}) further sharpened beyond 2-point Bachoc LP by up to -0.0040969 (8.0% additional gap closed) using our 11-block O(2) x O(m-2) 3-point SDP (212-bit QDI PSD verified, 42/42 Gram-PSD, deterministic 3D collapsed-flat and 6D Hodge elliptope tight-equilateral audit).
+
+Quick standalone verification from a clone of grassmannian-codes/:
+  sha256sum -c SHA256SUMS.txt
+  "$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off verify_grassmannian.c -lm -o verify_grassmannian
+  ./verify_grassmannian --self-test && for f in certs/*.cert.json; do ./verify_grassmannian "$f" || exit 1; done
+  "$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off verify_grassmannian_kant.c -lm -o verify_grassmannian_kant
+  ./verify_grassmannian_kant certs/grassmannian_m6_n3_N17.cert.json 3:2:2:2:1:1:5
+  ./verify_grassmannian_kant certs/grassmannian_m7_n3_N23.cert.json 3:3:2:2:1:1:7
+  ./verify_grassmannian_kant certs/grassmannian_m10_n2_N28.cert.json 2:8:2:10:2:0:9
+  ./verify_grassmannian_kant certs/grassmannian_m16_n2_N49.cert.json 2:12:4:13:2:0:18
+
+Please let us know if any additional file formats or certificate exports would make ingesting these updates into the MIT table more convenient.
+
+Best regards,
+Calistra Research
