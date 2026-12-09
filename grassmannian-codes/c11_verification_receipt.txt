@@ -14,21 +14,23 @@
 [CONTROL-3] Gr(2,6) N=3 mutually orthogonal (exact 2): dc2=[1.9999999999999998, 2.0000000000000004] ortho<=3.07e-144 -> PASS
 === SELF-TEST ALL PASS ===
 
-=== Active 4/4 Tamper Test on certs/grassmannian_m11_n4_N70.cert.json ===
+=== Active 4/4 Tamper Test on certs/grassmannian_m11_n4_N56.cert.json ===
   [TAMPER-1 ortho-shrink 0.92x] REJECTED (PASS) (REJECTED: Frame 0 orthogonality defect ||U_i^T U_i - I||_F <= 3.072000e-01 >= 0.25)
   [TAMPER-2 rank-deficient/singular] REJECTED (PASS) (REJECTED: Frame 0 orthogonality defect ||U_i^T U_i - I||_F <= 1.414214e+00 >= 0.25)
-  [TAMPER-3 subspace collision] REJECTED (PASS) (REJECTED: certified dc2_lo=-0.000000000000000 does NOT strictly exceed mit_dc2=2.545027392000000)
-  [TAMPER-4 forged baseline +1e-11] REJECTED (PASS) (REJECTED: certified dc2_lo=2.545172652209887 does NOT strictly exceed mit_dc2=2.545172652219888)
+  [TAMPER-3 subspace collision] REJECTED (PASS) (REJECTED: certified dc2_lo=-0.000000000000000 does NOT strictly exceed mit_dc2=2.591445724500000)
+  [TAMPER-4 forged baseline +1e-11] REJECTED (PASS) (REJECTED: certified dc2_lo=2.591459244534568 does NOT strictly exceed mit_dc2=2.591459244544569)
 [TAMPER-SUMMARY] 4 / 4 attacks REJECTED
 
-=== All 10 World-Record Certificates ===
+=== All 12 World-Record Certificates ===
 [PASS] Gr(5,10) N=50 | dc2_lo=2.5507821711974179 dc2_hi=2.5507821711974188 | MIT=2.5507773133 (delta=+0.000004857897) | ortho<=4.94e-32 polar<=2.47e-32 worst=(5,16) | VERIFIED
 [PASS] Gr(3,11) N=46 | dc2_lo=2.2303023100586179 dc2_hi=2.2303023100586188 | MIT=2.2303003617 (delta=+0.000001948359) | ortho<=4.54e-32 polar<=2.27e-32 worst=(4,34) | VERIFIED
 [PASS] Gr(4,11) N=55 | dc2_lo=2.5925717903689511 dc2_hi=2.5925717903689520 | MIT=2.5925557084 (delta=+0.000016081969) | ortho<=5.97e-32 polar<=2.99e-32 worst=(19,46) | VERIFIED
+[PASS] Gr(4,11) N=56 | dc2_lo=2.5914592445345677 dc2_hi=2.5914592445345686 | MIT=2.5914457245 (delta=+0.000013520035) | ortho<=4.86e-32 polar<=2.43e-32 worst=(48,52) | VERIFIED
 [PASS] Gr(4,11) N=70 | dc2_lo=2.5451726522098874 dc2_hi=2.5451726522098883 | MIT=2.5450273920 (delta=+0.000145260210) | ortho<=5.38e-32 polar<=2.69e-32 worst=(45,62) | VERIFIED
 [PASS] Gr(3,12) N=52 | dc2_lo=2.2941076808199377 dc2_hi=2.2941076808199385 | MIT=2.2940953553 (delta=+0.000012325520) | ortho<=4.12e-32 polar<=2.06e-32 worst=(22,50) | VERIFIED
 [PASS] Gr(4,12) N=63 | dc2_lo=2.7096360593096018 dc2_hi=2.7096360593096027 | MIT=2.7096251698 (delta=+0.000010889510) | ortho<=6.00e-32 polar<=3.00e-32 worst=(23,32) | VERIFIED
+[PASS] Gr(4,12) N=64 | dc2_lo=2.7087237096442740 dc2_hi=2.7087237096442749 | MIT=2.7087223356 (delta=+0.000001374044) | ortho<=5.39e-32 polar<=2.69e-32 worst=(20,47) | VERIFIED
 [PASS] Gr(4,12) N=66 | dc2_lo=2.7066156120126164 dc2_hi=2.7066156120126172 | MIT=2.7065918448 (delta=+0.000023767213) | ortho<=4.44e-32 polar<=2.22e-32 worst=(29,41) | VERIFIED
 [PASS] Gr(4,12) N=67 | dc2_lo=2.7054237156738146 dc2_hi=2.7054237156738155 | MIT=2.7054146831 (delta=+0.000009032574) | ortho<=5.15e-32 polar<=2.58e-32 worst=(7,25) | VERIFIED
 [PASS] Gr(2,16) N=49 | dc2_lo=1.7864580671127752 dc2_hi=1.7864580671127757 | MIT=1.7864578813 (delta=+0.000000185813) | ortho<=3.94e-32 polar<=1.97e-32 worst=(7,12) | VERIFIED
-[PASS] Gr(4,8) N=31 | dc2_lo=2.0666666578815160 dc2_hi=2.0666666578815169 | MIT=2.0666662978 (delta=+0.000000360082) | ortho<=3.87e-32 polar<=1.94e-32 worst=(4,20) | VERIFIED
+[PASS] Gr(4,8) N=31 | dc2_lo=2.0666666628521670 dc2_hi=2.0666666628521679 | MIT=2.0666662978 (delta=+0.000000365052) | ortho<=4.71e-32 polar<=2.36e-32 worst=(5,16) | VERIFIED
