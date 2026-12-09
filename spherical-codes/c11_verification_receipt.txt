@@ -7,9 +7,14 @@
 [PASS] tamper_2_projective_antipodal      rejected=1 upper=1.000000
 [PASS] tamper_3_zero_vector_rejected      rejected=1 msg=degenerate/zero norm at point 3
 [PASS] tamper_4_forged_dd_claim_&_hex     rejected=1 bad_hex=1 msg=certified upper bound 0.5 exceeds CLAIM_UPPER_HEX 0.5
-[CERTIFIED] certs/spherical_code_n4_N494.csc1 mode=SPHERICAL n=4 N=494 upper=0.9316355373959162 (hex=0x1.dcff5549d04ep-1 -0x1.9a39fb64f152ap-56 rad=1.421e-33) worst=(246,338) edges=1217 rattlers=37 beat_baseline=1 baseline=0.931637578863
-[CERTIFIED] certs/spherical_code_n7_N651.csc1 mode=SPHERICAL n=7 N=651 upper=0.72710355095733681 (hex=0x1.7446eaa8559f5p-1 0x1.2259630bff71ep-57 rad=3.046e-34) worst=(237,354) edges=3210 rattlers=80 beat_baseline=1 baseline=0.727103550977
-[CERTIFIED] certs/spherical_code_n7_N722.csc1 mode=SPHERICAL n=7 N=722 upper=0.74146875743919138 (hex=0x1.7ba1cb006a06ep-1 0x1.1292db3fc3101p-56 rad=6.735e-34) worst=(628,638) edges=3257 rattlers=120 beat_baseline=1 baseline=0.741468757495
-[CERTIFIED] certs/spherical_code_n7_N748.csc1 mode=SPHERICAL n=7 N=748 upper=0.7421433081926665 (hex=0x1.7bfa352b43f8p-1 0x1.ad7e83f89063cp-56 rad=1.443e-33) worst=(124,468) edges=2990 rattlers=97 beat_baseline=1 baseline=0.742143443826
+[CERTIFIED] certs/spherical_code_n12_N539.csc1 mode=SPHERICAL n=12 N=539 upper=0.48321460652084242 (hex=0x1.eecfcf4fd37bbp-2 0x1.d26138c006209p-56 rad=1.896e-34) worst=(494,509) edges=5640 rattlers=0 beat_baseline=1 baseline=0.483214606577
+[CERTIFIED] certs/spherical_code_n13_N309.csc1 mode=SPHERICAL n=13 N=309 upper=0.3611064687256465 (hex=0x1.71c5e4e633ea5p-2 -0x1.c20c365d40816p-57 rad=3.154e-34) worst=(15,30) edges=3535 rattlers=33 beat_baseline=1 baseline=0.361106468820
+[CERTIFIED] certs/spherical_code_n14_N376.csc1 mode=SPHERICAL n=14 N=376 upper=0.3773505603158277 (hex=0x1.82682f6ebc2a6p-2 0x1.2e6e5e05b511cp-57 rad=3.202e-34) worst=(50,227) edges=3646 rattlers=20 beat_baseline=1 baseline=0.377350561147
+[CERTIFIED] certs/spherical_code_n14_N383.csc1 mode=SPHERICAL n=14 N=383 upper=0.37750970310086107 (hex=0x1.8291e752f6a62p-2 -0x1.2e0ed0d71ec5p-58 rad=1.170e-34) worst=(194,212) edges=6806 rattlers=18 beat_baseline=1 baseline=0.377509703439
+[CERTIFIED] certs/spherical_code_n4_N494.csc1 mode=SPHERICAL n=4 N=494 upper=0.93163553738885019 (hex=0x1.dcff5549c0c43p-1 0x1.3b93a9765cb7p-55 rad=7.992e-34) worst=(246,338) edges=1217 rattlers=37 beat_baseline=1 baseline=0.931637578863
+[CERTIFIED] certs/spherical_code_n7_N651.csc1 mode=SPHERICAL n=7 N=651 upper=0.72710355095724744 (hex=0x1.7446eaa8556dp-1 -0x1.5949b1f04efffp-57 rad=1.356e-35) worst=(125,137) edges=3210 rattlers=80 beat_baseline=1 baseline=0.727103550977
+[CERTIFIED] certs/spherical_code_n7_N722.csc1 mode=SPHERICAL n=7 N=722 upper=0.74146875743914853 (hex=0x1.7ba1cb0069eecp-1 -0x1.0dfaf4e1d47b5p-56 rad=7.459e-34) worst=(55,593) edges=3257 rattlers=120 beat_baseline=1 baseline=0.741468757495
+[CERTIFIED] certs/spherical_code_n7_N748.csc1 mode=SPHERICAL n=7 N=748 upper=0.74214330819265828 (hex=0x1.7bfa352b43f36p-1 0x1.7d3c4d486f515p-55 rad=1.671e-33) worst=(169,404) edges=2990 rattlers=97 beat_baseline=1 baseline=0.742143443826
 [CERTIFIED] certs/spherical_code_n8_N300.csc1 mode=SPHERICAL n=8 N=300 upper=0.58592484243289344 (hex=0x1.2bfe57485392fp-1 0x1.5f6ce7f1cdca5p-55 rad=2.757e-33) worst=(123,125) edges=1793 rattlers=29 beat_baseline=1 baseline=0.585924842666
+[CERTIFIED] certs/spherical_code_n9_N613.csc1 mode=SPHERICAL n=9 N=613 upper=0.60490640170060628 (hex=0x1.35b64ab8e3e9cp-1 0x1.8ec43cfe29f8ap-55 rad=1.079e-34) worst=(117,171) edges=3673 rattlers=16 beat_baseline=1 baseline=0.604906401786
 VERDICT: PASS (0 failures)
