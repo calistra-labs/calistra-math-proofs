@@ -133,4 +133,6 @@ Applying exact involution-rank (`L_4 = min(n, a+b, 2c, m-n)`), `Z_3` quadratic t
 - `upper-bounds/` — Certified upper-bound & exact dual-rank closure receipts (1,305 unique open MIT rows: 13 exact dual-rank closures, 411 strict beats of Cohn's listed bounds across $n=1,2,3,4$, and 881/881 = 100% of all blank-bound rows across the entire table).
 - `c11_verification_receipt.txt` — Standalone C11 polar-enclosure self-test, 4/4 tamper-test, and 17/17 record verification log.
 - `kant_c11_verification_receipt.txt` — Standalone C11 Newton–Kantorovich 4/4 exact-closure proofs and dual 4/4 tamper-test receipt (`Z_3` and `Z_2`).
-- `SHA256SUMS.txt` — SHA-256 checksums for all 48 verified files in `grassmannian-codes/`.
+- `upper-bounds/gr2_3pt_7_beats_2pt_212qdi.txt` — 8-block $\mathrm{O}(2)\times\mathrm{O}(2)$ 3-point SDP sharpenings (212-bit `QDI` PSD verified) strictly beating 2-point Bachoc LP on 7 $\mathrm{Gr}(2,4)$ rows ($N\in\{19..24, 36\}$, up to `-0.00401` sharper).
+- `submission/` — Ready-to-submit Henry Cohn MIT table package (`COHN_SUBMISSION_COVER.md`, `lower_bounds_17_records.csv`, and `upper_bounds_1305_table_updates.csv` integrating all 7 3-point $\mathrm{Gr}(2,4)$ sharpenings).
+- `SHA256SUMS.txt` — SHA-256 checksums for all 52 verified files in `grassmannian-codes/`.
