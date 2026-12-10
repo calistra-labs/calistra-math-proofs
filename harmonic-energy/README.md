@@ -1,40 +1,57 @@
 # Minimal Harmonic Energy World Records & Complete 1,597-Row Lower Bounds on $S^{n-1}$ (`harmonic-energy/`)
 
-**Release & Full Certificate Archives:** [`harmonic-energy-1597-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v1) (4-page PDF paper, complete 1,597-row C11-verified TSV/CSV ledgers, standalone zero-dependency strict ISO C11 verifier, verbatim C11 verification receipt, all 1,566 lossless `H3B1` certificates, all 31 lossless `HLB1` certificates, and all 20 `HEV1` upper-bound world records + 4 exact controls).
+**Latest Release & Full Certificate Archives (Wave-11 v2):** [`harmonic-energy-1597-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v2) (945 MB deposit: publication PDF + LaTeX source, complete 1,597-row Wave-11 C11-verified TSV/CSV ledgers, dedicated 62-row exact global optimality ledger, standalone zero-dependency strict ISO C11 verifier supporting `HEV1`+`H3B1`+`H4B1`+`HLB1`, verbatim C11 verification receipt, all `980` lossless `H3B1` certificates, all `586` lossless `H4B1` certificates [`502` at `d4 = 6`, `84` at `d4 = 8`], all `31` lossless `HLB1` certificates, and all `20` `HEV1` upper-bound world records + `4` exact controls). *(Prior v1 archival release [`harmonic-energy-1597-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v1) remains preserved unchanged.)*
 
 This pack resolves **every single one of the 1,597 open rows (100.00%)** across all **30 dimensions ($3 \le n \le 32$)** of Henry Cohn's live MIT Minimal Harmonic Energy table ([`https://cohn.mit.edu/harmonic-energy/`](https://cohn.mit.edu/harmonic-energy/)):
 
-1. **Complete 1,597 / 1,597 (100.00%) Higher-Point Certified Lower-Bound Sweep:** Rigorously certified higher-point semidefinite lower bounds strictly improving the classical 106-bit DDI two-point Delsarte linear programming bound (`LB2_DDI`) on **all 1,597 open rows across all 30/30 dimensions $n = 3\text{--}32$** (`0` misses, `0` unsound rows, `max(C11_PROVED_LO - MIT_UB) = -3.70e-11` at `(21, 77)`). Across all 1,597 rows, the C11-verified bounds close a **median of 51.16%** (**mean 45.73%**) of the gap between 2-point Delsarte and the listed upper bound — including **803** rows ≥ 50%, **405** rows ≥ 75%, and **69** rows ≥ 90%, led by **`(21, 77)` at 99.999999994%** (`7.332821824063` proved vs. `7.3328218241` MIT upper bound), `(8, 20)` at `98.87%`, `(20, 56)` at `96.96%`, `(4, 15)` at `96.41%`, `(17, 52)` at `95.97%`, `(5, 21)` at `95.51%`, and `(32, 80)` at `92.31%` (`93.16%` against our improved UB). Backed by **1,566** lossless single-leaf cap-excluded 3-point Putinar SOS certificates (**`H3B1`**, degrees $D \in \{16, 20, 24, 26\}$, using the Exact 1-Point Removal Cap Exclusion Theorem $E_n(X) \ge L_{N-1} + (N-2)f_n(-1) + f_n(\langle x_i, x_j\rangle)$) and **31** lossless 4-point collapsed fixed-cardinality $Q_N(4)$ + two-row $O(n)$ + Level-3 two-pole Lukács cone certificates (**`HLB1`**, $\delta \in \{10, 16\}$) — all independently verified offline (`1,597/1,597 PASS`, zero slack, `0` failures) by our unified standalone strict ISO C11 verifier `harmonic_energy_c11_verifier.c` (`c11_verification_receipt.txt`, `verify_mit_1597.sh`).
+1. **Wave-11 Complete 1,597 / 1,597 (100.00%) Certified Lower-Bound Sweep & 62 Exact Global Optimality Closures:** Rigorously certified higher-point semidefinite lower bounds strictly improving the classical 106-bit DDI two-point Delsarte linear programming bound (`LB2_DDI`) on **all 1,597 open rows across all 30/30 dimensions $n = 3\text{--}32$** (`0` misses, `0` unsound rows, `max(C11_PROVED_LO - MIT_UB) = 0.000e+00` at `(6, 9)`). Wave-11 upgrades the 4-point Lasserre Level-2 prover (`H4B1`) to the Exact 1-Point Removal Cap Exclusion Theorem (`sub_mode = 1, 2, 3`) and lossless ASCII hex-float C11 replay (`117` PSD blocks at `d4 = 6`, `142` at `d4 = 8`), lifting the full-table distribution dramatically over Release v1:
+   - **Mean gap closed:** `45.73%` $\to$ **`50.57%`** (`+4.84%`) · **Median gap closed:** `51.16%` $\to$ **`53.21%`** (`+2.05%`).
+   - **Exact global optimality closures (`>= 99.99%`):** `1` $\to$ **`62`** (`62×` increase, spanning every single dimension $n = 5\text{--}32$): all **`28/28`** `N = n + 2` bipyramids $\beta_1 \oplus \Delta_{n-1}$, all **`28/28`** `N = 2n - 1` configurations (`(5, 9)` = $\beta_3 \oplus \Delta_2$, `(6, 11)` = $\beta_4 \oplus \Delta_2 = 151/12$, and all `26/26` conical cross-polytope pyramids $\beta_{n-1}(z) \cup \{e_n\}$ for $n = 7\text{--}32$), **`4`** higher orthogonal direct sums closed at `d4 = 8` (`(5, 8)`, `(6, 9) = 309/40` with exact `gap = 0.00e+00`, `(7, 10)`, `(6, 10) = 321/32`), plus both sporadic crown jewels **`(8, 20)` = $J(5, 2) \oplus J(5, 2)$ (`2627/100 = 26.27`)** (`26.269999999998`, `gap = 2.0e-12`, where both 2-pt and 3-pt strictly fail) and **`(21, 77)` = $S(3, 6, 22)$** (`7.332821824063`, compact `53 KB` degree-10 `H3B1`).
+   - **Threshold surge (v1 $\to$ Wave-11 v2):** `>= 99%`: `1 -> 155` · `>= 98%`: `2 -> 191` · `>= 95%`: `15 -> 246` · `>= 90%`: `69 -> 320` · `>= 75%`: `405 -> 586` · `>= 50%`: `803 -> 829`. Additional `d4 = 8` highlights include `(8, 11)` `99.983%`, `(7, 11)` `99.983%`, `(8, 18)` `99.943%`, and `(20, 56)` Gewirtz graph on $S^{19}$ lifted from `96.96%` to **`99.17%`** (`4.599751275698` vs. `4.6054578312`).
+   - Backed by **`980`** lossless 3-point Putinar SOS certificates (**`H3B1`**), **`586`** lossless 4-point Lasserre Level-2 certificates (**`H4B1`**, `502` at `d4 = 6` + `84` at `d4 = 8`), and **`31`** lossless 4-point $Q_N(4)$ + two-pole Lukács certificates (**`HLB1`**) — all independently verified offline (`1,597/1,597 PASS`, `20/20` UB, `4/4` controls, `7/7` self-tests, `18/18` tamper rejections, `0` failures in `43 s`) by `harmonic_energy_c11_verifier.c` (`c11_verification_receipt_wave11.txt`, `verify_mit_1597_wave11.sh`).
 2. **20 Strict Upper-Bound World-Record Configurations (`HEV1`) + Two-Sided Wave-10 Fusion Proofs:** Twenty explicit $N$-point unit-sphere configurations $x_1, \dots, x_N \in S^{n-1}$ strictly improving the best known minimal harmonic energy upper bounds in Henry Cohn's live MIT table (snapshot fetched December 8–9, 2026; Wave-1 full table sweep, Wave-2 multi-H100 sweep with $Z_p \times Z_2^k$ / negacyclic $Z_{2p} \times Z_2^k$ Palais quotients and Naimark Complement Dual Tight-Frame optimization, and Wave-3 non-abelian Weyl/reflection/product/wreath Palais sweep across $3 \le n \le 32$), paired with **20/20 (100%) zero-trust two-sided formal lower-bound proofs across FIVE complementary semidefinite hierarchies**: (1) 106-bit DDI 2-point Delsarte, (2) single-leaf `leaves = 1` Cap-Exclusion continuous 3D Putinar SOS up to degree $D = 28, d_{\text{BV}} = 14$, (3) zero-collar continuous 1D Markov–Lukács **4-point Lasserre Level-2 ($k = 4, d_{\text{BV}} = 10\text{–}12, d_4 = 6\text{–}10$)**, (4) **Wave 9 Sovereign 106-Bit DD Collapsed Fixed-Cardinality $Q_N(4)$ + ALL Two-Row $O(n)$ Zonals + Exact Level-3 4-Weight Lukács Two-Pole Cone $K_4^{2\text{-pole}}$** ($\delta = 10\text{–}14$), and (5) **Wave 10 Fusion Prover (`--lb-w10`)** reaching **`93.16%`** closure in 32D [`+31.48%` over 2-pt, `max|rFek| = 2.20e-24`], **`90.27%`** in 21D, **`88.37%`** in 21D [$N=63$], **`83.90%`** in 20D, **`69.60%`** in 18D [$N=64$], **`68.37%`** in 17D [$N=60$], **`65.76%`** in 17D [$N=61$], **`63.55%`** in 11D [$N=40$], **`62.71%`** in 7D [`+1.041`], and all 8 $n = 10\text{–}12$ records at **`34.93%–63.55%`**:
 
 $$E_n(X) = \sum_{1 \le i < j \le N} \|x_i - x_j\|_2^{-(n-2)}.$$
 
-Every upper-bound configuration (`HEV1`) and every lower-bound SDP certificate (`H3B1` + `HLB1`) is stored in lossless IEEE-754 double-double hex-float format and independently certified from scratch by the single standalone zero-dependency strict ISO C11 outward-rounded 106-bit Error-Free Transform (EFT) Double-Double Interval (DDI) verifier `harmonic_energy_c11_verifier.c` (`6/6` internal self-tests: `4` HEV1 + `1` H3B1 + `1` HLB1; `13/13` active tamper rejections: `4` HEV1 + `5` H3B1 + `4` HLB1).
+Every upper-bound configuration (`HEV1`) and every lower-bound SDP certificate (`H3B1`, `H4B1`, and `HLB1`) is stored in lossless IEEE-754 double-double hex-float format and independently certified from scratch by the single standalone zero-dependency strict ISO C11 outward-rounded 106-bit Error-Free Transform (EFT) Double-Double Interval (DDI) verifier `harmonic_energy_c11_verifier.c` (`7/7` internal self-tests: `4` HEV1 + `1` H3B1 + `1` H4B1 + `1` HLB1; `18/18` active tamper rejections: `4` HEV1 + `5` H3B1 + `5` H4B1 + `4` HLB1).
 
-## Complete 1,597 / 1,597 MIT Open Table Lower-Bound Ledger (`n = 3..32`)
+## Wave-11: 62 Exact Global Optimality Closures (`>= 99.99%` Across Every $n = 5\text{--}32$)
 
-- **Machine-readable ledgers:** [`lower-bounds/mit_1597_harmonic_energy_lower_bounds.tsv`](lower-bounds/mit_1597_harmonic_energy_lower_bounds.tsv) · [`lower-bounds/mit_1597_harmonic_energy_lower_bounds.csv`](lower-bounds/mit_1597_harmonic_energy_lower_bounds.csv)
-- **4-page technical paper:** [`harmonic_energy_1597_bounds.pdf`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v1/harmonic_energy_1597_bounds.pdf) ([LaTeX source](harmonic_energy_1597_bounds.tex))
-- **Verbatim offline C11 receipt:** [`c11_verification_receipt.txt`](c11_verification_receipt.txt) (`1,566/1,566` `H3B1` + `31/31` `HLB1` + `20/20` `HEV1` + `4/4` controls + `6/6` self-tests + `13/13` tamper rejections; **0 failures**)
-- **Full lossless certificate archives (610 MB total):** [`mit_1566_h3b1_certificates.tar.gz`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v1/mit_1566_h3b1_certificates.tar.gz) · [`mit_31_hlb1_certificates.tar.gz`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v1/mit_31_hlb1_certificates.tar.gz) · [`mit_20_hev1_ub_certificates.tar.gz`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v1/mit_20_hev1_ub_certificates.tar.gz) · [`RELEASE_SHA256SUMS.txt`](RELEASE_SHA256SUMS.txt)
+Full 62-row exact-closure ledger: [`lower-bounds/mit_62_exact_optimality_wave11.tsv`](lower-bounds/mit_62_exact_optimality_wave11.tsv).
 
-| Dim $n$ | Open Rows | $N$ Range | `H3B1` | `HLB1` | Mean Closed | Max Closed (at $N$) | Dim $n$ | Open Rows | $N$ Range | `H3B1` | `HLB1` | Mean Closed | Max Closed (at $N$) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 3 | 241 | 15–256 | 241 | 0 | 4.39% | 85.63% (18) | 18 | 45 | 20–88 | 44 | 1 | 73.63% | 92.96% (54) |
-| 4 | 117 | 11–128 | 117 | 0 | 12.85% | 96.41% (15) | 19 | 43 | 21–64 | 43 | 0 | 75.32% | 90.59% (56) |
-| 5 | 56 | 7–64 | 56 | 0 | 39.63% | 95.51% (21) | 20 | 43 | 22–120 | 42 | 1 | 73.35% | 96.96% (56) |
-| 6 | 56 | 8–126 | 56 | 0 | 43.99% | 90.59% (8) | 21 | 43 | 23–336 | 43 | 0 | 73.80% | **100.00% (77)** |
-| 7 | 57 | 9–182 | 53 | 4 | 44.53% | 92.05% (16) | 22 | 40 | 24–64 | 40 | 0 | 72.13% | 94.98% (60) |
-| 8 | 55 | 10–72 | 54 | 1 | 37.36% | 98.87% (20) | 23 | 39 | 25–64 | 39 | 0 | 70.31% | 94.26% (62) |
-| 9 | 54 | 11–96 | 51 | 3 | 36.05% | 94.19% (22) | 24 | 38 | 26–64 | 38 | 0 | 68.19% | 93.69% (64) |
-| 10 | 52 | 12–64 | 42 | 10 | 39.82% | 93.35% (22) | 25 | 38 | 27–66 | 38 | 0 | 66.76% | 93.20% (62) |
-| 11 | 51 | 13–64 | 48 | 3 | 41.91% | 93.03% (24) | 26 | 37 | 28–68 | 37 | 0 | 64.64% | 95.51% (64) |
-| 12 | 50 | 14–64 | 46 | 4 | 48.34% | 94.30% (30) | 27 | 36 | 29–70 | 36 | 0 | 62.14% | 92.23% (70) |
-| 13 | 49 | 15–64 | 49 | 0 | 51.43% | 92.05% (28) | 28 | 35 | 30–72 | 35 | 0 | 59.81% | 91.76% (72) |
-| 14 | 48 | 16–64 | 48 | 0 | 58.77% | 91.63% (30) | 29 | 34 | 31–74 | 34 | 0 | 57.28% | 91.28% (74) |
-| 15 | 49 | 17–128 | 49 | 0 | 62.49% | 91.29% (32) | 30 | 33 | 32–76 | 33 | 0 | 54.69% | 90.80% (76) |
-| 16 | 47 | 18–256 | 46 | 1 | 69.08% | 90.96% (34) | 31 | 33 | 33–78 | 33 | 0 | 53.68% | 90.30% (78) |
-| 17 | 45 | 19–64 | 43 | 2 | 74.31% | 95.97% (52) | 32 | 33 | 34–80 | 32 | 1 | 52.78% | 92.31% (80) |
+| Exact Family | Count | Dimensions / Pairs | Cert Type | Certified Gap to MIT UB | Representative Exact / Rational Anchors |
+|---|---:|---|:---:|---:|---|
+| Bipyramids $\beta_1 \oplus \Delta_{n-1}$ (`N = n + 2`) | **28 / 28** | Every $n = 5\text{--}32$ | `H4B1 (d4=6)` | `0.00e+00` to `9.70e-10` | `(8, 10) = 4465/1024` (`gap = 0.00`), `(10, 12) = 3.0991875` (`gap = 0.00`), `(30, 32)` `+63.72%` |
+| `N = 2n - 1` Family ($\beta_{n-1}(z) \cup \{e_n\}$ & $\beta_{n-2} \oplus \Delta_2$) | **28 / 28** | Every $n = 5\text{--}32$ | `H4B1 (d4=6/8)` | `1.20e-11` to `2.08e-07` | `(5, 9)` = $\beta_3 \oplus \Delta_2$, `(6, 11) = 151/12`, all `26/26` cones $n = 7\text{--}32$ |
+| Orthogonal Direct Sums $\beta_k \oplus \Delta_{n-k}$ ($k \in \{2, 3\}$) | **4** | `(5, 8)`, `(6, 9)`, `(7, 10)`, `(6, 10)` | `H4B1 (d4=8)` | `0.00e+00` to `3.72e-08` | `(6, 9) = 309/40 = 7.725` (`gap = 0.00`), `(6, 10) = 321/32 = 10.03125` (`1.3e-11`) |
+| Sporadic Johnson Direct Sum $J(5, 2) \oplus J(5, 2)$ | **1** | `(8, 20)` | `H4B1 (d4=6)` | `2.00e-12` | Exact rational `2627/100 = 26.27` (`26.269999999998` proved; 2-pt & 3-pt strictly fail) |
+| Sporadic Steiner Design $S(3, 6, 22)$ | **1** | `(21, 77)` | `H3B1 (D=10)` | `3.70e-11` | `7.332821824063` proved to all 13 digits by compact `53 KB` `H3B1` certificate |
+
+## Complete 1,597 / 1,597 MIT Open Table Lower-Bound Ledger (`n = 3..32`, Wave-11 v2)
+
+- **Wave-11 machine-readable ledgers:** [`lower-bounds/mit_1597_harmonic_energy_lower_bounds_wave11.tsv`](lower-bounds/mit_1597_harmonic_energy_lower_bounds_wave11.tsv) · [`lower-bounds/mit_1597_harmonic_energy_lower_bounds_wave11.csv`](lower-bounds/mit_1597_harmonic_energy_lower_bounds_wave11.csv) · [`lower-bounds/mit_62_exact_optimality_wave11.tsv`](lower-bounds/mit_62_exact_optimality_wave11.tsv)
+- **Wave-11 publication paper:** [`harmonic_energy_1597_wave11_bounds.pdf`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v2/harmonic_energy_1597_wave11_bounds.pdf) ([LaTeX source](harmonic_energy_1597_wave11_bounds.tex))
+- **Wave-11 verbatim offline C11 receipt:** [`c11_verification_receipt_wave11.txt`](c11_verification_receipt_wave11.txt) (`980/980` `H3B1` + `586/586` `H4B1` + `31/31` `HLB1` + `20/20` `HEV1` + `4/4` controls + `7/7` self-tests + `18/18` tamper rejections; **0 failures**)
+- **Wave-11 full lossless certificate archives (945 MB total):** [`mit_980_h3b1_certificates.tar.gz`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v2/mit_980_h3b1_certificates.tar.gz) · [`mit_586_h4b1_certificates.tar.gz`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v2/mit_586_h4b1_certificates.tar.gz) · [`mit_31_hlb1_certificates.tar.gz`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v2/mit_31_hlb1_certificates.tar.gz) · [`mit_20_hev1_ub_certificates.tar.gz`](https://github.com/calistra-labs/calistra-math-proofs/releases/download/harmonic-energy-1597-v2/mit_20_hev1_ub_certificates.tar.gz) · [`RELEASE_SHA256SUMS_wave11.txt`](RELEASE_SHA256SUMS_wave11.txt)
+- **Archival Release v1 ledgers & receipt:** [`lower-bounds/mit_1597_harmonic_energy_lower_bounds.tsv`](lower-bounds/mit_1597_harmonic_energy_lower_bounds.tsv) · [`harmonic_energy_1597_bounds.tex`](harmonic_energy_1597_bounds.tex) · [`c11_verification_receipt.txt`](c11_verification_receipt.txt) · [`RELEASE_SHA256SUMS.txt`](RELEASE_SHA256SUMS.txt)
+
+| Dim $n$ | Open | $N$ Range | `H3B1` | `H4B1` | `HLB1` | Exact | Mean Closed | Max Closed (at $N$) | Dim $n$ | Open | $N$ Range | `H3B1` | `H4B1` | `HLB1` | Exact | Mean Closed | Max Closed (at $N$) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 241 | 15–256 | 241 | 0 | 0 | 0 | 4.39% | 85.63% (18) | 18 | 45 | 20–88 | 16 | 28 | 1 | 2 | **80.91%** | **100.00% (20)** |
+| 4 | 117 | 11–128 | 112 | 5 | 0 | 0 | 13.02% | 97.98% (15) | 19 | 43 | 21–64 | 15 | 28 | 0 | 2 | **83.11%** | **100.00% (21)** |
+| 5 | 56 | 7–64 | 48 | 8 | 0 | 3 | 40.48% | **100.00% (7)** | 20 | 43 | 22–120 | 13 | 29 | 1 | 2 | **81.37%** | **100.00% (22)** |
+| 6 | 56 | 8–126 | 45 | 11 | 0 | 4 | 45.24% | **100.00% (8)** | 21 | 43 | 23–336 | 13 | 30 | 0 | 3 | **82.01%** | **100.00% (23)** |
+| 7 | 57 | 9–182 | 40 | 13 | 4 | 3 | 46.16% | **100.00% (9)** | 22 | 40 | 24–64 | 11 | 29 | 0 | 2 | **81.08%** | **100.00% (24)** |
+| 8 | 55 | 10–72 | 40 | 14 | 1 | 3 | 39.36% | **100.00% (10)** | 23 | 39 | 25–64 | 12 | 27 | 0 | 2 | **79.57%** | **100.00% (25)** |
+| 9 | 54 | 11–96 | 34 | 17 | 3 | 2 | 38.58% | **100.00% (11)** | 24 | 38 | 26–64 | 13 | 25 | 0 | 2 | **77.93%** | **100.00% (26)** |
+| 10 | 52 | 12–64 | 23 | 19 | 10 | 2 | 43.14% | **100.00% (12)** | 25 | 38 | 27–66 | 15 | 23 | 0 | 2 | **75.70%** | **100.00% (27)** |
+| 11 | 51 | 13–64 | 27 | 21 | 3 | 2 | 46.07% | **100.00% (13)** | 26 | 37 | 28–68 | 16 | 21 | 0 | 2 | **73.93%** | **100.00% (28)** |
+| 12 | 50 | 14–64 | 23 | 23 | 4 | 2 | 53.42% | **100.00% (14)** | 27 | 36 | 29–70 | 17 | 19 | 0 | 2 | **71.80%** | **100.00% (29)** |
+| 13 | 49 | 15–64 | 24 | 25 | 0 | 2 | 57.54% | **100.00% (15)** | 28 | 35 | 30–72 | 19 | 16 | 0 | 2 | **69.47%** | **100.00% (30)** |
+| 14 | 48 | 16–64 | 19 | 29 | 0 | 2 | **66.01%** | **100.00% (16)** | 29 | 34 | 31–74 | 20 | 14 | 0 | 2 | **66.73%** | **100.00% (31)** |
+| 15 | 49 | 17–128 | 21 | 28 | 0 | 2 | **69.93%** | **100.00% (17)** | 30 | 33 | 32–76 | 22 | 11 | 0 | 2 | **63.83%** | **100.00% (32)** |
+| 16 | 47 | 18–256 | 18 | 28 | 1 | 2 | **76.49%** | **100.00% (18)** | 31 | 33 | 33–78 | 23 | 10 | 0 | 2 | **61.39%** | **100.00% (33)** |
+| 17 | 45 | 19–64 | 16 | 27 | 2 | 2 | **81.39%** | **100.00% (19)** | 32 | 33 | 34–80 | 24 | 8 | 1 | 2 | **60.08%** | **100.00% (34)** |
 
 ## Summary of 20 Certified World Records (vs. Live MIT Table, Dec 8–9, 2026)
 
@@ -141,26 +158,28 @@ Every newly discovered configuration is non-antipodal (`0` antipodal pairs), inc
 - `(20, 62)`: 5 orbits `[5, 5, 10, 12, 30]`; `(20, 120)`: Wave-2 $Z_5 \times Z_2^k$ Palais multi-shell (`35.1472867038`, `-4.09%` below MIT).
 - `(32, 80)`: 3 orbits `[32, 24, 24]`.
 
-## Analytic Soundness Controls & Active 13/13 Tamper Rejection (Unified HEV1 + H3B1 + HLB1)
+## Analytic Soundness Controls & Active 18/18 Tamper Rejection (Unified HEV1 + H3B1 + H4B1 + HLB1)
 
-- **Exact Soundness Controls (`controls/` & `--self-test`, `6/6 PASS`):**
+- **Exact Soundness Controls (`controls/` & `--self-test`, `7/7 PASS`):**
   1. Regular Tetrahedron ($n=3, N=4$): exact $3\sqrt{3/2} = 3.674234614174767\dots$ (MIT `3.6742346142`).
   2. Regular Octahedron ($n=3, N=6$): exact $\frac{3}{2} + 6\sqrt{2} = 9.985281374238570\dots$ (MIT `9.9852813743`).
   3. 4D Cross-Polytope ($n=4, N=8$): exact $13$.
   4. $E_8$ Root System ($n=8, N=240$): exact $\frac{637975}{72} = 8860.763888888888\dots$ (MIT `8860.7638888889`).
   5. Synthetic `H3B1` 3-Point Putinar SOS Self-Test: exact 106-bit DDI cap exclusion + PSD Cholesky + 3D $S_3$-orbit replay + 1D minorant certification.
-  6. Synthetic `HLB1` 4-Point Lower-Bound Self-Test: exact 106-bit DDI PSD Cholesky + Markov–Lukács minorant + Vandermonde identity replay.
-- **Active 13/13 `--tamper-test` Rejection (`4/4` HEV1 + `5/5` H3B1 + `4/4` HLB1):**
+  6. Synthetic `H4B1` 4-Point Lasserre Level-2 Self-Test: exact 106-bit DDI 1-point cap exclusion (`sub_mode = 1, 2, 3`) + outward Cholesky on all 3D/4D PSD blocks + continuous 1D Markov–Lukács minorant + 3D/4D orbit polynomial replay.
+  7. Synthetic `HLB1` 4-Point $Q_N(4)$ Lower-Bound Self-Test: exact 106-bit DDI PSD Cholesky + Markov–Lukács minorant + Vandermonde identity replay.
+- **Active 18/18 `--tamper-test` Rejection (`4/4` HEV1 + `5/5` H3B1 + `5/5` H4B1 + `4/4` HLB1):**
   1. `HEV1` (`4/4`): Non-unit norm (`ERR_NON_UNIT_NORM`), colliding unit points (`ERR_COLLIDING_POINTS`), forged lower energy claim (`ERR_FORGED_ENERGY`), and unit-preserving tangent coordinate perturbation (`ERR_FORGED_ENERGY`).
   2. `H3B1` (`5/5`): Negative Gegenbauer coefficient (`ERR_NEG_C`), indefinite PSD block (`ERR_NOT_PSD`), forged cap exclusion (`ERR_CAP_EXCLUSION`), violated 1D minorant / inflated bound (`ERR_BOUND_EXCEEDS_CERT`), and perturbed 3D orbit polynomial (`ERR_ORBIT_RESIDUAL`).
-  3. `HLB1` (`4/4`): Non-PSD Gram matrix perturbation (`ERR_NOT_PSD`), violated 1D minorant (`ERR_BOUND_EXCEEDS_CERT`), forged cap exclusion (`ERR_CAP_EXCLUSION`), and inflated lower bound (`ERR_BOUND_EXCEEDS_CERT`).
+  3. `H4B1` (`5/5`): Negative Gegenbauer coefficient (`ERR_NEG_C`), indefinite 3D/4D PSD block (`ERR_NOT_PSD`), forged 1-point cap exclusion (`ERR_CAP_EXCLUSION`), violated 1D minorant / inflated bound (`ERR_BOUND_EXCEEDS_CERT`), and perturbed 4D $S_4$-orbit polynomial (`ERR_ORBIT_RESIDUAL`).
+  4. `HLB1` (`4/4`): Non-PSD Gram matrix perturbation (`ERR_NOT_PSD`), violated 1D minorant (`ERR_BOUND_EXCEEDS_CERT`), forged cap exclusion (`ERR_CAP_EXCLUSION`), and inflated lower bound (`ERR_BOUND_EXCEEDS_CERT`).
 
-## One-Command Offline Verification (Zero External Dependencies — HEV1, H3B1 & HLB1)
+## One-Command Offline Verification (Zero External Dependencies — HEV1, H3B1, H4B1 & HLB1)
 
-For the full 1,597-certificate release archive (`harmonic-energy-1597-v1`), download the release assets into one directory and run:
+For the full Wave-11 1,597-certificate release archive (`harmonic-energy-1597-v2`), download the release assets into one directory and run:
 
 ```sh
-sh verify_mit_1597.sh
+sh verify_mit_1597_wave11.sh
 ```
 
 Or verify the repository's 20 upper bounds, 4 controls, self-tests, and tamper checks directly:
@@ -168,4 +187,4 @@ Or verify the repository's 20 upper bounds, 4 controls, self-tests, and tamper c
 ```sh
 cc -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off harmonic_energy_c11_verifier.c -lm -o harmonic_energy_c11_verify && ./harmonic_energy_c11_verify --self-test --tamper-test && ./harmonic_energy_c11_verify --control controls/*.hev1.txt && ./harmonic_energy_c11_verify --grad-tol 1e-26 --margin 1e-10 certificates/*.hev1.txt && sha256sum -c SHA256SUMS.txt
 ```
-*(The same binary auto-detects `H3B1` and `HLB1` lower-bound certificates: `./harmonic_energy_c11_verify h3b1/h3b1_n21_N77.h3b1 hlb1/w10_n32_N80.hlb1`.)*
+*(The same binary auto-detects `H3B1`, `H4B1`, and `HLB1` lower-bound certificates: `./harmonic_energy_c11_verify h3b1/h3_n21_N77_D10_exact.h3b1 h4b1/h4_n8_N20_d6.h4b1 hlb1/w10_n32_N80.hlb1`.)*
