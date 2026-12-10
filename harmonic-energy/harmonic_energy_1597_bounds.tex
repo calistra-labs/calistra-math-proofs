@@ -1,0 +1,184 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.82in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\title{\vspace{-1.2em}\textbf{Certified Higher-Point Semidefinite Lower Bounds for All 1,597 Open Cases of Minimal Harmonic Energy on $S^{n-1}$ ($3 \le n \le 32$)}}
+\author{Chance Kremer\\Calistra}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.0em}
+
+\begin{abstract}
+We present rigorously certified semidefinite programming lower bounds strictly improving the classical two-point Delsarte linear programming bound on \emph{every single one} of the $1{,}597$ open rows across all $30$ dimensions $3 \le n \le 32$ of Henry Cohn's MIT table of minimal harmonic energy configurations on $S^{n-1}$ ($E_n(X) = \sum_{1 \le i < j \le N} \|x_i - x_j\|_2^{-(n-2)}$). Across the $1{,}597$ open cases, our independently C11-verified bounds close a median of $51.16\%$ (mean $45.73\%$) of the gap between the two-point Delsarte bound and the listed upper bound, including $803$ cases closing at least $50\%$, $405$ closing at least $75\%$, and $69$ closing at least $90\%$, led by $(n,N) = (21,77)$ at $99.999999994\%$ closure ($7.332821824063$ proved vs.\ $7.3328218241$ listed upper bound, within $3.70 \times 10^{-11}$ of global optimality). Every bound is backed by a lossless, self-contained ASCII IEEE-754 hex-float certificate ($1{,}566$ three-point Putinar SOS \texttt{H3B1} certificates and $31$ four-point $Q_N(4)$+two-pole \texttt{HLB1} certificates), accompanied by our $20$ strict upper-bound improvements (\texttt{HEV1}) and $4$ exact analytic controls. All $1{,}597$ lower-bound certificates, $20$ upper-bound configurations, $4$ exact controls, $6$ internal self-tests, and $13$ active tamper-rejection checks are independently verified offline by a single zero-dependency strict ISO C11 program using outward-rounded 106-bit Error-Free Transform Double-Double Interval (EFT-DDI) arithmetic with zero slack and zero failures.
+\end{abstract}
+
+\section{Problem Statement and Summary of Results}
+
+For $n \ge 3$ and $N \ge 2$, the \emph{harmonic energy} of an $N$-point configuration $X = \{x_1, \dots, x_N\} \subset S^{n-1} \subset \mathbb{R}^n$ is the Riesz potential with exponent $s = n - 2$:
+\begin{equation}
+E_n(X) \;=\; \sum_{1 \le i < j \le N} \|x_i - x_j\|_2^{-(n-2)} \;=\; \sum_{1 \le i < j \le N} f_n(\langle x_i, x_j \rangle),
+\qquad f_n(t) \;=\; (2 - 2t)^{-(n-2)/2}.
+\end{equation}
+Let $E_n^*(N) = \inf_{|X| = N} E_n(X)$. Henry Cohn's live MIT Minimal Harmonic Energy table~\cite{cohn_mit} compiles the best known upper bounds across dimensions $3 \le n \le 32$, of which $1{,}597$ rows remain open (not yet proven optimal by universal optimality or classical two-point bounds).
+
+Classical two-point linear programming (Delsarte / Yudin) bounds $E_n^*(N)$ from below by finding a polynomial $h(t) = \sum_{k=0}^D c_k P_k^{(n)}(t)$ (normalized Gegenbauer polynomials $P_k^{(n)}(1)=1$) with $c_k \ge 0$ for $k \ge 1$ and $h(t) \le f_n(t)$ on $[-1, 1)$, yielding $E_n^*(N) \ge \frac{N}{2}(N c_0 - h(1))$. Because $f_n(t) \to +\infty$ as $t \to 1^-$, any global polynomial minorant must stay below $f_n$ on the entire interval $[-1, 1)$, which fundamentally limits two-point bounds whenever optimal configurations exhibit strong three-point or four-point geometric constraints.
+
+This deposit resolves the entire $1{,}597$-row open MIT table beyond the two-point barrier:
+\begin{itemize}
+\item \textbf{Complete coverage:} $1{,}597 / 1{,}597$ ($100.00\%$) of open rows across all $30$ dimensions $3 \le n \le 32$ strictly beat the 106-bit DDI two-point Delsarte bound (\texttt{LB2\_DDI}), with $0$ misses and $0$ unsound rows ($\max(\mathrm{C11\_PROVED\_LO} - \mathrm{MIT\_UB}) = -3.70 \times 10^{-11}$ at $(21,77)$).
+\item \textbf{Dual higher-point certificate families:} $1{,}566$ bounds are certified by single-leaf cap-excluded three-point Bachoc--Vallentin / Putinar sum-of-squares (\texttt{H3B1}) certificates (degrees $D \in \{16, 20, 24, 26\}$), and $31$ bounds are certified by four-point collapsed fixed-cardinality $Q_N(4)$ + two-row $O(n)$ + Level-3 two-pole Luk\'acs cone (\texttt{HLB1}) certificates ($\delta \in \{10, 16\}$).
+\item \textbf{Zero-trust offline C11 verification:} Every single certificate is independently verified from raw hex-float coefficients in strict ISO C11 (\texttt{harmonic\_energy\_c11\_verifier.c}, zero external libraries beyond \texttt{libc}+\texttt{libm}) using outward-rounded 106-bit EFT-DDI arithmetic, Cholesky/Rump PSD certification, exact polynomial identity replay, and rigorous adaptive interval subdivision on $[-1, u_0]$.
+\end{itemize}
+
+\section{Mathematical Formulation of the Certified Lower Bounds}
+
+\subsection{Exact 1-Point Removal Cap Exclusion}
+
+To eliminate the singularity of $f_n(t)$ at $t = 1$ without assuming an \emph{a priori} separation bound, we derive an unconditionally valid upper cap $u_0 \in (-1, 1)$ on all pairwise inner products of any configuration improving upon a known upper bound $U \ge E_n^*(N)$.
+
+\begin{theorem}[Exact 1-Point Removal Cap Exclusion]\label{thm:cap}
+Let $X = \{x_1, \dots, x_N\} \subset S^{n-1}$ satisfy $E_n(X) \le U$, and let $L_{N-1} \le E_n^*(N-1)$ be any certified lower bound on $(N-1)$-point harmonic energy on $S^{n-1}$. Then every distinct pair $x_i, x_j \in X$ satisfies
+\begin{equation}\label{eq:cap}
+f_n(\langle x_i, x_j \rangle) \;\le\; U - L_{N-1} - (N - 2)\,f_n(-1),
+\end{equation}
+and consequently $\langle x_i, x_j \rangle \le u_0 := 1 - \frac{1}{2}\bigl(U - L_{N-1} - (N-2)f_n(-1)\bigr)^{-2/(n-2)} < 1$.
+\end{theorem}
+
+\begin{proof}
+Pick any distinct pair $x_i, x_j \in X$. Partition the pairs of $X$ into (i) all pairs among $X \setminus \{x_i\}$ (energy at least $E_n^*(N-1) \ge L_{N-1}$), (ii) the distinguished pair $\{x_i, x_j\}$ (energy $f_n(\langle x_i, x_j \rangle)$), and (iii) the remaining $N-2$ pairs $\{x_i, x_k\}$ for $k \notin \{i, j\}$. Since $f_n(t)$ is strictly increasing on $[-1, 1)$, each of the $N-2$ pairs satisfies $f_n(\langle x_i, x_k \rangle) \ge f_n(-1) = 2^{-(n-2)}$. Summing yields $U \ge E_n(X) \ge L_{N-1} + f_n(\langle x_i, x_j \rangle) + (N-2)f_n(-1)$.
+\end{proof}
+
+When $N - 1 \le n$, the regular $(N-2)$-simplex is universally optimal, so $L_{N-1} = \binom{N-1}{2} f_n\!\left(-\frac{1}{N-2}\right)$ is exact (\texttt{sub\_mode = 2}). For $N - 1 > n$, the certificate embeds an explicit 106-bit double-double two-point Delsarte polynomial for $N - 1$ points (\texttt{sub\_mode = 1}), which the C11 verifier checks from scratch (nonnegative Gegenbauer coefficients, global minorant on $[-1, 1)$ including an analytic singular cap near $t = 1$, exact outward $L_{N-1}$, and strict zero-slack inequality $f_n^{\mathrm{lo}}(u_0) + (N-2)f_n^{\mathrm{lo}}(-1) + L_{N-1} \ge U$) before accepting $u_0$. Because $E_n^*(N) - E_n^*(N-1)$ closely tracks the marginal energy of a single point, Theorem~\ref{thm:cap} excludes nearly the entire singular collar even for $N \le 256$ in $n = 3$ and for $(4, 121)$ (600-cell$+1$).
+
+\subsection{Single-Leaf Three-Point Putinar SOS Certificate (\texttt{H3B1})}
+
+Given a certified cap $u_0 < 1$, every ordered triple $(x_i, x_j, x_k)$ of distinct points in an optimal configuration $X$ has pairwise inner products $(u, v, w) \in \Omega(u_0) := \{(u,v,w) \in [-1, u_0]^3 : \Delta(u,v,w) \ge 0\}$, where $\Delta(u,v,w) = 1 - u^2 - v^2 - w^2 + 2uvw \ge 0$ is the $3 \times 3$ Gram determinant. We assemble a symmetric polynomial test function
+\begin{equation}
+\Phi(u,v,w) \;=\; \sum_{k=0}^{d_{\mathrm{BV}}} \langle F_k,\, S_k^n(u,v,w) \rangle,
+\qquad F_k \succeq 0,
+\end{equation}
+where $S_k^n(u,v,w)$ are the Bachoc--Vallentin $O(n-1)$-invariant zonal matrices~\cite{bachoc_vallentin}, together with a univariate polynomial $p_{1\mathrm{D}}(t)$ and a four-block Putinar sum-of-squares certificate on $\Omega(u_0)$:
+\begin{equation}
+\Sigma(u,v,w) \;=\; \sigma_0(u,v,w) + \Delta(u,v,w)\,\sigma_1(u,v,w) + \sum_{\text{cyc}} (u_0 - u)(1 + u)\,\sigma_2(u,v,w) + \sum_{\text{cyc}} (u_0 - u)(u_0 - v)\,\sigma_3(u,v,w),
+\end{equation}
+where each $\sigma_b$ is represented in the $S_3$-symmetrized monomial basis via a symmetric positive semidefinite Gram matrix $Q_b \succeq 0$. Define the $S_3$-orbit residual polynomial
+\begin{equation}
+R(u,v,w) \;=\; \Phi(u,v,w) + \Sigma(u,v,w) - \bigl(p_{1\mathrm{D}}(u) + p_{1\mathrm{D}}(v) + p_{1\mathrm{D}}(w)\bigr).
+\end{equation}
+Let $\varepsilon_{\mathrm{orb}} \ge \sup_{(u,v,w) \in [-1, u_0]^3} R(u,v,w)$ be an outward upper bound obtained from the $\ell_1$ sum of the 106-bit DDI Chebyshev coefficients of $R$, and let $\delta_1 \ge \sup_{t \in [-1, u_0]} \bigl(p_{1\mathrm{D}}(t) - f_n(t)\bigr)$ be rigorously enclosed by adaptive 2nd-order Taylor interval subdivision in 106-bit DDI.
+
+\begin{theorem}[Certified Three-Point Bound]\label{thm:3pt}
+If $u_0$ satisfies Theorem~\ref{thm:cap}, $c_j \ge 0$ ($j \ge 1$), $F_k \succeq 0$ for all $k$, and $Q_b \succeq 0$ for all $b \in \{0,1,2,3\}$, then every $N$-point configuration $X \subset S^{n-1}$ with $E_n(X) \le U$ obeys
+\begin{equation}
+E_n(X) \;\ge\; \frac{N}{2}\bigl(N c_0 - p_{\mathrm{pair}}(1)\bigr) - \frac{N(N-1)}{2}\left(\delta_1 + \frac{\max(0, \varepsilon_{\mathrm{orb}})}{3}\right) - \frac{N}{6(N-2)}\,\Phi(1,1,1),
+\end{equation}
+where $p_{\mathrm{pair}}$ absorbs the $3\sum_{i\neq j}\Phi(1,\langle x_i,x_j\rangle,\langle x_i,x_j\rangle)$ pair terms from the standard Bachoc--Vallentin expansion over all $N^3$ triples $(x_i, x_j, x_k)$.
+\end{theorem}
+
+\subsection{Four-Point $Q_N(4)$ + Two-Row $O(n)$ + Level-3 Two-Pole Certificate (\texttt{HLB1})}
+
+For $31$ high-dimension/moderate-$N$ configurations (across $n \in \{7,8,9,10,11,12,16,17,18,20,32\}$) where four-point correlations tighten the bound beyond single-leaf degree-16 three-point SOS, we emit lossless \texttt{HLB1} certificates combining the collapsed fixed-cardinality $Q_N(4)$ moment cone, all two-row $O(n)$ zonal spherical blocks, and the exact Level-3 four-weight Luk\'acs two-pole cone $K_4^{2\text{-pole}}$ (solved via GPU Ozaki-II 106-bit DD and 212-bit Quad-Double Schur complement interiors). The same standalone C11 verifier auto-detects \texttt{HLB1} files and certifies 2-point cap exclusion, outward DDI Cholesky PSD on every block, exact 1D Markov--Luk\'acs minorant verification, and algebraic Vandermonde identity replay.
+
+\section{Per-Dimension Results Across All 30 Dimensions ($3 \le n \le 32$)}
+
+Table~\ref{tab:perdim} summarizes the complete C11-verified $1{,}597$-row sweep across all $30$ dimensions. Every dimension achieves $100\%$ strict improvement over two-point Delsarte, with mean gap closure exceeding $70\%$ throughout dimensions $n = 17\text{--}23$. Table~\ref{tab:top} highlights notable peak closures and hard low-dimension / high-$N$ boundary cases.
+
+\begin{table}[t]
+\centering
+\caption{Complete per-dimension summary across all $1{,}597$ open rows of the MIT Minimal Harmonic Energy table ($3 \le n \le 32$). All $1{,}597$ bounds are strictly above 106-bit DDI two-point Delsarte (\texttt{LB2\_DDI}), strictly below \texttt{MIT\_UB}, and independently verified offline by \texttt{harmonic\_energy\_c11\_verifier.c}.}
+\label{tab:perdim}
+\scriptsize
+\begin{tabular}{rrrrrrr|rrrrrrr}
+\toprule
+$n$ & Rows & $N$ range & \texttt{H3B1} & \texttt{HLB1} & Mean & Max (at $N$) &
+$n$ & Rows & $N$ range & \texttt{H3B1} & \texttt{HLB1} & Mean & Max (at $N$) \\
+\midrule
+ 3 & 241 & 15--256 & 241 &  0 &  4.39\% & 85.63\% (18)  & 18 & 45 & 20--88  & 44 &  1 & 73.63\% & 92.96\% (54) \\
+ 4 & 117 & 11--128 & 117 &  0 & 12.85\% & 96.41\% (15)  & 19 & 43 & 21--64  & 43 &  0 & 75.32\% & 90.59\% (56) \\
+ 5 &  56 &  7--64  &  56 &  0 & 39.63\% & 95.51\% (21)  & 20 & 43 & 22--120 & 42 &  1 & 73.35\% & 96.96\% (56) \\
+ 6 &  56 &  8--126 &  56 &  0 & 43.99\% & 90.59\% (8)   & 21 & 43 & 23--336 & 43 &  0 & 73.80\% & 100.00\% (77) \\
+ 7 &  57 &  9--182 &  53 &  4 & 44.53\% & 92.05\% (16)  & 22 & 40 & 24--64  & 40 &  0 & 72.13\% & 94.98\% (60) \\
+ 8 &  55 & 10--72  &  54 &  1 & 37.36\% & 98.87\% (20)  & 23 & 39 & 25--64  & 39 &  0 & 70.31\% & 94.26\% (62) \\
+ 9 &  54 & 11--96  &  51 &  3 & 36.05\% & 94.19\% (22)  & 24 & 38 & 26--64  & 38 &  0 & 68.19\% & 93.69\% (64) \\
+10 &  52 & 12--64  &  42 & 10 & 39.82\% & 93.35\% (22)  & 25 & 38 & 27--66  & 38 &  0 & 66.76\% & 93.20\% (62) \\
+11 &  51 & 13--64  &  48 &  3 & 41.91\% & 93.03\% (24)  & 26 & 37 & 28--68  & 37 &  0 & 64.64\% & 95.51\% (64) \\
+12 &  50 & 14--64  &  46 &  4 & 48.34\% & 94.30\% (30)  & 27 & 36 & 29--70  & 36 &  0 & 62.14\% & 92.23\% (70) \\
+13 &  49 & 15--64  &  49 &  0 & 51.43\% & 92.05\% (28)  & 28 & 35 & 30--72  & 35 &  0 & 59.81\% & 91.76\% (72) \\
+14 &  48 & 16--64  &  48 &  0 & 58.77\% & 91.63\% (30)  & 29 & 34 & 31--74  & 34 &  0 & 57.28\% & 91.28\% (74) \\
+15 &  49 & 17--128 &  49 &  0 & 62.49\% & 91.29\% (32)  & 30 & 33 & 32--76  & 33 &  0 & 54.69\% & 90.80\% (76) \\
+16 &  47 & 18--256 &  46 &  1 & 69.08\% & 90.96\% (34)  & 31 & 33 & 33--78  & 33 &  0 & 53.68\% & 90.30\% (78) \\
+17 &  45 & 19--64  &  43 &  2 & 74.31\% & 95.97\% (52)  & 32 & 33 & 34--80  & 32 &  1 & 52.78\% & 92.31\% (80) \\
+\midrule
+\multicolumn{14}{c}{\textbf{Total: 1,597 / 1,597 (100.00\%) open rows \quad|\quad 1,566 \texttt{H3B1} + 31 \texttt{HLB1} \quad|\quad Median closure: 51.16\%, Mean: 45.73\%}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Selected peak gap closures and boundary high-$N$ / low-dimension cases from the C11-verified $1{,}597$-row ledger.}
+\label{tab:top}
+\footnotesize
+\begin{tabular}{rrlrrrrr}
+\toprule
+$n$ & $N$ & Certificate & \texttt{LB2\_DDI} & \textbf{C11 Proved LB} & \texttt{MIT\_UB} & Gain over 2-pt & Gap Closed \\
+\midrule
+21 &  77 & \texttt{H3B1} ($D=16$) &     6.7382787273 & \textbf{    7.3328218241} &     7.3328218241 & $+0.594543$ & \textbf{99.99999999\%} \\
+ 8 &  20 & \texttt{H3B1} ($D=16$) &    25.3261671728 & \textbf{   26.2593806784} &    26.2700000000 & $+0.933214$ & 98.87\% \\
+20 &  56 & \texttt{H3B1} ($D=16$) &     3.9190809656 & \textbf{    4.5845955768} &     4.6054578312 & $+0.665515$ & 96.96\% \\
+ 4 &  15 & \texttt{H3B1} ($D=16$) &    57.4999489071 & \textbf{   57.6124180467} &    57.6166048309 & $+0.112469$ & 96.41\% \\
+17 &  52 & \texttt{H3B1} ($D=16$) &    10.0434471532 & \textbf{   11.1897520793} &    11.2379259029 & $+1.146305$ & 95.97\% \\
+ 5 &  21 & \texttt{H3B1} ($D=16$) &    87.7857165901 & \textbf{   87.9499755241} &    87.9576942620 & $+0.164259$ & 95.51\% \\
+32 &  80 & \texttt{HLB1} ($\delta=16$) & 0.1173406857 & \textbf{    0.1542842824} &     0.1573625129 & $+0.036944$ & 92.31\%$^\dagger$ \\
+ 3 &  18 & \texttt{H3B1} ($D=20$) &   119.9931267123 & \textbf{  120.0713395187} &   120.0844674475 & $+0.078213$ & 85.63\% \\
+16 & 256 & \texttt{HLB1} ($\delta=10$) & 844.3288137084 & \textbf{  849.8292955834} &   892.5484983477 & $+5.500482$ & 11.41\%$^\dagger$ \\
+ 3 & 128 & \texttt{H3B1} ($D=26$) &  7391.2054774883 & \textbf{ 7391.2627321195} &  7393.0074430681 & $+0.057255$ &  3.18\% \\
+ 4 & 121 & \texttt{H3B1} ($D=24$) &  5490.4370200293 & \textbf{ 5490.4398561764} &  5491.9336100885 & $+0.002836$ &  0.19\% \\
+ 3 & 256 & \texttt{H3B1} ($D=20$) & 30445.3799453075 & \textbf{30445.4016974841} & 30506.6875158469 & $+0.021752$ &  0.04\% \\
+\bottomrule
+\multicolumn{8}{l}{\scriptsize $^\dagger$Against our improved \texttt{HEV1} upper-bound world records ($0.1569948150$ for $(32,80)$ and $885.6114400384$ for $(16,256)$), closure is $93.16\%$ and $13.32\%$.} \\
+\multicolumn{8}{l}{\scriptsize Exact C11-verified value for $(21,77)$ is $7.332821824063 < 7.3328218241$ (gap $3.70 \times 10^{-11}$, $99.999999994\%$ closed).}
+\end{tabular}
+\end{table}
+
+\section{Standalone Zero-Dependency ISO C11 Verification}
+
+To make every claim independently auditable without installing any computer algebra system, SDP solver, or third-party numerical library, this archive ships a single self-contained strict ISO C11 verifier, \texttt{harmonic\_energy\_c11\_verifier.c}, which compiles cleanly under any standards-compliant C11 compiler:
+\begin{verbatim}
+cc -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror \
+   -fno-fast-math -ffp-contract=off harmonic_energy_c11_verifier.c -lm -o hev_verify
+\end{verbatim}
+The verifier uses Dekker--Knuth error-free transformations (\texttt{TwoSum}, \texttt{TwoProd}) with explicit outward rounding (106-bit Double-Double Interval arithmetic) and performs five mandatory checks on every \texttt{H3B1} certificate with zero tolerance slack:
+\begin{enumerate}
+\item \textbf{Strict Cap-Exclusion Proof:} Re-certifies $L_{N-1}$ from the embedded \texttt{SUB\_C} polynomial (or exact simplex bound when $N-1 \le n$) and verifies $f_n^{\mathrm{lo}}(u_0) + (N-2)f_n^{\mathrm{lo}}(-1) + L_{N-1} \ge U$ strictly with zero slack.
+\item \textbf{PSD Certification:} Verifies $F_k \succeq 0$ and $Q_b \succeq 0$ for every Gram matrix via outward 106-bit DDI Cholesky factorization (with outward Rump spectral-shift fallback).
+\item \textbf{Exact 3D Algebraic Replay:} Reconstructs the $S_3$-orbit residual $R(u,v,w)$ in 106-bit DDI from raw hex-float blocks and bounds $\varepsilon_{\mathrm{orb}}$ outward.
+\item \textbf{Global 1D Minorant Enclosure:} Subdivides $[-1, u_0]$ adaptively in 106-bit DDI using 2nd-order Taylor enclosures to prove $p_{1\mathrm{D}}(t) - \delta_1 \le f_n(t)$ everywhere on $[-1, u_0]$.
+\item \textbf{Outward Bound Soundness:} Computes $\mathrm{PROVED\_LO}$ strictly downward in 106-bit DDI and enforces $\mathrm{LB2\_DDI} < \mathrm{PROVED\_LO} \le \mathrm{MIT\_UB}$.
+\end{enumerate}
+The same binary auto-detects and verifies all $31$ \texttt{HLB1} four-point certificates, all $20$ \texttt{HEV1} upper-bound world-record configurations, all $4$ exact analytic controls (regular tetrahedron, regular octahedron, 4D cross-polytope, and $E_8$ root system), $6/6$ built-in self-tests (\texttt{--self-test}), and $13/13$ active adversarial tamper-rejection tests (\texttt{--tamper-test}). The verbatim execution log covering all $1{,}597$ lower bounds, $20$ upper bounds, and $4$ controls is archived in \texttt{c11\_verification\_receipt.txt}, with one-command end-to-end replay scripted in \texttt{verify\_mit\_1597.sh} and protected by \texttt{SHA256SUMS.txt}.
+
+\begin{thebibliography}{9}
+\bibitem{cohn_mit}
+H.~Cohn, \emph{Minimal Harmonic Energy on Spheres}, live online table, Massachusetts Institute of Technology, \url{https://cohn.mit.edu/harmonic-energy/} (accessed December 2026).
+
+\bibitem{bachoc_vallentin}
+C.~Bachoc and F.~Vallentin, \emph{New upper bounds for kissing numbers from semidefinite programming}, J.~Amer.~Math.~Soc.\ \textbf{21} (2008), 909--924.
+
+\bibitem{cohn_kumar}
+H.~Cohn and A.~Kumar, \emph{Universally optimal distribution of points on spheres}, J.~Amer.~Math.~Soc.\ \textbf{20} (2007), 99--148.
+
+\bibitem{de_laat_vallentin}
+D.~de~Laat and F.~Vallentin, \emph{A semidefinite programming hierarchy for packing problems in discrete geometry}, Math.~Program.\ \textbf{151} (2015), 529--553.
+\end{thebibliography}
+
+\end{document}
