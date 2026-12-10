@@ -1,0 +1,80 @@
+To: Prof. Dr. Andries E. Brouwer <aeb@cwi.nl>
+Subject: 44 new certified upper bounds for A(n, d, w) (d = 6, 8, 10, 12, 14)
+
+Dear Professor Brouwer,
+
+I am writing to share 44 strictly improved upper bounds for your table of constant-weight binary codes A(n, d, w) (https://aeb.win.tue.nl/codes/Andw.html, compared against the live table on December 9-10, 2026), together with standalone, zero-dependency ISO C11 proof certificates and verifier.
+
+In total, these 44 bounds remove 1,139 codewords across d = 6, 8, 10, 12, and 14:
+  - 39 direct outward-rounded 212-bit Quad-Double (Rump-QDI) semidefinite-programming certificates (combining Gijswijt/Polak A_4 height-2 and height-3 non-trivial S_n tableaux-polynomial blocks, Polak B_4+, Schrijver M_0, and Dual-Hahn pair-moment blocks), and
+  - 5 chained Johnson cascade certificates A(n, d, w) <= floor(n * A(n-1, d, w-1) / w), each linked directly to a verified SDP child certificate.
+
+Highlights among the replaced bounds include:
+  - A(30, 12, 10) <= 156  (improves 159, Delsarte 1973 LP bound, -3)
+  - A(25, 12, 10) <= 30   (improves 36, Kim & Toan 2013, -6)
+  - A(32, 10, 7)  <= 115  (improves 124, Rodriguez 2026, -9)
+  - A(27, 8, 7)   <= 497  (improves 499, Chang 2026, -2)
+  - A(24, 10, 9) <= 114, A(25, 10, 9) <= 154, A(28, 10, 10) <= 781 (improves Mounits-Etzion-Litsyn 2007)
+  - A(18, 6, 8) <= 422, A(26, 10, 9) <= 206 (improves Kang-Kim-Toan 2011)
+  - 17 improvements over Polak (2019), plus 18 improvements over Johnson/derived live bounds (including A(32, 10, 9) <= 968, -175; A(34, 10, 8) <= 509, -128; A(32, 10, 10) <= 2502, -128).
+
+Public repository and release archives:
+  - Documentation, C11 verifier, Johnson certificates, and SHA-256 manifests:
+    https://github.com/calistra-labs/calistra-math-proofs/tree/main/constant-weight-codes
+  - Binary .csdp1 certificate archives (4 zstd-compressed tarballs, 3.30 GiB total covering all 39 direct records plus 12 live-table soundness anchors):
+    https://github.com/calistra-labs/calistra-math-proofs/releases/tag/constant-weight-codes-44-v1
+
+Independent offline verification (zero external libraries; compiles cleanly under gcc and clang with -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -lm):
+The standalone verifier (constant-weight-codes/classical_codes_c11_verifier.c) regenerates every Terwilliger, Schrijver, Polak B_4+, Dual-Hahn, and A_4 (h=2, h=3) constraint matrix from raw (n, d, w, a4_height) in 212-bit Quad-Double arithmetic without trusting stored constraint matrices, certifies strict positive definiteness of every primal block via outward-rounded 212-bit QDI Cholesky, evaluates the outward-rounded upper bound directly from the regenerated matrices, and passes active tamper-rejection checks (4/4 for .csdp1, 3/3 for .cjhn1). Running `sh constant-weight-codes/verify_cw44.sh` after extracting the four Release archives checks all SHA-256 sums and verifies all 51 .csdp1 + 5 .cjhn1 files end-to-end.
+
+Complete list of 44 new upper bounds (Instance: Old -> New, Delta, Method / Exact outward_U):
+ 1. A(18, 6, 8):   427 (KKT 2011)  -> 422  (-5)   [A_4 h=2, 422.115791]
+ 2. A(20, 6, 8):  1084 (Po 2019)   -> 1070 (-14)  [A_4 h=2, 1070.995853]
+ 3. A(21, 6, 8):  1665 (Po 2019)   -> 1649 (-16)  [A_4 h=2, 1649.305724]
+ 4. A(21, 8, 9):   294 (Po 2019)   -> 288  (-6)   [A_4 h=2, 288.940794]
+ 5. A(22, 8, 9):   440 (Po 2019)   -> 433  (-7)   [A_4 h=2, 433.481628]
+ 6. A(23, 8, 10): 1012 (live)      -> 995  (-17)  [Johnson from A(22,8,9) <= 433]
+ 7. A(25, 8, 8):   850 (Po 2019)   -> 835  (-15)  [A_4 h=2, 835.260860]
+ 8. A(26, 8, 8):  1066 (live)      -> 1063 (-3)   [A_4 h=2, 1063.867095]
+ 9. A(27, 8, 7):   499 (Cha 2026)  -> 497  (-2)   [A_4 h=2, 497.795410]
+10. A(28, 8, 8):  1746 (live)      -> 1695 (-51)  [A_4 h=2, 1695.424630]
+11. A(23, 10, 10): 116 (Po 2019)   -> 114  (-2)   [A_4 h=2, 114.975239]
+12. A(24, 10, 9):  116 (MEL 2007)  -> 114  (-2)   [A_4 h=2, 114.067308]
+13. A(25, 10, 9):  157 (MEL 2007)  -> 154  (-3)   [A_4 h=2, 154.512959]
+14. A(26, 10, 9):  213 (KKT 2011)  -> 206  (-7)   [A_4 h=2, 206.353900]
+15. A(27, 10, 9):  291 (Po 2019)   -> 279  (-12)  [A_4 h=2, 279.651594]
+16. A(28, 10, 8):  168 (live)      -> 161  (-7)   [A_4 h=3, 161.754691]
+17. A(28, 10, 10): 785 (MEL 2007)  -> 781  (-4)   [Johnson from A(27,10,9) <= 279]
+18. A(29, 10, 8):  203 (live)      -> 197  (-6)   [A_4 h=2, 197.323835]
+19. A(29, 10, 9):  523 (Po 2019)   -> 507  (-16)  [A_4 h=2, 507.859308]
+20. A(30, 10, 7):   85 (live)      -> 84   (-1)   [A_4 h=2, 84.361379]
+21. A(30, 10, 8):  247 (live)      -> 237  (-10)  [A_4 h=2, 237.385514]
+22. A(30, 10, 9):  657 (Po 2019)   -> 632  (-25)  [A_4 h=2, 632.482454]
+23. A(30, 10, 10):1569 (live)      -> 1521 (-48)  [Johnson from A(29,10,9) <= 507]
+24. A(31, 10, 7):  109 (live)      -> 98   (-11)  [A_4 h=2, 98.088941]
+25. A(31, 10, 8):  322 (Po 2019)   -> 286  (-36)  [A_4 h=2, 286.542955]
+26. A(31, 10, 9):  822 (Po 2019)   -> 782  (-40)  [A_4 h=2, 782.539094]
+27. A(31, 10, 10):2036 (live)      -> 1959 (-77)  [Johnson from A(30,10,9) <= 632]
+28. A(32, 10, 7):  124 (Rod 2026)  -> 115  (-9)   [A_4 h=2, 115.365810]
+29. A(32, 10, 8):  402 (Po 2019)   -> 346  (-56)  [A_4 h=2, 346.556626]
+30. A(32, 10, 9): 1143 (live)      -> 968  (-175) [A_4 h=2, 968.269979]
+31. A(32, 10, 10):2630 (live)      -> 2502 (-128) [Johnson from A(31,10,9) <= 782]
+32. A(33, 10, 7):  150 (live)      -> 136  (-14)  [A_4 h=2, 136.014152]
+33. A(33, 10, 8):  511 (live)      -> 419  (-92)  [A_4 h=2, 419.754014]
+34. A(34, 10, 8):  637 (live)      -> 509  (-128) [A_4 h=2, 509.995318]
+35. A(35, 10, 8):  678 (live)      -> 621  (-57)  [A_4 h=2, 621.157981]
+36. A(36, 10, 8):  765 (live)      -> 756  (-9)   [A_4 h=2, 756.570612]
+37. A(38, 10, 8): 1053 (live)      -> 1044 (-9)   [A_4 h=2, 1044.195931]
+38. A(25, 12, 10):  36 (KT 2013)   -> 30   (-6)   [A_4 h=2, 30.673390]
+39. A(29, 12, 9):   59 (Po 2019)   -> 58   (-1)   [A_4 h=2, 58.486007]
+40. A(29, 12, 10): 126 (Po 2019)   -> 123  (-3)   [A_4 h=2, 123.606491]
+41. A(30, 12, 9):   74 (Po 2019)   -> 73   (-1)   [A_4 h=3, 73.569201]
+42. A(30, 12, 10): 159 (L 1973)    -> 156  (-3)   [A_4 h=2, 156.156214]
+43. A(31, 12, 9):   94 (Po 2019)   -> 92   (-2)   [A_4 h=2, 92.611156]
+44. A(32, 14, 11):  68 (Po 2019)   -> 65   (-3)   [B_4+,    65.676376]
+
+Thank you for maintaining these tables for the coding-theory community. Please let me know if any additional summary format or certificate detail would be helpful for checking or updating the table.
+
+Best regards,
+Chance Kremer
+Calistra Labs
