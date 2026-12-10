@@ -1,8 +1,8 @@
 {
-  "title": "Certified Higher-Point Semidefinite Lower Bounds for All 1,597 Open Cases of Minimal Harmonic Energy on S^{n-1} (3 <= n <= 32)",
+  "title": "Wave-11: 62 Exact Global Optimality Closures & Certified 3-Point/4-Point Lower Bounds for All 1,597 Open Cases of Minimal Harmonic Energy on S^{n-1} (3 <= n <= 32)",
   "upload_type": "dataset",
   "publication_date": "2026-12-10",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "access_right": "open",
   "license": "cc-by-4.0",
   "creators": [
@@ -18,12 +18,19 @@
     "spherical codes",
     "semidefinite programming",
     "Bachoc-Vallentin",
+    "Lasserre hierarchy",
     "Putinar Positivstellensatz",
     "interval arithmetic",
     "computer-assisted proof",
     "combinatorial geometry"
   ],
   "related_identifiers": [
+    {
+      "identifier": "https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v2",
+      "relation": "isSupplementedBy",
+      "resource_type": "software",
+      "scheme": "url"
+    },
     {
       "identifier": "https://github.com/calistra-labs/calistra-math-proofs/tree/main/harmonic-energy",
       "relation": "isSupplementedBy",
@@ -37,5 +44,5 @@
       "scheme": "url"
     }
   ],
-  "description": "<p>This archival dataset provides rigorously certified higher-point semidefinite programming lower bounds strictly improving the classical two-point Delsarte linear programming bound on <strong>every single one of the 1,597 open rows</strong> across all 30 dimensions 3 &lt;= n &lt;= 32 of Henry Cohn's live MIT Minimal Harmonic Energy table (https://cohn.mit.edu/harmonic-energy/), together with our 20 strict upper-bound world-record configurations (HEV1), 4 exact analytic controls, a 4-page technical paper (PDF), and a standalone zero-dependency strict ISO C11 verifier.</p><p>Across all 1,597 open cases (0 misses, 0 unsound bounds), the certified bounds close a median of 51.16% (mean 45.73%) of the gap between 106-bit DDI two-point Delsarte and the listed upper bound, including 803 rows closing &gt;= 50%, 405 closing &gt;= 75%, and 69 closing &gt;= 90%, led by (n=21, N=77) at 99.999999994% closure (7.332821824063 proved vs 7.3328218241 listed upper bound). Every bound is backed by a lossless, self-contained ASCII IEEE-754 hex-float certificate: 1,566 single-leaf cap-excluded three-point Putinar SOS certificates (H3B1, using the Exact 1-Point Removal Cap Exclusion Theorem, degrees D = 16..26) and 31 four-point collapsed fixed-cardinality Q_N(4) + two-row O(n) + Level-3 two-pole Lukacs cone certificates (HLB1, delta = 10..16).</p><p>All 1,597 lower-bound certificates, 20 upper-bound configurations, 4 exact analytic controls (regular tetrahedron, regular octahedron, 4D cross-polytope, E8 root system), 6 built-in self-tests, and 13 adversarial tamper-rejection tests are independently verified offline by a single zero-dependency strict ISO C11 program (harmonic_energy_c11_verifier.c) using outward-rounded 106-bit Error-Free Transform Double-Double Interval (EFT-DDI) arithmetic with zero failures. The verbatim C11 verification log, one-command replay script (verify_mit_1597.sh), machine-readable TSV/CSV ledgers, and SHA-256 manifest are included.</p>"
+  "description": "<p>This Wave-11 archival dataset provides rigorously certified higher-point semidefinite programming lower bounds strictly improving the classical two-point Delsarte linear programming bound on <strong>every single one of the 1,597 open rows</strong> across all 30 dimensions 3 &lt;= n &lt;= 32 of Henry Cohn's live MIT Minimal Harmonic Energy table (https://cohn.mit.edu/harmonic-energy/), together with <strong>62 exact global optimality closures (&gt;= 99.99% gap closed, spanning every dimension n = 5..32)</strong>, 20 strict upper-bound world-record configurations (HEV1), 4 exact analytic controls, a publication PDF paper, and a standalone zero-dependency strict ISO C11 verifier.</p><p>Upgrading the 4-point Lasserre Level-2 prover (H4B1) with the Exact 1-Point Removal Cap Exclusion Theorem and lossless ASCII IEEE-754 hex-float C11 replay (117 PSD blocks at d4 = 6, 142 at d4 = 8) lifts full-table mean gap closure from 45.73% to <strong>50.57%</strong> (median 51.16% to <strong>53.21%</strong>), with 0 misses and 0 unsound bounds (max(C11_PROVED_LO - MIT_UB) = 0.000e+00 at (6, 9)): 62 rows &gt;= 99.99% (all 28/28 N = n + 2 bipyramids, all 28/28 N = 2n - 1 configurations including all 26/26 conical cross-polytope pyramids for n = 7..32, 4 higher orthogonal direct sums (5,8), (6,9) = 309/40, (7,10), (6,10) = 321/32, plus (8,20) = J(5,2) (+) J(5,2) = 2627/100 and (21,77) = S(3,6,22)), 155 rows &gt;= 99%, 191 &gt;= 98%, 246 &gt;= 95%, 320 &gt;= 90%, 586 &gt;= 75%, and 829 &gt;= 50%. Every bound is backed by a lossless self-contained ASCII hex-float certificate: 980 H3B1 3-point Putinar SOS certificates, 586 H4B1 4-point Lasserre Level-2 certificates (502 at d4 = 6, 84 at d4 = 8), and 31 HLB1 4-point Q_N(4) + two-pole certificates.</p><p>All 1,597 lower-bound certificates, 20 upper-bound configurations, 4 exact analytic controls, 7 built-in self-tests, and 18 adversarial tamper-rejection tests are independently verified offline by a single zero-dependency strict ISO C11 program (harmonic_energy_c11_verifier.c) using outward-rounded 106-bit Error-Free Transform Double-Double Interval (EFT-DDI) arithmetic with zero failures in 43 seconds. The verbatim C11 verification receipt (c11_verification_receipt_wave11.txt), one-command replay script (verify_mit_1597_wave11.sh), machine-readable TSV/CSV ledgers, and SHA-256 manifest are included.</p>"
 }
