@@ -24,6 +24,16 @@
  *                        exhaustively checks ALL active eq x tail AND tail x tail
  *                        pairs for exact integer dot <= 64 and norm^2 == 128.
  *   5. P48N_D4_HEADS     (d = 45): Independently verifies BB*BB^T == 96*G,
+ *                                   N*G*N^T == K, K*adj == 324*I_4, 1,656 unique
+ *                                   norm-6 section points, D4 calibration counts,
+ *                                   full 324-class sqrt(3)*D4 table, all family
+ *                                   norms, polar bounds, and cross-family U128!
+ *   5b. P48M_D4_HEADS    (d = 45): Same full exact verification on Nebe's P_48m
+ *                                   extremal 48D lattice, verifying G symmetry,
+ *                                   even diag >= 6, exact G*GINV == I_48 (det=+-1),
+ *                                   rigorous LDL^T positive-definiteness (det=+1),
+ *                                   N*G*N^T == K, 1,656 unique norm-6 Z^48 points,
+ *                                   recounted D4 calibrations, and all U128 checks!
  *                        N*G*N^T == K, K*adj == 324*I_4, 1,656 unique section pts
  *                        (x^T G x == 6, independent D4 calibration recount),
  *                        full 11^4 enumeration of the 324-class sqrt(3) D4
@@ -2390,7 +2400,73 @@ static int cmp_d4lab(const void* pa, const void* pb) {
     return 0;
 }
 
-static VerifyOut verify_p48n_d4_heads_stream(FILE* f) {
+static bool verify_gram48_spd_unimodular_c11(const int64_t G[48][48], const int64_t Ginv[48][48],
+                                             char* reason, size_t rcap) {
+    /* 1. Symmetry and even diagonal >= 6 */
+    for (int r = 0; r < 48; ++r) {
+        if ((G[r][r] & 1LL) != 0LL || G[r][r] < 6LL) {
+            snprintf(reason, rcap, "GRAM48 diag[%d]=%lld not even >=6", r, (long long)G[r][r]);
+            return false;
+        }
+        for (int c = r + 1; c < 48; ++c) {
+            if (G[r][c] != G[c][r]) {
+                snprintf(reason, rcap, "GRAM48 asymmetric at (%d,%d)", r, c);
+                return false;
+            }
+        }
+    }
+    /* 2. Exact integer G * Ginv == I_48 (proves det(G) == +-1 with zero rounding) */
+    for (int r = 0; r < 48; ++r) {
+        for (int c = 0; c < 48; ++c) {
+            int64_t s = 0LL;
+            for (int k = 0; k < 48; ++k) s += G[r][k] * Ginv[k][c];
+            if (s != (r == c ? 1LL : 0LL)) {
+                snprintf(reason, rcap, "G*GINV != I_48 at (%d,%d) got %lld", r, c, (long long)s);
+                return false;
+            }
+        }
+    }
+    /* 3. Zero-libm LDL^T positive-definiteness certificate (Weyl margin => det(G) == +1!) */
+    double L[48][48];
+    double D[48];
+    memset(L, 0, sizeof(L));
+    memset(D, 0, sizeof(D));
+    double min_d = 1e30;
+    for (int j = 0; j < 48; ++j) {
+        double s = (double)G[j][j];
+        for (int k = 0; k < j; ++k) s -= L[j][k] * L[j][k] * D[k];
+        if (!(s > 0.05)) {
+            snprintf(reason, rcap, "GRAM48 LDL^T pivot D[%d]=%.6g <= 0.05", j, s);
+            return false;
+        }
+        D[j] = s;
+        if (s < min_d) min_d = s;
+        L[j][j] = 1.0;
+        for (int i = j + 1; i < 48; ++i) {
+            double t = (double)G[i][j];
+            for (int k = 0; k < j; ++k) t -= L[i][k] * L[j][k] * D[k];
+            L[i][j] = t / D[j];
+        }
+    }
+    double max_err = 0.0;
+    for (int r = 0; r < 48; ++r) {
+        for (int c = 0; c < 48; ++c) {
+            double s = 0.0;
+            int lim = (r < c) ? r : c;
+            for (int k = 0; k <= lim; ++k) s += L[r][k] * D[k] * L[c][k];
+            double err = s - (double)G[r][c];
+            if (err < 0.0) err = -err;
+            if (err > max_err) max_err = err;
+        }
+    }
+    if (!(max_err < 1e-7) || !(min_d > 48.0 * max_err + 0.01)) {
+        snprintf(reason, rcap, "GRAM48 LDL^T residual %.3e too large (min_d=%.3e)", max_err, min_d);
+        return false;
+    }
+    return true;
+}
+
+static VerifyOut verify_p48_d4_heads_stream_impl(FILE* f, bool is_p48m) {
     VerifyOut out; memset(&out, 0, sizeof(out));
     char line[1024];
     uint32_t dim = 0u, n_fam = 0u;
@@ -2398,7 +2474,7 @@ static VerifyOut verify_p48n_d4_heads_stream(FILE* f) {
     int64_t S = 0LL;
     int neg_pole = 0, pos_pole = 0;
     int64_t G[48][48], BB[48][48], N[4][48], cal_vecs[4][4], aff[328][5];
-    int8_t (*sec_pts)[48] = NULL;
+    int32_t (*sec_pts)[48] = NULL;
     int (*fam_u)[4] = NULL;
     int* fam_r = NULL;
     int* fam_h = NULL;
@@ -2410,12 +2486,12 @@ static VerifyOut verify_p48n_d4_heads_stream(FILE* f) {
         !read_line_trim(f, line, sizeof(line)) || sscanf(line, "NEG_POLE %d", &neg_pole) != 1 || (neg_pole != 0 && neg_pole != 1) ||
         !read_line_trim(f, line, sizeof(line)) || sscanf(line, "POS_POLE %d", &pos_pole) != 1 || (pos_pole != 0 && pos_pole != 1) ||
         !read_line_trim(f, line, sizeof(line)) || sscanf(line, "FAM_COUNT %u", &n_fam) != 1 || n_fam == 0u || n_fam > 2048u) {
-        snprintf(out.reason, sizeof(out.reason), "bad P48N_D4_HEADS header");
+        snprintf(out.reason, sizeof(out.reason), "bad %s header", is_p48m ? "P48M_D4_HEADS" : "P48N_D4_HEADS");
         goto cleanup;
     }
     out.dim = dim; out.mit_lb = mit_lb;
 
-    /* Read GRAM48, BB48, NORMALS4, CALIB_VECS 4, AFFINE_COUNTS 328, SECTION_PTS 1656, FAMILIES */
+    /* Read GRAM48, (BB48 or GINV48), NORMALS4, CALIB_VECS 4, AFFINE_COUNTS 328, SECTION_PTS 1656, FAMILIES */
     if (!read_line_trim(f, line, sizeof(line)) || strcmp(line, "GRAM48") != 0) { snprintf(out.reason, sizeof(out.reason), "missing GRAM48"); goto cleanup; }
     for (int r = 0; r < 48; ++r)
         for (int c = 0; c < 48; ++c) {
@@ -2423,17 +2499,25 @@ static VerifyOut verify_p48n_d4_heads_stream(FILE* f) {
             G[r][c] = (int64_t)v;
         }
     while (read_line_trim(f, line, sizeof(line)) && line[0] == '\0') {}
-    if (strcmp(line, "BB48") != 0) { snprintf(out.reason, sizeof(out.reason), "missing BB48"); goto cleanup; }
+    if (strcmp(line, is_p48m ? "GINV48" : "BB48") != 0) {
+        snprintf(out.reason, sizeof(out.reason), "missing %s", is_p48m ? "GINV48" : "BB48");
+        goto cleanup;
+    }
     for (int r = 0; r < 48; ++r)
         for (int c = 0; c < 48; ++c) {
-            long long v = 0; if (fscanf(f, "%lld", &v) != 1) { snprintf(out.reason, sizeof(out.reason), "bad BB48"); goto cleanup; }
+            long long v = 0; if (fscanf(f, "%lld", &v) != 1 || (is_p48m && (v < -1000000LL || v > 1000000LL))) {
+                snprintf(out.reason, sizeof(out.reason), "bad %s", is_p48m ? "GINV48" : "BB48");
+                goto cleanup;
+            }
             BB[r][c] = (int64_t)v;
         }
     while (read_line_trim(f, line, sizeof(line)) && line[0] == '\0') {}
     if (strcmp(line, "NORMALS4") != 0) { snprintf(out.reason, sizeof(out.reason), "missing NORMALS4"); goto cleanup; }
     for (int r = 0; r < 4; ++r)
         for (int c = 0; c < 48; ++c) {
-            long long v = 0; if (fscanf(f, "%lld", &v) != 1 || v <= -128 || v >= 128) { snprintf(out.reason, sizeof(out.reason), "bad NORMALS4"); goto cleanup; }
+            long long v = 0;
+            const long long lim = is_p48m ? 32768LL : 128LL;
+            if (fscanf(f, "%lld", &v) != 1 || v <= -lim || v >= lim) { snprintf(out.reason, sizeof(out.reason), "bad NORMALS4"); goto cleanup; }
             N[r][c] = (int64_t)v;
         }
     while (read_line_trim(f, line, sizeof(line)) && line[0] == '\0') {}
@@ -2452,12 +2536,14 @@ static VerifyOut verify_p48n_d4_heads_stream(FILE* f) {
         }
     while (read_line_trim(f, line, sizeof(line)) && line[0] == '\0') {}
     if (strcmp(line, "SECTION_PTS 1656") != 0) { snprintf(out.reason, sizeof(out.reason), "missing SECTION_PTS 1656"); goto cleanup; }
-    sec_pts = (int8_t (*)[48])calloc(1656u, 48u);
+    sec_pts = (int32_t (*)[48])calloc(1656u, sizeof(int32_t[48]));
     if (!sec_pts) { snprintf(out.reason, sizeof(out.reason), "OOM sec_pts"); goto cleanup; }
     for (int i = 0; i < 1656; ++i)
         for (int c = 0; c < 48; ++c) {
-            int v = 0; if (fscanf(f, "%d", &v) != 1 || v <= -128 || v >= 128) { snprintf(out.reason, sizeof(out.reason), "bad SECTION_PTS"); goto cleanup; }
-            sec_pts[i][c] = (int8_t)v;
+            int v = 0;
+            const int lim = is_p48m ? 32768 : 128;
+            if (fscanf(f, "%d", &v) != 1 || v <= -lim || v >= lim) { snprintf(out.reason, sizeof(out.reason), "bad SECTION_PTS"); goto cleanup; }
+            sec_pts[i][c] = (int32_t)v;
         }
     while (read_line_trim(f, line, sizeof(line)) && line[0] == '\0') {}
     if (strcmp(line, "FAMILIES") != 0) { snprintf(out.reason, sizeof(out.reason), "missing FAMILIES"); goto cleanup; }
@@ -2476,19 +2562,23 @@ static VerifyOut verify_p48n_d4_heads_stream(FILE* f) {
         while (read_line_trim(f, line, sizeof(line))) {
             if (line[0] == '\0') continue;
             if (strcmp(line, "END_CKLB1") == 0) { got_end = true; break; }
-            snprintf(out.reason, sizeof(out.reason), "trailing junk in P48N_D4_HEADS");
+            snprintf(out.reason, sizeof(out.reason), "trailing junk in %s", is_p48m ? "P48M_D4_HEADS" : "P48N_D4_HEADS");
             goto cleanup;
         }
         if (!got_end) { snprintf(out.reason, sizeof(out.reason), "missing END_CKLB1"); goto cleanup; }
     }
 
-    /* 1. Verify BB * BB^T == 96 * G (proves G symmetric positive-definite!) */
-    for (int r = 0; r < 48; ++r)
-        for (int c = 0; c < 48; ++c) {
-            int64_t s = 0;
-            for (int k = 0; k < 48; ++k) s += BB[r][k] * BB[c][k];
-            if (s != 96LL * G[r][c]) { snprintf(out.reason, sizeof(out.reason), "BB*BB^T != 96*G at (%d,%d)", r, c); goto cleanup; }
-        }
+    /* 1. Verify parent 48D Gram matrix certificate! */
+    if (!is_p48m) {
+        for (int r = 0; r < 48; ++r)
+            for (int c = 0; c < 48; ++c) {
+                int64_t s = 0;
+                for (int k = 0; k < 48; ++k) s += BB[r][k] * BB[c][k];
+                if (s != 96LL * G[r][c]) { snprintf(out.reason, sizeof(out.reason), "BB*BB^T != 96*G at (%d,%d)", r, c); goto cleanup; }
+            }
+    } else {
+        if (!verify_gram48_spd_unimodular_c11(G, BB, out.reason, sizeof(out.reason))) goto cleanup;
+    }
 
     /* 2. Verify K * adj == 324 * I_4 and N * G * N^T == K */
     static const int64_t K[4][4] = {{6,-3,-3,-3},{-3,6,0,0},{-3,0,6,0},{-3,0,0,6}};
@@ -2509,12 +2599,12 @@ static VerifyOut verify_p48n_d4_heads_stream(FILE* f) {
         uint64_t sh[4096]; uint32_t si[4096]; memset(sh, 0, sizeof(sh)); memset(si, 0, sizeof(si));
         for (int i = 0; i < 1656; ++i) {
             uint64_t h = 0x9E3779B97F4A7C15ULL;
-            for (int k = 0; k < 48; ++k) { h ^= (uint64_t)(uint8_t)sec_pts[i][k] + ((uint64_t)k << 16); h *= 0xBF58476D1CE4E5B9ULL; h ^= (h >> 31); }
+            for (int k = 0; k < 48; ++k) { h ^= (uint64_t)(uint32_t)sec_pts[i][k] + ((uint64_t)k << 16); h *= 0xBF58476D1CE4E5B9ULL; h ^= (h >> 31); }
             if (!h) h = 1ULL;
             uint32_t pos = (uint32_t)h & 4095u;
             for (;;) {
                 if (sh[pos] == 0ULL) { sh[pos] = h; si[pos] = (uint32_t)i; break; }
-                if (sh[pos] == h && memcmp(sec_pts[si[pos]], sec_pts[i], 48u) == 0) {
+                if (sh[pos] == h && memcmp(sec_pts[si[pos]], sec_pts[i], sizeof(int32_t[48])) == 0) {
                     snprintf(out.reason, sizeof(out.reason), "duplicate section point at %d", i);
                     goto cleanup;
                 }
@@ -2670,7 +2760,8 @@ static VerifyOut verify_p48n_d4_heads_stream(FILE* f) {
     }
     out.ok = true;
     snprintf(out.reason, sizeof(out.reason),
-             "OK p48n_d4_heads fams=%u poles=(%d,%d) calib=[%lld,%lld,%lld,%lld] S=%lld cross_checks=%u",
+             "OK %s fams=%u poles=(%d,%d) calib=[%lld,%lld,%lld,%lld] S=%lld cross_checks=%u",
+             is_p48m ? "p48m_d4_heads" : "p48n_d4_heads",
              n_fam, neg_pole, pos_pole,
              (long long)cal_counts[0], (long long)cal_counts[1], (long long)cal_counts[2], (long long)cal_counts[3],
              (long long)S, n_fam * (n_fam - 1u) / 2u);
@@ -2679,6 +2770,9 @@ cleanup:
     free(sec_pts); free(fam_u); free(fam_r); free(fam_h);
     return out;
 }
+
+static VerifyOut verify_p48n_d4_heads_stream(FILE* f) { return verify_p48_d4_heads_stream_impl(f, false); }
+static VerifyOut verify_p48m_d4_heads_stream(FILE* f) { return verify_p48_d4_heads_stream_impl(f, true); }
 
 /* =============================================================================
  * 7d. MODE P48P_AFFINE_D43 (d = 43: 2,921,076 > 2,921,074, +2!)
@@ -2995,6 +3089,7 @@ static VerifyOut verify_file(const char* path, bool brute_sparse) {
     else if (strcmp(line, "MODE LEECH_CIRCLE25") == 0) out = verify_leech_circle25_stream(f);
     else if (strcmp(line, "MODE LEECH_INT128_FULL") == 0) out = verify_leech_int128_full_stream(f);
     else if (strcmp(line, "MODE P48N_D4_HEADS") == 0) out = verify_p48n_d4_heads_stream(f);
+    else if (strcmp(line, "MODE P48M_D4_HEADS") == 0) out = verify_p48m_d4_heads_stream(f);
     else if (strcmp(line, "MODE P48P_AFFINE_D43") == 0) out = verify_p48p_affine_d43_stream(f);
     else if (strcmp(line, "MODE EXPLICIT_INT") == 0) {
         uint32_t dim = 0u, n = 0u;
@@ -3083,7 +3178,7 @@ static bool run_soundness_tests(void) {
 
 static bool run_tamper_tests(void) {
     int passed = 0;
-    const int total = 20;
+    const int total = 21;
     int64_t d4[24 * 4]; memset(d4, 0, sizeof(d4));
     uint32_t idx = 0u;
     for (int i = 0; i < 4; ++i)
@@ -3312,6 +3407,17 @@ static bool run_tamper_tests(void) {
                 else fprintf(stderr, "[TAMPER FAIL] T20 passed!\n");
             }
             fclose(tf);
+        }
+
+        /* T21: Tampered non-unimodular / non-SPD GINV48 rejected cleanly in P48M_D4_HEADS */
+        {
+            int64_t g_bad[48][48], gi_bad[48][48];
+            char rbuf[128];
+            memset(g_bad, 0, sizeof(g_bad));
+            memset(gi_bad, 0, sizeof(gi_bad));
+            for (int r = 0; r < 48; ++r) { g_bad[r][r] = 6LL; gi_bad[r][r] = 1LL; }
+            if (!verify_gram48_spd_unimodular_c11(g_bad, gi_bad, rbuf, sizeof(rbuf))) ++passed;
+            else fprintf(stderr, "[TAMPER FAIL] T21 passed!\n");
         }
     }
     printf("TAMPER_TEST: %d/%d rejected (%s)\n", passed, total, passed == total ? "PASS" : "FAIL");

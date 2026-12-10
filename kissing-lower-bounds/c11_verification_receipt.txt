@@ -1,13 +1,12 @@
 # Standalone ISO C11 Zero-Trust Verification Receipt — Kissing Number Lower Bounds (d = 29, 35, 43, 45)
-# Date (UTC): 2026-12-09
+# Date (UTC): 2026-12-10
 # Compiler mode: strict ISO C11 (-std=c11 -O2 -pedantic-errors -Wall -Wextra -Werror), zero external libs, zero -lm, zero __int128
-# Verifier: kissing_lb_c11_verify.c (sha256: e01a78f762574f8fa22384a33591394825456ebceecffec8de48e626cf7b6b9f)
-# Arithmetic: exact 128-bit/256-bit unsigned multi-limb integer arithmetic (zero floating-point operations across all four certified modes)
-# Live MIT table checked (2026-12-09 UTC): https://cohn.mit.edu/kissing-numbers/
+# Verifier: kissing_lb_c11_verify.c (sha256: 5b9e7f26f01426628ba506c1bb6e77562113446feda45bc0dbba29737e2248a5)
+# Live MIT table checked (2026-12-10 UTC): https://cohn.mit.edu/kissing-numbers/
 #   d=29 live MIT = 232,272   -> Calistra = 232,298   (+26)  vault=comb-kissing_lb_d29-103a6bab22f7
 #   d=35 live MIT = 415,373   -> Calistra = 415,374   (+1)   vault=comb-kissing_lb_d35-ef3b149ec0df
 #   d=43 live MIT = 2,921,074 -> Calistra = 2,921,076 (+2)   vault=comb-kissing_lb_d43-e982ad9df653
-#   d=45 live MIT = 7,655,249 -> Calistra = 7,655,602 (+353) vault=comb-kissing_lb_d45-35e5274201c5
+#   d=45 live MIT = 7,655,249 -> Calistra = 7,655,896 (+647) vault=comb-kissing_lb_d45-626c99893e0c (supersedes 7,655,602)
 
 ## 1. Dimension 29 (certs/klb_d29_232298.cklb1.txt, sha256: f344c9c48db389d6b34d5a0e6753d14626b4f1d985c6a54552c993499a7e9dfe)
 SOUNDNESS PASS: D4(24) E8(240) D4_DDI106(24) Leech24(196560) hex_f64
@@ -30,15 +29,22 @@ VERIFY d=43 status=VERIFIED total=2921076 mit_lb=2921074 delta=+2 beats_mit=1 de
 exit_code=0
 wall_time_ms=388.32 (x86-64 Zen 5)
 
-## 4. Dimension 45 (certs/klb_d45_7655602.cklb1.txt, sha256: 1132c0805b412f3a49d486c9cb86c7bee5e3b3d01e0a56b0bf15ba09e713c4bf)
+## 4a. Dimension 45 — Prior P_48n Record (certs/klb_d45_7655602.cklb1.txt, sha256: 1132c0805b412f3a49d486c9cb86c7bee5e3b3d01e0a56b0bf15ba09e713c4bf)
 SOUNDNESS PASS: D4(24) E8(240) D4_DDI106(24) Leech24(196560) hex_f64
-TAMPER_TEST: 20/20 rejected (PASS)
+TAMPER_TEST: 21/21 rejected (PASS)
 VERIFY d=45 status=VERIFIED total=7655602 mit_lb=7655249 delta=+353 beats_mit=1 detail="OK p48n_d4_heads fams=56 poles=(1,0) calib=[0,14,8,136] S=24 cross_checks=1540"
 exit_code=0
-wall_time_ms=164.37 (x86-64 Zen 5)
+wall_time_ms=129.27 (x86-64 Zen 5, re-verified with updated 21/21 C11 verifier)
 
-# Re-verify all four independently with any conforming ISO C11 toolchain:
+## 4b. Dimension 45 — Reigning P_48m World Record (certs/klb_d45_7655896.cklb1.txt, sha256: e3948f2e37893eb3fc62df3f999bf8ba8a206b14b16b0773abaf53978180fca5)
+SOUNDNESS PASS: D4(24) E8(240) D4_DDI106(24) Leech24(196560) hex_f64
+TAMPER_TEST: 21/21 rejected (PASS)
+VERIFY d=45 status=VERIFIED total=7655896 mit_lb=7655249 delta=+647 beats_mit=1 detail="OK p48m_d4_heads fams=56 poles=(0,1) calib=[0,20,20,148] S=24 cross_checks=1540"
+exit_code=0
+wall_time_ms=183.11 (x86-64 Zen 5)
+
+# Re-verify all independently with any conforming ISO C11 toolchain:
 #   "$CC" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror kissing_lb_c11_verify.c -o kissing-lb-c11-verifier
-#   for w in certs/klb_d29_232298.cklb1.txt certs/klb_d35_415374.cklb1.txt certs/klb_d43_2921076.cklb1.txt certs/klb_d45_7655602.cklb1.txt; do
+#   for w in certs/klb_d29_232298.cklb1.txt certs/klb_d35_415374.cklb1.txt certs/klb_d43_2921076.cklb1.txt certs/klb_d45_7655602.cklb1.txt certs/klb_d45_7655896.cklb1.txt; do
 #     ./kissing-lb-c11-verifier --soundness-test --tamper-test --require-beat-mit "$w"
 #   done
