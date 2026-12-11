@@ -1,0 +1,20 @@
+# Public comparisons for the 22 bounds
+
+Each row of `public-inputs.txt` beginning with G gives the order of a general coloring, a reserved zero, a source key and the forbidden-clique tuple. Each C row describes a target. An order n gives a lower bound n+1.
+
+`public-proofs.tsv` is the part of the review's construction graph needed for the 22 primary results. In an R row the fields are tuple, manuscript lower bound, best direct input-table lower bound, comparison after applying constructions and final node ID. In a D row the fields are ID, graph type, tuple, graph order, operation, two parent IDs, integer parameter and source key. Parent ID -1 denotes an unused parent. Nodes are shared across targets. The comparison traces use 65 distinct nodes. Parent links and graph-order arithmetic for all 22 targets were replayed against the listed inputs.
+
+For `trivial`, a one-color coloring avoiding K_k has order k-1. `seed` refers to an input coloring. `XXERquad` multiplies its parent's order by four. `Beisel7` multiplies by seven, and `BeiselCopy` multiplies by its indicated number of copies. For `join` the orders add. `twoColorJoin` adds both parent orders and the bonus in the parameter field. The parent and child tuples specify which cutoffs change, up to permutation. For example, the comparison for (4,12,18) starts with the public 617-vertex (9,11) coloring. Quadrupling gives a (12,17) coloring on 2,468 vertices. The seven-copy construction gives a (4,12,18) coloring on 17,276 vertices, so the comparison is 17,277. The paper supplies a coloring on 24,341 vertices for the same tuple. Consult the cited results for the hypotheses behind these numerical rules. [Xu, Xie, Exoo and Radziszowski](https://www.combinatorics.org/ojs/index.php/eljc/article/view/v11i1r35) · [Xu, Shao and Radziszowski](https://doi.org/10.1137/10080868X) · [Beisel's construction papers](https://www.ramseygraphs.org/writeups)
+
+## Seed keys
+
+- The keys beginning with DS1 refer to tables or cited constructions in Radziszowski's Dynamic Survey, revision 18. The key DS1-Rowley identifies the two cyclic graphs of orders 673 and 1843. [Dynamic Survey DS1](https://www.cs.rit.edu/~spr/ElJC/sur.pdf) · [Rowley, version 4, Section 5](https://arxiv.org/pdf/2203.13476v4)
+- Courties-v25 identifies the pinned version 25 atlas. The archived proof for (4,4,6) ends at Courties's 203-vertex seed. [Courties's version 25 atlas](https://github.com/JuloJC/multicolour-ramsey-numbers/tree/dc6efadb2442151f6558819ad17ae9c6def49c7d) · [Ramsey Graph Repository entry](https://www.ramseygraphs.org/coloring/4-4-6-203-1)
+- Beisel-2026 identifies an input from the seven-copy construction. [Beisel manuscript](https://www.ramseygraphs.org/pdf/2/beisel-2026-seven-copy-construction.pdf)
+- LeapsInBounds refers to the bound and construction recorded for the indicated tuple. The 400-vertex (6,15) coloring is also explicitly available there. [R(9,11)](https://leapsinbounds.org/constants/ramsey-9-11/) · [R(10,11)](https://leapsinbounds.org/constants/ramsey-10-11/) · [R(6,15)](https://leapsinbounds.org/constants/ramsey-6-15/)
+
+## How priority was assessed
+
+The public search combined tabulated constructions with joins, copy and product rules, template constructions with their structural hypotheses, and elementary finite probabilistic bounds. The selected 22 are the rows that exceeded the strongest result found both in the public review and when each candidate and its own factor records were withheld in turn from the larger project collection of 666. `withheld.tsv` gives both comparison values. `target-searches.tsv` records the parameter-specific literature queries. Data for the other 644 project colorings are outside this supplement.
+
+The search covered up to seven colors. The respective largest cutoff per coordinate for two through seven colors was 50, 36, 24, 18, 16 and 12. Full shared-color product enumeration went through six colors. Unsearched constructions, papers or seeds could improve a comparison. A numerical record claim is distinct from the finite clique-exclusion proofs supplied in the archive.

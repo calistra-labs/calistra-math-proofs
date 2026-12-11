@@ -1,10 +1,12 @@
 # Third-Party Notices & Mathematical Baseline Citations
 
-All certificates, independent strict ISO C11 verifiers, LaTeX manuscripts, and
-audit documentation in this repository are released under the MIT License
-(see `LICENSE`). This repository contains no third-party code or datasets; the
-following published mathematical benchmarks and references establish the external
-baselines cited in `README.md`, `AUDIT_SUMMARY.md`, and `paper/`:
+The Ramsey manuscript and original certificate data use CC BY 4.0. Its verification
+software uses the Calistra Labs MIT License. [Ramsey license and source credits](ramsey-lower-bounds/LICENSE.txt)
+
+For the other proof packs, the certificates, standalone verifiers, LaTeX manuscripts,
+and audit documentation in this repository are released under the [MIT License](LICENSE).
+The following published mathematical benchmarks and references establish the external
+baselines cited in `README.md`, `AUDIT_SUMMARY.md`, and `paper/`.
 
 1. **Kissing-Number Upper-Bound Baselines (`kissing-upper-bounds/`)**
    - Henry Cohn, *Table of Kissing Numbers*, MIT (`https://cohn.mit.edu/kissing-numbers/`),

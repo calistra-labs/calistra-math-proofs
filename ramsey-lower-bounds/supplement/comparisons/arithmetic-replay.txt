@@ -1,0 +1,1 @@
+65 construction nodes replayed for 22 comparisons. Root orders, links, seed membership and graph-order arithmetic passed.

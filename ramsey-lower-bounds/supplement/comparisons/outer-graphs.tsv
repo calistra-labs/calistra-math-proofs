@@ -1,0 +1,9 @@
+clique_orders	catalog_id	catalog_credit	upper_triangle_sha256	matrix_url
+4,12,18	4-11-101-1	G. Exoo and M. Tatarevic	a0572a572fcf31e2c5d2462c36b490902259bbdd74456253ff1e083de1e48fdb	https://www.ramseygraphs.org/graph/4-11-101-1/adjacency.txt
+4,12,20	4-13-138-1	A. Nagda, P. Raghavan and A. Thakurta	d15a9d55bec6f6caed012e3d7a1b6a3538d395b7deeaf413f51733cdc67f3c28	https://www.ramseygraphs.org/graph/4-13-138-1/adjacency.txt
+4,14,17	4-9-72-1	G. Exoo	416aea1a534b02b0b0ec142d4fca199fd52907e8bd907e87b385d26e78057d56	https://www.ramseygraphs.org/graph/4-9-72-1/adjacency.txt
+4,14,19	4-11-101-1	G. Exoo and M. Tatarevic	a0572a572fcf31e2c5d2462c36b490902259bbdd74456253ff1e083de1e48fdb	https://www.ramseygraphs.org/graph/4-11-101-1/adjacency.txt
+5,13,20	5-13-240-1	Craig J. Beisel	5807dbdb6666bbdb1120c935ce5527a32a2512edad7eab8b81b465b144bc4491	https://www.ramseygraphs.org/graph/5-13-240-1/adjacency.txt
+5,14,20	5-12-224-1	jamesal1	0e3c274a9d6317dfb7533932fb9a212f31dc3aaf6def86372d6611bbde312bcb	https://www.ramseygraphs.org/graph/5-12-224-1/adjacency.txt
+6,13,21	6-14-356-1	E. Kuznetsov	0c7b0c6d7f544b7f81f9a2335d37fd39f799fea0abb7eb34397352481d847049	https://www.ramseygraphs.org/graph/6-14-356-1/adjacency.txt
+6,14,22	6-14-356-1	E. Kuznetsov	0c7b0c6d7f544b7f81f9a2335d37fd39f799fea0abb7eb34397352481d847049	https://www.ramseygraphs.org/graph/6-14-356-1/adjacency.txt

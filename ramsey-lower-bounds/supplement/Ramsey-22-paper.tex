@@ -1,0 +1,159 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.93in,right=0.93in,top=0.76in,bottom=0.82in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,microtype,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{20475A}
+\hypersetup{colorlinks=true,urlcolor=ink,linkcolor=ink,citecolor=ink,pdfauthor={Chance Kremer},pdftitle={Explicit lower bounds for 22 classical Ramsey numbers}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.46em}
+\setlength{\tabcolsep}{7pt}\renewcommand{\arraystretch}{1.08}
+\newcommand{\sect}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\smallskip}
+\newcommand{\F}{\mathbb F}
+\newcommand{\PaperAuthors}{Chance Kremer}
+\begin{document}
+{\small\sffamily\color{ink}COMPUTATIONAL COMBINATORICS \hfill PREPRINT v1.0 \quad 11 DECEMBER 2026}\par
+\vspace{0.35em}
+{\LARGE\bfseries Explicit lower bounds for 22 classical Ramsey numbers\par}
+\ifx\PaperAuthors\empty\else{\large\PaperAuthors\par}\fi
+\medskip
+\textbf{Abstract.} We give finite certificates for eleven two-color and eleven three-color Ramsey lower bounds. A 206-vertex coloring proves \(R(4,4,6)\ge207\), and a 402-vertex coloring proves \(R(6,15)\ge403\). A single rule on seven copies of a prime field gives \(R(3,7,7)\ge708\) and \(R(3,9,9)\ge1968\). A degree-preserving construction applied to the smaller graph gives the additional diagonal bound \(R(8,8,8)\ge6772\). Eighteen further bounds split one color of an outer graph using a Paley graph. The 402-vertex witness also has a short rule using cubic residues modulo 67. The supplement supplies every certificate and code for checking it.
+
+\sect{1\quad The bounds and their certificates}
+Write \(R(k_0,\ldots,k_{r-1})\) for the smallest \(m\) for which every \(r\)-coloring of the edges of \(K_m\) contains a clique of size \(k_c\) in some color \(c\). To prove \(R\ge L\), it suffices to exhibit a coloring on \(L-1\) vertices that avoids every indicated clique. The four explicit colorings appear below. Table~\ref{tab:fibers} gives the other eighteen. The comparison column uses the strongest value found in the literature and construction review described in Section~6.
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+Forbidden clique sizes & Vertices & Public comparison & This bound\\\midrule
+\(3,7,7\)&\(707\)&\(674\)&\(\mathbf{708}\)\\
+\(3,9,9\)&\(1{,}967\)&\(1{,}844\)&\(\mathbf{1{,}968}\)\\
+\(4,4,6\)&\(206\)&\(204\)&\(\mathbf{207}\)\\
+\(6,15\)&\(402\)&\(401\)&\(\mathbf{403}\)\\
+\bottomrule\end{tabular}
+\end{center}
+
+\sect{2\quad A 206-vertex coloring for \(R(4,4,6)\)}
+Courties published a coloring on 203 vertices, giving \(R(4,4,6)\ge204\) \cite{courties}. Starting with his coloring, the search added vertices and recolored edges on existing vertices. The saved graphs have orders 204, 205 and 206. In the final step 2,219 edges between the first 205 labeled vertices changed color. The proof uses only the final 206-vertex coloring.
+\begin{center}
+\begin{tabular}{crrrrrr}\toprule
+Color & Edges & Triangles & \(K_4\) & \(K_5\) & \(K_6\) & Clique number\\\midrule
+0 & 6,278 & 30,703 & 0 & 0 & 0 & 3\\
+1 & 6,670 & 34,376 & 0 & 0 & 0 & 3\\
+2 & 8,167 & 82,432 & 236,431 & 176,419 & 0 & 5\\\bottomrule
+\end{tabular}\end{center}
+The edge counts sum to \(\binom{206}{2}=21{,}115\). The checker lists cliques by increasing vertex labels up to the forbidden size for each color. The higher zeros in colors 0 and 1 follow from the absence of \(K_4\). The positive triangle and \(K_5\) counts show that all three stated maxima are attained. This proves \(R(4,4,6)\ge207\).
+
+\newpage
+\sect{3\quad Two seven-layer graphs and a diagonal corollary}
+For \(p=101\) or \(281\) take the vertices \((i,x)\in\mathbb Z_7\times\F_p\). For an edge let \(\delta\) be the undirected cyclic distance between its layer indices. Both primes are \(1\bmod4\), so the quadratic character of the difference of its field coordinates is independent of orientation. The following table specifies every edge color.
+\begin{center}\begin{tabular}{cccc}\toprule
+\(\delta\)&\(x=y\)&\(x-y\) a nonzero square&\(x-y\) a nonsquare\\\midrule
+0&---&1&2\\1&1&0&0\\2&1&2&1\\3&0&1&2\\\bottomrule
+\end{tabular}\end{center}
+Translations in both coordinates preserve colors. Counting neighbors of \((0,0)\) gives degrees \(2p,(5p+3)/2,(5p-5)/2\) in colors \(0,1,2\).
+\begin{center}\begin{tabular}{rrrr}\toprule
+\(p\) & Vertices & Degrees & Clique numbers\\\midrule
+101 & 707 & \(202,254,250\) & \(2,6,6\)\\
+281 & 1967 & \(562,704,700\) & \(2,8,8\)\\\bottomrule
+\end{tabular}\end{center}
+For the clique calculation fix one vertex at \((0,0)\). The nonzero squares acting by multiplication reduce the second coordinate, within each layer, to zero, one, or a fixed nonsquare. Removing the identical vertex leaves 20 representatives, of which 6, 9 and 5 belong to the respective edge colors. For each pair of color \(c\) search its common color-\(c\) neighborhood for a clique of the remaining size. At each branch keep just the later vertices adjacent to the vertex chosen. Induction on the remaining size proves that this procedure visits every possible clique up to the stated symmetries. A separate search finds a clique at one smaller size in every color.
+
+All 249,571 and 1,933,561 edges agree with the supplementary colorings, using the relabeling \(i\mapsto5i\bmod7\) from the archived layers when \(p=281\). Rowley's cyclic graphs have orders 673 and 1843 \cite{rowley,survey}. Beisel's construction on 707 vertices gives the two-color bound \(R(7,16)\ge708\) \cite{beisel}. Its degrees are 252 and 454. After any color merger our graph retains a color of degree 202, 254 or 250, which distinguishes the two graphs.
+
+\textbf{Corollary.} The following four consequences are additional to the 22 tabulated bounds.
+\[
+\begin{aligned}
+ R(8,8,8)&\ge6772, & R(8,8,9)&\ge11313,\\
+ R(8,10,10)&\ge18832, & R(9,10,10)&\ge31473 .
+\end{aligned}
+\]
+\textit{Proof.} For a \((k,s,t)\) coloring whose first color is regular of degree \(d\) on \(n\) vertices, Lemma~1 of Xu, Shao and Radziszowski \cite{xsr} gives a \((2k-1,s,t+1)\) coloring of order \(4n\) and first-color degree \(n+3d+1\), for \(k\ge2,\ s,t\ge4\). Apply it twice, interchanging the last two colors between applications. The successive \((n,d)\) values are \((707,202),(2828,1314),(11312,6771)\) and \((1967,562),(7868,3654),(31472,18831)\). The final graphs avoid respectively \((9,8,8)\) and \((9,10,10)\). Restricting to the first-color neighborhood lowers the first cutoff from 9 to 8, since a first-color \(K_8\) there would extend to a \(K_9\). \(\square\)
+
+\newpage
+\sect{4\quad A 402-vertex coloring for \(R(6,15)\)}
+Su, Li, Luo and Li obtained \(R(6,15)\ge374\) using cubic residues \cite{cubic}. The public comparison is a coloring on 400 vertices, giving \(R(6,15)\ge401\) \cite{survey,leaps}. Our certificate specifies a coloring of all \(\binom{402}{2}=80{,}601\) edges. Color 0 has 27,336 edges and color 1 has 53,265. The explicit-graph verifiers find no \(K_6\) in color 0 and no \(K_{15}\) in color 1. This gives \(R(6,15)\ge403\).
+
+The entire coloring has a short description on \(\{0,\ldots,5\}\times\F_{67}\). Number \((i,x)\) by \(67i+x\) and take the lower-numbered endpoint first. For an edge \((i,x),(j,y)\), use entry \(ij\) below. Its four symbols give the color, in order, for \(x-y=0\) and for \(x-y=2^h\) with \(h\equiv0,1,2\bmod3\). The powers of 2 run through all 66 nonzero residues. Reversing a difference preserves its class since \(-1=2^{33}\). The dash denotes an excluded loop.
+\begin{center}\begin{tabular}{c*{6}{c}}\toprule
+\(i\backslash j\)&0&1&2&3&4&5\\\midrule
+0&\texttt{-011}&\texttt{0011}&\texttt{0110}&\texttt{1110}&\texttt{0101}&\texttt{0101}\\
+1&&\texttt{-110}&\texttt{0110}&\texttt{0101}&\texttt{1101}&\texttt{0011}\\
+2&&&\texttt{-101}&\texttt{0101}&\texttt{0011}&\texttt{1011}\\
+3&&&&\texttt{-011}&\texttt{0011}&\texttt{0110}\\
+4&&&&&\texttt{-110}&\texttt{0110}\\
+5&&&&&&\texttt{-101}\\\bottomrule
+\end{tabular}\end{center}
+The 21 entries above reproduce all 80,601 stored edge digits. Thus the clique exclusions checked on the certificate apply to this construction as well.
+
+\sect{5\quad Eighteen bounds from one-color splits}
+Let \(H\) be a colored complete graph on \(b\) vertices and designate one color for splitting. Let \(F\) be a simple graph on \(q\) vertices, with adjacency bit \(g(x,y)\) and \(g(x,x)=0\). The vertices of the new coloring are pairs \((i,x)\in V(H)\times V(F)\). Distinct outer vertices joined in an unchanged color retain it between their entire fibers. The remaining edges use two new colors \(u,v\), prescribed as follows.
+\begin{center}\begin{tabular}{lcc}\toprule
+Position of endpoints&\(g(x,y)=0\)&\(g(x,y)=1\)\\\midrule
+Same outer vertex, \(x\ne y\)&\(u\)&\(v\)\\
+Distinct outer vertices joined in the split color&\(v\)&\(u\)\\\bottomrule
+\end{tabular}\end{center}
+\textbf{Projection lemma.} Suppose every clique of the split color in \(H\) has at most \(a\) vertices. Any clique in an unchanged color projects injectively to a clique of that color in \(H\). Any clique in \(u\) or \(v\) is contained in a copy of the corresponding two-color model on at most \(a\) fibers.
+
+\textit{Proof.} An unchanged color is absent within a fiber, so its clique uses each outer index at most once. Its projected edges keep their color. For a clique in either new color, any two distinct outer indices used by the clique must be joined in the split color. They form a clique of size at most \(a\). Between these fibers only equality of outer indices and the bit \(g(x,y)\) determine the color. \(\square\)
+
+Thus it suffices to check the unchanged cutoffs in \(H\), its split-color upper bound \(a\), and the two new cutoffs on \(a\) copies of \(F\). On those copies the color-\(v\) graph is the Xor product \(K_a\mathbin{\mathrm{xor}}F\). Its edge bit is the exclusive-or of the two factor adjacency bits. Alon and Lubetzky studied this product \cite{alon}. The finite parameters and their certificates are the contributions in Table~\ref{tab:fibers}.
+
+\newpage
+\sect{5.1\quad The factorized certificates}
+For each row, \(b=|V(H)|\), \(q=|V(F)|\), and \(a\) bounds the split-color clique number of \(H\). The witness has \(bq\) vertices and proves \(R\ge bq+1\). The first eight rows use a two-color outer graph. The last ten start with a monochromatic \(K_b\), so \(a=b\). Each row requires just one split.
+
+\begin{table}[h]\centering
+\caption{The eighteen factorized bounds. The public comparison is defined in Section~6.}\label{tab:fibers}
+\smallskip
+\begin{tabular}{lrrrrr}\toprule
+Forbidden clique sizes & \(b\)& \(q\)& \(a\)& Public comparison & This bound\\\midrule
+\(4,12,18\)&\(101\)&\(241\)&\(10\)&\(17{,}277\)&\(\mathbf{24{,}342}\)\\
+\(4,12,20\)&\(138\)&\(233\)&\(12\)&\(22{,}821\)&\(\mathbf{32{,}155}\)\\
+\(4,14,17\)&\(72\)&\(389\)&\(8\)&\(23{,}297\)&\(\mathbf{28{,}009}\)\\
+\(4,14,19\)&\(101\)&\(313\)&\(10\)&\(24{,}961\)&\(\mathbf{31{,}614}\)\\
+\(5,13,20\)&\(240\)&\(293\)&\(12\)&\(64{,}945\)&\(\mathbf{70{,}321}\)\\
+\(5,14,20\)&\(224\)&\(389\)&\(11\)&\(78{,}961\)&\(\mathbf{87{,}137}\)\\
+\(6,13,21\)&\(356\)&\(293\)&\(13\)&\(102{,}145\)&\(\mathbf{104{,}309}\)\\
+\(6,14,22\)&\(356\)&\(389\)&\(13\)&\(134{,}315\)&\(\mathbf{138{,}485}\)\\
+\midrule
+\(15,23\)&\(12\)&\(617\)&\(12\)&\(7{,}017\)&\(\mathbf{7{,}405}\)\\
+\(15,24\)&\(13\)&\(617\)&\(13\)&\(7{,}109\)&\(\mathbf{8{,}022}\)\\
+\(16,20\)&\(8\)&\(821\)&\(8\)&\(5{,}961\)&\(\mathbf{6{,}569}\)\\
+\(16,21\)&\(9\)&\(821\)&\(9\)&\(7{,}153\)&\(\mathbf{7{,}390}\)\\
+\(16,22\)&\(10\)&\(821\)&\(10\)&\(7{,}183\)&\(\mathbf{8{,}211}\)\\
+\(16,23\)&\(11\)&\(821\)&\(11\)&\(7{,}484\)&\(\mathbf{9{,}032}\)\\
+\(16,24\)&\(12\)&\(821\)&\(12\)&\(7{,}554\)&\(\mathbf{9{,}853}\)\\
+\(16,25\)&\(13\)&\(821\)&\(13\)&\(10{,}513\)&\(\mathbf{10{,}674}\)\\
+\(16,26\)&\(14\)&\(821\)&\(14\)&\(10{,}543\)&\(\mathbf{11{,}495}\)\\
+\(16,28\)&\(16\)&\(821\)&\(16\)&\(13{,}087\)&\(\mathbf{13{,}137}\)\\
+\bottomrule\end{tabular}
+\end{table}
+
+For example, the last three-color row starts with an outer graph on 356 vertices whose split-color clique number is at most 13. The fiber has 389 vertices. Checking the two new colors on 13 copies proves that the full graph avoids the indicated cliques on \(356\cdot389=138{,}484\) vertices. This gives \(R(6,14,22)\ge138{,}485\).
+
+Each \(q\) is prime and \(1\bmod4\). Up to a common relabeling of the field coordinates, \emph{every} fiber \(F\) is the Paley graph on \(\F_q\). Explicitly, set \(g(x,y)=1\) when \(y-x\) is a nonzero square. Some files use nonsquares instead. Multiplication by any nonsquare interchanges these two encodings, including across different outer fibers. Thus \(b,q\) and the edge rule alone specify the last ten rows up to isomorphism.
+
+For the first eight rows, the six distinct outer graphs match the Ramsey Graph Repository's labeled adjacency matrices edge for edge. In increasing order of \(b\), the catalog credits G. Exoo (72), G. Exoo and M. Tatarevi\'c (101), A. Nagda, P. Raghavan and A. Thakurta (138), the contributor \texttt{jamesal1} (224), C. J. Beisel (240), and E. Kuznetsov (356). The supplement links each row to its source matrix and records its digest.
+
+\newpage
+\sect{6\quad Comparison with published constructions}
+The comparison column gives the largest lower bound located for that tuple by 11 December 2026 using public data or constructions applied to public inputs. It includes values derived from the literature as well as values printed in tables. The starting data included the dynamic survey \cite{survey}, Courties's version-25 atlas \cite{courties}, and the cited public graph collections. The review also applied joins, copy constructions and quadrupling rules under their stated hypotheses \cite{xxer,xsr,beisel}. The supplement identifies the inputs and records the derivation used for every comparison in the tables.
+
+All 22 exceed the comparison found. Each also exceeds the value obtained in a separate construction search when its own certificate was withheld and the other 665 were available. Both priority comparisons are finite. Additional published seeds, constructions or search ranges could raise the comparison for individual rows. The clique-exclusion claims can be checked independently of that question.
+
+For the diagonal corollary, Rowley's corrected version~4 states \(R(8,8,8)\ge6534\) on pages 1 and 8 \cite{rowley}. The larger figure 7174 in an earlier version was revised downward. The degree calculation in Section~3 gives 6772 using the corrected comparison.
+
+\sect{Reproducibility}
+The supplement contains all 22 certificates, two earlier verifier outputs per certificate, and an ISO C11 checker for the complete batch. Its explicit-graph search excludes the target clique in each color. For a factorized graph it verifies the outer bounds and the two-color model of Section~5. Symmetries used to prune the finite search are checked on edges. Separate short C++20 programs count the cliques of the 206-vertex graph and generate both seven-layer graphs directly from their rule. The README gives commands and expected results. All verification reported here was performed within the project.
+
+{\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\bibitem{survey} S. P. Radziszowski. \href{https://doi.org/10.37236/21}{Small Ramsey numbers}. Electronic J. Combin., Dynamic Survey DS1, revision 18, April 2026.
+\bibitem{courties} J. Courties. \href{https://github.com/JuloJC/multicolour-ramsey-numbers/tree/dc6efadb2442151f6558819ad17ae9c6def49c7d}{Multicolour Ramsey numbers, version 25}. The \href{https://www.ramseygraphs.org/coloring/4-4-6-203-1/colouring.txt}{203-vertex coloring for \((4,4,6)\)} is also available from the Ramsey Graph Repository.
+\bibitem{leaps} Leaps in Bounds. \href{https://leapsinbounds.org/constants/ramsey-6-15/}{Ramsey number \(R(6,15)\)}. Public bound and 400-vertex coloring, consulted December 2026.
+\bibitem{rowley} F. Rowley. \href{https://arxiv.org/pdf/2203.13476v4}{Improved lower bounds for multicolour Ramsey numbers using SAT-solvers}. arXiv:2203.13476v4, 3 December 2026.
+\bibitem{xsr} X. Xu, Z. Shao and S. P. Radziszowski. \href{https://doi.org/10.1137/10080868X}{More constructive lower bounds on classical Ramsey numbers}. SIAM J. Discrete Math. \textbf{25} (2011), 394--400.
+\bibitem{xxer} X. Xu, Z. Xie, G. Exoo and S. P. Radziszowski. \href{https://www.combinatorics.org/ojs/index.php/eljc/article/view/v11i1r35}{Constructive lower bounds on classical multicolor Ramsey numbers}. Electronic J. Combin. \textbf{11} (2004), R35.
+\bibitem{beisel} C. J. Beisel. \href{https://www.ramseygraphs.org/pdf/2/beisel-2026-seven-copy-construction.pdf}{A seven-copy construction and new lower bounds for two-color Ramsey numbers}. Public manuscript, November 2026. See also the \href{https://www.ramseygraphs.org/writeups}{companion copy constructions}.
+\bibitem{cubic} W. Su, Q. Li, H. Luo and G. Li. \href{https://doi.org/10.1016/S0012-365X(01)00283-7}{Lower bounds of Ramsey numbers based on cubic residues}. Discrete Mathematics \textbf{250} (2002), 197--209.
+\bibitem{alon} N. Alon and E. Lubetzky. \href{https://doi.org/10.1007/s00493-007-0042-5}{Codes and Xor graph products}. Combinatorica \textbf{27} (2007), 13--33.
+\end{thebibliography}}
+\end{document}
