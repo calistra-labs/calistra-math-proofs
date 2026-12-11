@@ -1,0 +1,51 @@
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d13_dbv28.cert.json dim=13 d_bv=28 a_len=56 s0=0.500000
+  exact_rational_ldlt_pd=PASS (30 matrices: G_0..G_28 + b verified L*D*L^T==A; 56 a_k>=0; 0.135s)
+  3d_domain_T_le_0=PASS (exam=85549 neg=20539 out=14234 mult=6372 unsort=1630 maxDep=42 maxErr=1.522e-17 ten256=0.152s b3d=11.359s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.170343e-08 e1=0.000000e+00 segs=62 time=0.035s)
+  derived_bound: unscaled<=0x1.01dc20ea2de63p+11 (2062.8790179154)  final_ub<=0x1.01dc20ea2de65p+11 (2062.8790179154)  =>  tau(13) <= 2062  (total=11.689s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d16_dbv28.cert.json dim=16 d_bv=28 a_len=56 s0=0.500000
+  exact_rational_ldlt_pd=PASS (30 matrices: G_0..G_28 + b verified L*D*L^T==A; 56 a_k>=0; 0.146s)
+  3d_domain_T_le_0=PASS (exam=7681 neg=2763 out=529 mult=88 unsort=461 maxDep=38 maxErr=2.129e-17 ten256=0.151s b3d=1.036s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-4.879325e-06 e1=0.000000e+00 segs=56 time=0.035s)
+  derived_bound: unscaled<=0x1.c902cdc9a1ff2p+12 (7312.1752411201)  final_ub<=0x1.c902cdc9a1ff4p+12 (7312.1752411201)  =>  tau(16) <= 7312  (total=1.376s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d17_dbv26.cert.json dim=17 d_bv=26 a_len=52 s0=0.500000
+  exact_rational_ldlt_pd=PASS (28 matrices: G_0..G_26 + b verified L*D*L^T==A; 52 a_k>=0; 0.099s)
+  3d_domain_T_le_0=PASS (exam=9183 neg=3554 out=515 mult=7 unsort=516 maxDep=33 maxErr=1.064e-17 ten256=0.109s b3d=0.836s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.449272e-06 e1=0.000000e+00 segs=46 time=0.026s)
+  derived_bound: unscaled<=0x1.563e18cb2e246p+13 (10951.7621062856)  final_ub<=0x1.563e18cb2e248p+13 (10951.7621062856)  =>  tau(17) <= 10951  (total=1.076s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d18_dbv26.cert.json dim=18 d_bv=26 a_len=52 s0=0.500000
+  exact_rational_ldlt_pd=PASS (28 matrices: G_0..G_26 + b verified L*D*L^T==A; 52 a_k>=0; 0.098s)
+  3d_domain_T_le_0=PASS (exam=292455 neg=67738 out=52848 mult=24665 unsort=977 maxDep=42 maxErr=1.874e-17 ten256=0.109s b3d=27.104s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-6.051558e-05 e1=0.000000e+00 segs=74 time=0.026s)
+  derived_bound: unscaled<=0x1.ff8fe68e4ec11p+13 (16369.9875761178)  final_ub<=0x1.ff8fe68e4ec13p+13 (16369.9875761178)  =>  tau(18) <= 16369  (total=27.342s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d19_dbv26.cert.json dim=19 d_bv=26 a_len=52 s0=0.500000
+  exact_rational_ldlt_pd=PASS (28 matrices: G_0..G_26 + b verified L*D*L^T==A; 52 a_k>=0; 0.101s)
+  3d_domain_T_le_0=PASS (exam=230217 neg=59403 out=47207 mult=7491 unsort=1008 maxDep=41 maxErr=1.811e-17 ten256=0.109s b3d=20.690s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-6.040495e-05 e1=0.000000e+00 segs=60 time=0.025s)
+  derived_bound: unscaled<=0x1.7cc023dffe05bp+14 (24368.0350341502)  final_ub<=0x1.7cc023dffe05dp+14 (24368.0350341502)  =>  tau(19) <= 24368  (total=20.931s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d37_dbv24.cert.json dim=37 d_bv=24 a_len=48 s0=0.500000
+  exact_rational_ldlt_pd=PASS (26 matrices: G_0..G_24 + b verified L*D*L^T==A; 48 a_k>=0; 0.080s)
+  3d_domain_T_le_0=PASS (exam=5145 neg=2005 out=227 mult=0 unsort=341 maxDep=35 maxErr=1.652e-17 ten256=0.076s b3d=0.596s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.061026e-05 e1=0.000000e+00 segs=61 time=0.019s)
+  derived_bound: unscaled<=0x1.17f3e7ddb8aa9p+24 (18346983.8660990335)  final_ub<=0x1.17f3e7ddb8aabp+24 (18346983.8660990410)  =>  tau(37) <= 18346983  (total=0.776s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d40_dbv24.cert.json dim=40 d_bv=24 a_len=48 s0=0.500000
+  exact_rational_ldlt_pd=PASS (26 matrices: G_0..G_24 + b verified L*D*L^T==A; 48 a_k>=0; 0.083s)
+  3d_domain_T_le_0=PASS (exam=1825 neg=745 out=13 mult=0 unsort=155 maxDep=25 maxErr=1.173e-17 ten256=0.076s b3d=0.312s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.187657e-05 e1=0.000000e+00 segs=44 time=0.019s)
+  derived_bound: unscaled<=0x1.98a973bbbe813p+25 (53564135.4667512402)  final_ub<=0x1.98a973bbbe815p+25 (53564135.4667512551)  =>  tau(40) <= 53564135  (total=0.496s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d41_dbv24.cert.json dim=41 d_bv=24 a_len=48 s0=0.500000
+  exact_rational_ldlt_pd=PASS (26 matrices: G_0..G_24 + b verified L*D*L^T==A; 48 a_k>=0; 0.082s)
+  3d_domain_T_le_0=PASS (exam=2603 neg=917 out=143 mult=0 unsort=242 maxDep=26 maxErr=1.234e-17 ten256=0.076s b3d=0.390s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.240253e-05 e1=0.000000e+00 segs=42 time=0.019s)
+  derived_bound: unscaled<=0x1.22450c19ce642p+26 (76092464.4032221138)  final_ub<=0x1.22450c19ce644p+26 (76092464.4032221437)  =>  tau(41) <= 76092464  (total=0.571s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d42_dbv24.cert.json dim=42 d_bv=24 a_len=48 s0=0.500000
+  exact_rational_ldlt_pd=PASS (26 matrices: G_0..G_24 + b verified L*D*L^T==A; 48 a_k>=0; 0.083s)
+  3d_domain_T_le_0=PASS (exam=5827 neg=1810 out=759 mult=1 unsort=344 maxDep=42 maxErr=1.126e-17 ten256=0.075s b3d=0.771s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.258558e-05 e1=0.000000e+00 segs=45 time=0.019s)
+  derived_bound: unscaled<=0x1.97dda9c65f266p+26 (106919591.0995574892)  final_ub<=0x1.97dda9c65f268p+26 (106919591.0995575190)  =>  tau(42) <= 106919591  (total=0.953s)
+C11_INDEPENDENT_CHECK PASS file=/tmp/kw4/bv3_clr_d43_dbv22.cert.json dim=43 d_bv=22 a_len=44 s0=0.500000
+  exact_rational_ldlt_pd=PASS (24 matrices: G_0..G_22 + b verified L*D*L^T==A; 44 a_k>=0; 0.053s)
+  3d_domain_T_le_0=PASS (exam=294825 neg=64041 out=61954 mult=18867 unsort=2551 maxDep=42 maxErr=6.330e-18 ten256=0.053s b3d=16.559s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.135932e-05 e1=0.000000e+00 segs=62 time=0.013s)
+  derived_bound: unscaled<=0x1.252a68df20ffap+27 (153703238.9727781415)  final_ub<=0x1.252a68df20ffcp+27 (153703238.9727782011)  =>  tau(43) <= 153703238  (total=16.683s)
+KISSING_W4_STRICT_C11_VERDICT: pass=10 fail=0

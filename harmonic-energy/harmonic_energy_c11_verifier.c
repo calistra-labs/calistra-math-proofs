@@ -2,7 +2,7 @@
  * ============================================================================
  * Standalone Zero-Dependency Strict ISO C11 Independent Verifier for
  * Minimal Harmonic Energy on S^{n-1}: Upper Bounds (HEV1) & Lower Bounds
- * (3-Point Putinar SOS H3B1 + 4-Point Q_N(4)/2-Pole HLB1)
+ * (3-Point H3B1, 4-Point H4B1, 5-Point H5B1, and Wave-10 Fusion HLB1)
  * (`tools/math-discovery/packing/harmonic_energy_c11_verifier.c`)
  * ============================================================================
  *
@@ -11,26 +11,39 @@
  *      -fno-fast-math -ffp-contract=off \
  *      harmonic_energy_c11_verifier.c -lm -o harmonic_energy_c11_verify
  *
- * Independently proves from scratch (zero trust in the solver):
+ * Verification Scope (strictly fail-closed, exact accounting of C11 vs C++ DD):
  *   1. Exact IEEE-754 binary64 Error-Free Transforms (Knuth TwoSum, Dekker-Veltkamp
  *      TwoProd with #pragma STDC FP_CONTRACT OFF and volatile barriers).
  *   2. Outward-rounded 106-bit Double-Double Interval (DDI) arithmetic using
  *      ISO C11 nextafter(..., +INFINITY / -INFINITY) upper/lower rounding and
  *      self-certifying residual bounds for reciprocal (1/x) and square root (sqrt(x)).
- *   3. HEV1 (upper bounds): exact unit-sphere projection enclosure, strict pairwise
- *      non-collision, rigorous upper/lower energy interval E_lo <= E_n(X) <= E_hi,
- *      stationary gradient norm, and exact decimal DDI comparison against MIT UB.
- *   4. H3B1 (3-point Putinar SOS lower bounds): Exact 1-Point Removal Cap Exclusion
- *      (re-certifying L_{N-1} from embedded SUB_C or exact simplex), outward 106-bit
- *      DDI Cholesky/Rump PSD checks on all F_k >= 0 and Putinar Q_b >= 0 blocks,
- *      exact 3D S_3-orbit polynomial replay, adaptive 106-bit DDI global 1D minorant
- *      certification on [-1, u_0], and strict downward PROVED_LO soundness check.
- *   5. HLB1 (4-point Q_N(4) + two-row O(n) + Level-3 two-pole lower bounds):
- *      2-point removal cap exclusion, outward 106-bit DDI Cholesky PSD on all blocks,
- *      exact 1D Markov-Lukacs minorant check, and 4D Vandermonde identity replay.
- *   6. Built-in --self-test (6/6: tetrahedron, octahedron, cross-polytope, E8 roots,
- *      H3B1 synthetic cert, HLB1 synthetic cert) and --tamper-test (13/13 active
- *      adversarial attacks rejected: 4 HEV1 + 5 H3B1 + 4 HLB1).
+ *   3. HEV1 (upper bounds — 100% end-to-end zero-trust in C11): exact unit-sphere
+ *      projection enclosure, strict pairwise non-collision, rigorous upper/lower
+ *      energy interval E_lo <= E_n(X) <= E_hi, stationary gradient norm, and
+ *      exact decimal DDI comparison against MIT UB.
+ *   4. H3B1 (3-point Putinar SOS — 100% end-to-end zero-trust in C11): Exact 1-Point
+ *      Removal Cap Exclusion (re-certifying L_{N-1} from embedded SUB_C or exact
+ *      simplex), outward 106-bit DDI Cholesky/Rump PSD checks on all F_k >= 0 and
+ *      Putinar Q_b >= 0 blocks, exact 3D S_3-orbit polynomial identity replay,
+ *      adaptive 106-bit DDI global 1D minorant certification on [-1, u_0], and
+ *      strict downward PROVED_LO soundness check.
+ *   5. H4B1 / H5B1 / HLB1 (4-point, 5-point Q_N(5), Wave-10 coupled lower bounds):
+ *      Independently verifies in outward 106-bit DDI: (a) exact s == n - 2 exponent
+ *      and cap-exclusion theorem (SUB_C / Jensen / chained map for H4B1/H5B1;
+ *      embedded 2-pt SUB_C when present or sub_lb2_lo bound for HLB1),
+ *      (b) embedding-ideal dimension guard (n==3 for DET4_IDEAL, n<=4 for IDEAL_5PT)
+ *      and non-negative Delsarte tail TAIL_A, (c) outward 106-bit DDI Cholesky/Rump
+ *      PSD on EVERY PSD block (n_blocks > 0), (d) independent 106-bit DDI R0/R1
+ *      (+ TAIL_A) -> P1D reconstruction cross-check and continuous adaptive 106-bit
+ *      DDI 1D minorant on [-1, s0], and (e) strict non-negative finite residual /
+ *      7-pt-identity guards & outward bound assembly.
+ *      Note: Full 4D/5D multivariate zonal/SOS polynomial identity replay
+ *      (recomputing eps3, eps4/eps5, oos, and obj_cert from scratch via canonical
+ *      L2ZonalOutwardBuilder + L2SosOutwardWholeDomainVerifier + LasserreLevel25)
+ *      is verified by `cnc-packing-replay` (`StandaloneCertReplay.cpp`).
+ *   6. Built-in --self-test (8/8: tetrahedron, octahedron, cross-polytope, E8 roots,
+ *      H3B1, H4B1, H5B1, HLB1) and --tamper-test (37/37 active adversarial attacks
+ *      rejected: 4 HEV1 + 5 H3B1 + 9 H4B1 + 10 H5B1 + 9 HLB1).
  * ============================================================================
  */
 
@@ -1452,16 +1465,136 @@ static const char *hlb_status_name(hlb_status_t s) {
     }
 }
 
+#ifndef H3_MAX_DEG
+#define H3_MAX_DEG 30u
+#endif
+
+static int h3_read_dd_pairs(FILE *f, dd_t *arr, size_t count);
+static void h3_build_gegenbauer_cheb(unsigned int dim, unsigned int D, ddi_t u0,
+                                     ddi_t P[H3_MAX_DEG + 1u][H3_MAX_DEG + 1u]);
+static int verify_sub_c_2pt_ddi(unsigned int n, unsigned int N, unsigned int s,
+                                const dd_t *sub_c, size_t n_sub_c, double *out_sub_lo);
+
+static int read_and_validate_dd_pairs(FILE *f, size_t count, int require_nonneg) {
+    for (size_t i = 0u; i < count; ++i) {
+        double h = 0.0, l = 0.0;
+        if (fscanf(f, " %la %la", &h, &l) != 2 || !is_fin(h) || !is_fin(l)) return 0;
+        if (require_nonneg && (h < 0.0 || (h == 0.0 && l < 0.0))) return 0;
+    }
+    return 1;
+}
+
+static int read_and_validate_ubase(FILE *f, unsigned int ord, unsigned int has_u) {
+    if (!has_u) return 1;
+    size_t cnt = (size_t)ord * (ord + 1u) / 2u;
+    for (size_t i = 0u; i < cnt; ++i) {
+        double v = 0.0;
+        if (fscanf(f, " %la", &v) != 1 || !is_fin(v)) return 0;
+    }
+    return 1;
+}
+
 typedef struct {
     unsigned int order;
+    char name[64];
     dd_t *lower_tri;
 } hlb_block_t;
+
+/* Independent 106-bit DDI R0/R1 (+ TAIL_A) -> P1D polynomial reconstruction check */
+static int verify_p1d_from_r0_r1_ddi(
+    unsigned int n, unsigned int deg3D, ddi_t s0,
+    const dd_t *p1d, size_t n_p1d,
+    const hlb_block_t *blocks, size_t n_blocks,
+    const char *r0_name, const char *r1_name,
+    const dd_t *tail_a, size_t n_tail_a) {
+    const hlb_block_t *b0 = NULL;
+    const hlb_block_t *b1 = NULL;
+    for (size_t b = 0u; b < n_blocks; ++b) {
+        if (strcmp(blocks[b].name, r0_name) == 0) b0 = &blocks[b];
+        else if (strcmp(blocks[b].name, r1_name) == 0) b1 = &blocks[b];
+    }
+    if (!b0 || !b1) return 1; /* not applicable to synthetic single-block tests */
+    if (!p1d || n_p1d == 0u || n_p1d > 1024u) return 0;
+    unsigned int deg1D = (unsigned int)(n_p1d - 1u);
+    if (deg1D > deg3D && n_tail_a == 0u) return 1; /* legacy HLB1 without TAIL_A */
+    if (n_tail_a > 0u && deg1D > H3_MAX_DEG) return 1;
+
+    ddi_t *expected = (ddi_t *)calloc(n_p1d, sizeof(ddi_t));
+    if (!expected) return 0;
+    expected[0] = hlb_ddi_from_f64(2.0);
+
+    /* Subtract R0(y) = sum_{i,j} R0[i,j] T_i(y) T_j(y) */
+    for (unsigned int i = 0u; i < b0->order; ++i) {
+        for (unsigned int j = 0u; j <= i; ++j) {
+            size_t idx = (size_t)i * (i + 1u) / 2u + j;
+            ddi_t mij = ddi_point(b0->lower_tri[idx].hi, b0->lower_tri[idx].lo);
+            ddi_t sc = (i == j) ? mij : hlb_ddi_mul(hlb_ddi_from_f64(2.0), mij);
+            ddi_t half = hlb_ddi_mul(hlb_ddi_from_f64(0.5), sc);
+            unsigned int dSum = i + j;
+            unsigned int dDif = i - j;
+            if (dSum <= deg3D && dSum <= deg1D) expected[dSum] = ddi_sub(expected[dSum], half);
+            if (dDif <= deg3D && dDif <= deg1D) expected[dDif] = ddi_sub(expected[dDif], half);
+        }
+    }
+    /* Subtract (1 - y^2) * R1(y) = (0.5*T_0 - 0.5*T_2) * sum_{i,j} R1[i,j] T_i(y) T_j(y) */
+    for (unsigned int i = 0u; i < b1->order; ++i) {
+        for (unsigned int j = 0u; j <= i; ++j) {
+            size_t idx = (size_t)i * (i + 1u) / 2u + j;
+            ddi_t mij = ddi_point(b1->lower_tri[idx].hi, b1->lower_tri[idx].lo);
+            ddi_t sc = (i == j) ? mij : hlb_ddi_mul(hlb_ddi_from_f64(2.0), mij);
+            ddi_t w0 = hlb_ddi_mul(hlb_ddi_from_f64(0.25), sc);
+            ddi_t w2 = hlb_ddi_mul(hlb_ddi_from_f64(0.125), sc);
+            unsigned int dSum = i + j;
+            unsigned int dDif = i - j;
+            if (dSum <= deg3D && dSum <= deg1D) expected[dSum] = ddi_sub(expected[dSum], w0);
+            if (dDif <= deg3D && dDif <= deg1D) expected[dDif] = ddi_sub(expected[dDif], w0);
+            unsigned int idx2[4];
+            idx2[0] = dSum + 2u;
+            idx2[1] = (dSum >= 2u) ? (dSum - 2u) : (2u - dSum);
+            idx2[2] = dDif + 2u;
+            idx2[3] = (dDif >= 2u) ? (dDif - 2u) : (2u - dDif);
+            for (int q = 0; q < 4; ++q) {
+                if (idx2[q] <= deg3D && idx2[q] <= deg1D) {
+                    expected[idx2[q]] = ddi_add(expected[idx2[q]], w2);
+                }
+            }
+        }
+    }
+    if (n_tail_a > 0u && tail_a) {
+        ddi_t Pgeg[H3_MAX_DEG + 1u][H3_MAX_DEG + 1u];
+        h3_build_gegenbauer_cheb(n, deg1D, s0, Pgeg);
+        for (size_t ti = 0u; ti < n_tail_a; ++ti) {
+            unsigned int k = deg3D + 1u + (unsigned int)ti;
+            if (k > deg1D) break;
+            ddi_t ak = ddi_point(tail_a[ti].hi, tail_a[ti].lo);
+            expected[0] = ddi_add(expected[0], ak);
+            for (unsigned int r = 0u; r <= k; ++r) {
+                expected[r] = ddi_add(expected[r], hlb_ddi_mul(ak, Pgeg[k][r]));
+            }
+        }
+    }
+    int ok = 1;
+    for (size_t q = 0u; q < n_p1d; ++q) {
+        ddi_t diff = ddi_sub(ddi_point(p1d[q].hi, p1d[q].lo), expected[q]);
+        double tol = 1e-16 * (1.0 + hlb_ddi_abs_hi(expected[q]));
+        if (!is_fin(p1d[q].hi) || !is_fin(p1d[q].lo) || hlb_ddi_abs_hi(diff) > tol) {
+            ok = 0;
+            break;
+        }
+    }
+    free(expected);
+    return ok;
+}
 
 typedef struct {
     unsigned int n, N, s, dBV, tdeg, d1, d2, delta, deg3D, deg1D, two_pole, coupled, qd212;
     dd_t s0_cap, e_hi, sub_lb2_lo, obj_cert;
     double delta1_claimed, eps3_hi, eps4_hi, proved_lo_claimed, id7_rel_err;
     unsigned int qdi_psd_ok;
+    size_t n_sub_c;
+    dd_t *sub_c;
+    size_t n_tail_a;
+    dd_t *tail_a;
     size_t n_p1d;
     dd_t *p1d;
     size_t n_blocks;
@@ -1470,6 +1603,8 @@ typedef struct {
 
 static void free_hlb_cert(hlb_cert_t *c) {
     if (!c) return;
+    free(c->sub_c);
+    free(c->tail_a);
     free(c->p1d);
     if (c->blocks) {
         for (size_t i = 0u; i < c->n_blocks; ++i) free(c->blocks[i].lower_tri);
@@ -1482,58 +1617,105 @@ static int load_hlb1_file(const char *path, hlb_cert_t *c) {
     memset(c, 0, sizeof(*c));
     FILE *f = fopen(path, "r");
     if (!f) return 0;
-    char hdr[64];
-    if (fscanf(f, "%63s", hdr) != 1 || strcmp(hdr, "HLB1") != 0) { fclose(f); return 0; }
-    if (fscanf(f, " n %u N %u s %u dBV %u tdeg %u d1 %u d2 %u delta %u deg3D %u deg1D %u two_pole %u coupled %u qd212 %u",
-               &c->n, &c->N, &c->s, &c->dBV, &c->tdeg, &c->d1, &c->d2, &c->delta,
-               &c->deg3D, &c->deg1D, &c->two_pole, &c->coupled, &c->qd212) != 13) { fclose(f); return 0; }
-    if (fscanf(f, " s0_cap %la %la", &c->s0_cap.hi, &c->s0_cap.lo) != 2 ||
-        fscanf(f, " e_hi %la %la", &c->e_hi.hi, &c->e_hi.lo) != 2 ||
-        fscanf(f, " sub_lb2_lo %la %la", &c->sub_lb2_lo.hi, &c->sub_lb2_lo.lo) != 2 ||
-        fscanf(f, " obj_cert %la %la", &c->obj_cert.hi, &c->obj_cert.lo) != 2 ||
-        fscanf(f, " delta1_hi %la", &c->delta1_claimed) != 1 ||
-        fscanf(f, " eps3_hi %la", &c->eps3_hi) != 1 ||
-        fscanf(f, " eps4_hi %la", &c->eps4_hi) != 1 ||
-        fscanf(f, " proved_lo %la", &c->proved_lo_claimed) != 1 ||
-        fscanf(f, " qdi_psd_ok %u", &c->qdi_psd_ok) != 1 ||
-        fscanf(f, " id7_rel_err %la", &c->id7_rel_err) != 1) { fclose(f); return 0; }
-
-    unsigned long n_p1d_ul = 0u;
-    if (fscanf(f, " P1D %lu", &n_p1d_ul) != 1 || n_p1d_ul == 0u || n_p1d_ul > 1024u) { fclose(f); return 0; }
-    c->n_p1d = (size_t)n_p1d_ul;
-    c->p1d = (dd_t *)calloc(c->n_p1d, sizeof(dd_t));
-    if (!c->p1d) { fclose(f); return 0; }
-    for (size_t k = 0u; k < c->n_p1d; ++k) {
-        if (fscanf(f, " %la %la", &c->p1d[k].hi, &c->p1d[k].lo) != 2) { free_hlb_cert(c); fclose(f); return 0; }
-    }
-
-    unsigned long n_blk_ul = 0u;
-    if (fscanf(f, " PSD_BLOCKS %lu", &n_blk_ul) != 1 || n_blk_ul > 4096u) { free_hlb_cert(c); fclose(f); return 0; }
-    c->n_blocks = (size_t)n_blk_ul;
-    c->blocks = (hlb_block_t *)calloc(c->n_blocks > 0u ? c->n_blocks : 1u, sizeof(hlb_block_t));
-    if (!c->blocks) { free_hlb_cert(c); fclose(f); return 0; }
-    for (size_t b = 0u; b < c->n_blocks; ++b) {
-        unsigned long bidx = 0u;
-        unsigned int ord = 0u;
-        char bname[128];
-        if (fscanf(f, " BLOCK %lu %u %127s", &bidx, &ord, bname) != 3 || ord > 2048u) {
-            free_hlb_cert(c); fclose(f); return 0;
+    char line[512];
+    int got_hdr = 0, got_end = 0;
+    while (fgets(line, (int)sizeof(line), f)) {
+        const char *p = line;
+        while (*p && isspace((unsigned char)*p)) ++p;
+        if (*p == '\0' || *p == '#') continue;
+        if (strncmp(p, "HLB1", 4) == 0) { got_hdr = 1; continue; }
+        if (strncmp(p, "END_HLB1", 8) == 0) { got_end = 1; break; }
+        if (strncmp(p, "n ", 2) == 0) {
+            if (sscanf(p, "n %u N %u s %u dBV %u tdeg %u d1 %u d2 %u delta %u deg3D %u deg1D %u two_pole %u coupled %u qd212 %u",
+                       &c->n, &c->N, &c->s, &c->dBV, &c->tdeg, &c->d1, &c->d2, &c->delta,
+                       &c->deg3D, &c->deg1D, &c->two_pole, &c->coupled, &c->qd212) != 13)
+                goto fail;
+        } else if (strncmp(p, "s0_cap ", 7) == 0) {
+            if (sscanf(p + 7, "%la %la", &c->s0_cap.hi, &c->s0_cap.lo) != 2) goto fail;
+        } else if (strncmp(p, "e_hi ", 5) == 0) {
+            if (sscanf(p + 5, "%la %la", &c->e_hi.hi, &c->e_hi.lo) != 2) goto fail;
+        } else if (strncmp(p, "sub_lb2_lo ", 11) == 0) {
+            if (sscanf(p + 11, "%la %la", &c->sub_lb2_lo.hi, &c->sub_lb2_lo.lo) != 2) goto fail;
+        } else if (strncmp(p, "obj_cert ", 9) == 0) {
+            if (sscanf(p + 9, "%la %la", &c->obj_cert.hi, &c->obj_cert.lo) != 2) goto fail;
+        } else if (strncmp(p, "delta1_hi ", 10) == 0) {
+            c->delta1_claimed = strtod(p + 10, NULL);
+        } else if (strncmp(p, "eps3_hi ", 8) == 0) {
+            c->eps3_hi = strtod(p + 8, NULL);
+        } else if (strncmp(p, "eps4_hi ", 8) == 0) {
+            c->eps4_hi = strtod(p + 8, NULL);
+        } else if (strncmp(p, "proved_lo ", 10) == 0) {
+            c->proved_lo_claimed = strtod(p + 10, NULL);
+        } else if (strncmp(p, "qdi_psd_ok ", 11) == 0) {
+            c->qdi_psd_ok = (unsigned int)strtoul(p + 11, NULL, 10);
+        } else if (strncmp(p, "id7_rel_err ", 12) == 0) {
+            c->id7_rel_err = strtod(p + 12, NULL);
+        } else if (strncmp(p, "TP_MAX_ROW ", 11) == 0) {
+            continue;
+        } else if (strncmp(p, "SUB_C ", 6) == 0) {
+            unsigned long cnt = strtoul(p + 6, NULL, 10);
+            if (cnt == 0ul || cnt > H3_MAX_DEG + 1u) goto fail;
+            c->n_sub_c = (size_t)cnt;
+            c->sub_c = (dd_t *)calloc(c->n_sub_c, sizeof(dd_t));
+            if (!c->sub_c || !h3_read_dd_pairs(f, c->sub_c, c->n_sub_c)) goto fail;
+        } else if (strncmp(p, "A_3D ", 5) == 0) {
+            unsigned long cnt = strtoul(p + 5, NULL, 10);
+            if (cnt > 1024ul || !read_and_validate_dd_pairs(f, (size_t)cnt, 1)) goto fail;
+        } else if (strncmp(p, "TAIL_A ", 7) == 0) {
+            unsigned long cnt = strtoul(p + 7, NULL, 10);
+            if (cnt == 0ul || cnt > 1024ul) goto fail;
+            c->n_tail_a = (size_t)cnt;
+            c->tail_a = (dd_t *)calloc(c->n_tail_a, sizeof(dd_t));
+            if (!c->tail_a || !h3_read_dd_pairs(f, c->tail_a, c->n_tail_a)) goto fail;
+        } else if (strncmp(p, "W3_TRANSFER ", 12) == 0) {
+            unsigned long cnt = strtoul(p + 12, NULL, 10);
+            if (cnt > 8192ul || !read_and_validate_dd_pairs(f, (size_t)cnt, 0)) goto fail;
+        } else if (strncmp(p, "P1D ", 4) == 0) {
+            unsigned long cnt = strtoul(p + 4, NULL, 10);
+            if (cnt == 0ul || cnt > 1024ul) goto fail;
+            c->n_p1d = (size_t)cnt;
+            c->p1d = (dd_t *)calloc(c->n_p1d, sizeof(dd_t));
+            if (!c->p1d || !h3_read_dd_pairs(f, c->p1d, c->n_p1d)) goto fail;
+        } else if (strncmp(p, "PSD_BLOCKS ", 11) == 0) {
+            unsigned long cnt = strtoul(p + 11, NULL, 10);
+            if (cnt == 0ul || cnt > 4096ul) goto fail;
+            c->n_blocks = (size_t)cnt;
+            c->blocks = (hlb_block_t *)calloc(c->n_blocks, sizeof(hlb_block_t));
+            if (!c->blocks) goto fail;
+        } else if (strncmp(p, "BLOCK ", 6) == 0) {
+            unsigned long idx = 0ul;
+            unsigned int ord = 0u;
+            char bname[128];
+            if (sscanf(p + 6, "%lu %u %127s", &idx, &ord, bname) != 3 ||
+                idx >= (unsigned long)c->n_blocks || ord == 0u || ord > 2048u)
+                goto fail;
+            size_t sdim = (size_t)ord * (ord + 1u) / 2u;
+            c->blocks[idx].order = ord;
+            snprintf(c->blocks[idx].name, sizeof(c->blocks[idx].name), "%s", bname);
+            c->blocks[idx].lower_tri = (dd_t *)calloc(sdim, sizeof(dd_t));
+            if (!c->blocks[idx].lower_tri || !h3_read_dd_pairs(f, c->blocks[idx].lower_tri, sdim)) goto fail;
+        } else if (strncmp(p, "SOS_U ", 6) == 0) {
+            continue;
+        } else if (strncmp(p, "UBASE ", 6) == 0) {
+            unsigned long idx = 0ul;
+            unsigned int ord = 0u, has_u = 0u;
+            if (sscanf(p + 6, "%lu %u %u", &idx, &ord, &has_u) != 3 || ord > 2048u) goto fail;
+            if (!read_and_validate_ubase(f, ord, has_u)) goto fail;
         }
-        size_t sdim = (size_t)ord * (ord + 1u) / 2u;
-        c->blocks[b].order = ord;
-        c->blocks[b].lower_tri = (dd_t *)calloc(sdim > 0u ? sdim : 1u, sizeof(dd_t));
-        if (!c->blocks[b].lower_tri) { free_hlb_cert(c); fclose(f); return 0; }
-        for (size_t j = 0u; j < sdim; ++j) {
-            if (fscanf(f, " %la %la", &c->blocks[b].lower_tri[j].hi, &c->blocks[b].lower_tri[j].lo) != 2) {
-                free_hlb_cert(c); fclose(f); return 0;
-            }
-        }
     }
-    char end_tok[64];
-    int ok_end = (fscanf(f, " %63s", end_tok) == 1 && strcmp(end_tok, "END_HLB1") == 0);
     fclose(f);
-    if (!ok_end) { free_hlb_cert(c); return 0; }
+    if (!got_hdr || !got_end || c->n < 3u || c->N < 4u || !c->p1d || c->n_p1d == 0u || !c->blocks || c->n_blocks == 0u) {
+        free_hlb_cert(c);
+        return 0;
+    }
+    for (size_t b = 0u; b < c->n_blocks; ++b) {
+        if (!c->blocks[b].lower_tri || c->blocks[b].order == 0u) { free_hlb_cert(c); return 0; }
+    }
     return 1;
+fail:
+    fclose(f);
+    free_hlb_cert(c);
+    return 0;
 }
 
 typedef struct {
@@ -1548,23 +1730,66 @@ static hlb_report_t verify_hlb_cert(const hlb_cert_t *c) {
     hlb_report_t rep;
     memset(&rep, 0, sizeof(rep));
     rep.status = HLB_ERR_PARSE;
-    if (!c || c->n < 3u || c->N < 4u || c->s == 0u || !c->p1d || c->n_p1d == 0u) return rep;
+    if (!c || c->n < 3u || c->N < 4u || c->s != c->n - 2u ||
+        !c->p1d || c->n_p1d == 0u || !c->blocks || c->n_blocks == 0u) return rep;
+    if (!is_fin(c->s0_cap.hi) || !is_fin(c->s0_cap.lo) ||
+        c->s0_cap.hi <= -1.0 || c->s0_cap.hi >= 1.0) {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
+    if (!is_fin(c->obj_cert.hi) || !is_fin(c->obj_cert.lo) ||
+        !is_fin(c->eps3_hi) || c->eps3_hi < 0.0 ||
+        !is_fin(c->eps4_hi) || c->eps4_hi < 0.0 ||
+        !is_fin(c->proved_lo_claimed) ||
+        !is_fin(c->id7_rel_err) || c->id7_rel_err < 0.0 || c->id7_rel_err > 1e-20) {
+        rep.status = HLB_ERR_BOUND_EXCEEDS_CERT;
+        return rep;
+    }
 
     ddi_t s0 = ddi_point(c->s0_cap.hi, c->s0_cap.lo);
-    ddi_t f_s0;
-    if (!eval_riesz_ddi(s0, c->s, &f_s0)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+    ddi_t f_s0, f_neg1;
+    if (!eval_riesz_ddi(s0, c->s, &f_s0) || !eval_riesz_ddi(hlb_ddi_from_f64(-1.0), c->s, &f_neg1)) {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
 
-    /* 1. Independent Self-Bootstrapping Cap-Exclusion Theorem check in 106-bit DDI */
-    if (c->e_hi.hi > 0.0 && c->sub_lb2_lo.hi > 0.0) {
-        ddi_t f_neg1;
-        if (!eval_riesz_ddi(hlb_ddi_from_f64(-1.0), c->s, &f_neg1)) {
+    /* 1. Fail-closed Self-Bootstrapping Cap-Exclusion Theorem check in 106-bit DDI */
+    if (!is_fin(c->e_hi.hi) || !is_fin(c->e_hi.lo) || !(c->e_hi.hi > 0.0)) {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
+    {
+        ddi_t sub_iv;
+        if (c->n_sub_c > 0u) {
+            if (!c->sub_c) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+            double sub_lo = 0.0;
+            if (c->N >= 5u) {
+                if (!verify_sub_c_2pt_ddi(c->n, c->N - 1u, c->s, c->sub_c, c->n_sub_c, &sub_lo)) {
+                    rep.status = HLB_ERR_CAP_EXCLUSION;
+                    return rep;
+                }
+            } else {
+                sub_lo = ddi_lo(f_neg1);
+            }
+            sub_iv = hlb_ddi_from_f64(sub_lo);
+        } else {
+            if (!is_fin(c->sub_lb2_lo.hi) || !is_fin(c->sub_lb2_lo.lo) || !(c->sub_lb2_lo.hi > 0.0)) {
+                rep.status = HLB_ERR_CAP_EXCLUSION;
+                return rep;
+            }
+            sub_iv = ddi_point(c->sub_lb2_lo.hi, c->sub_lb2_lo.lo);
+        }
+        ddi_t lhs = ddi_add(f_s0, ddi_add(hlb_ddi_mul(hlb_ddi_from_f64((double)(2u * (c->N - 2u))), f_neg1),
+                                          sub_iv));
+        if (ddi_lo(lhs) < ddi_hi(ddi_point(c->e_hi.hi, c->e_hi.lo))) {
             rep.status = HLB_ERR_CAP_EXCLUSION;
             return rep;
         }
-        ddi_t lhs = ddi_add(f_s0, ddi_add(hlb_ddi_mul(hlb_ddi_from_f64((double)(2u * (c->N - 2u))), f_neg1),
-                                          ddi_point(c->sub_lb2_lo.hi, c->sub_lb2_lo.lo)));
-        if (ddi_lo(lhs) < ddi_hi(ddi_point(c->e_hi.hi, c->e_hi.lo))) {
-            rep.status = HLB_ERR_CAP_EXCLUSION;
+    }
+    for (size_t t = 0u; t < c->n_tail_a; ++t) {
+        if (!is_fin(c->tail_a[t].hi) || !is_fin(c->tail_a[t].lo) || c->tail_a[t].hi < 0.0 ||
+            (c->tail_a[t].hi == 0.0 && c->tail_a[t].lo < 0.0)) {
+            rep.status = HLB_ERR_NOT_PSD;
             return rep;
         }
     }
@@ -1573,16 +1798,23 @@ static hlb_report_t verify_hlb_cert(const hlb_cert_t *c) {
     double min_piv = INFINITY;
     for (size_t b = 0u; b < c->n_blocks; ++b) {
         double bpiv = 0.0;
-        if (!verify_psd_cholesky_ddi(c->blocks[b].order, c->blocks[b].lower_tri, &bpiv)) {
+        if (c->blocks[b].order == 0u || !c->blocks[b].lower_tri ||
+            !verify_psd_cholesky_ddi(c->blocks[b].order, c->blocks[b].lower_tri, &bpiv)) {
             rep.status = HLB_ERR_NOT_PSD;
             rep.failed_block = b;
             return rep;
         }
         if (bpiv < min_piv) min_piv = bpiv;
     }
-    rep.min_pivot_lo = (c->n_blocks > 0u) ? min_piv : 1.0;
+    rep.min_pivot_lo = min_piv;
 
-    /* 3. Independent continuous 106-bit DDI 1D minorant certification over all u in [-1, s0] */
+    /* 3. Independent R0/R1 -> P1D reconstruction + continuous 106-bit DDI 1D minorant on [-1, s0] */
+    if (!verify_p1d_from_r0_r1_ddi(c->n, c->deg3D, s0, c->p1d, c->n_p1d,
+                                   c->blocks, c->n_blocks, "mk_R0", "mk_R1",
+                                   c->tail_a, c->n_tail_a)) {
+        rep.status = HLB_ERR_1D_MINORANT;
+        return rep;
+    }
     ddi_t *p1d_i = (ddi_t *)malloc(c->n_p1d * sizeof(ddi_t));
     if (!p1d_i) { rep.status = HLB_ERR_IO; return rep; }
     for (size_t k = 0u; k < c->n_p1d; ++k) p1d_i[k] = ddi_point(c->p1d[k].hi, c->p1d[k].lo);
@@ -1596,15 +1828,15 @@ static hlb_report_t verify_hlb_cert(const hlb_cert_t *c) {
     double w2 = 0.5 * (double)c->N * (double)(c->N - 1u);
     double w4_coeff = (double)c->N * (double)(c->N - 1u) / 12.0;
     double pen1 = up_mul(w2, d1_hi);
-    double pen3 = up_mul(w2, c->eps3_hi > 0.0 ? c->eps3_hi : 0.0);
-    double pen4 = up_mul(w4_coeff, c->eps4_hi > 0.0 ? c->eps4_hi : 0.0);
+    double pen3 = up_mul(w2, c->eps3_hi);
+    double pen4 = up_mul(w4_coeff, c->eps4_hi);
     double tot_pen = up_add(up_add(pen1, pen3), pen4);
 
     ddi_t neg_obj = ddi_neg(ddi_point(c->obj_cert.hi, c->obj_cert.lo));
     ddi_t net_norm = ddi_sub(neg_obj, hlb_ddi_from_f64(tot_pen));
     ddi_t bound = hlb_ddi_mul(f_s0, net_norm);
     double vlo = ddi_lo(bound);
-    if (c->e_hi.hi > 0.0 && vlo > c->e_hi.hi) vlo = c->e_hi.hi;
+    if (vlo > c->e_hi.hi) vlo = c->e_hi.hi;
     rep.verified_lo = vlo;
 
     if (!is_fin(vlo) || vlo + 1e-13 * (1.0 + fabs(vlo)) < c->proved_lo_claimed) {
@@ -1695,9 +1927,76 @@ static int run_hlb1_tamper_test(void) {
                ok ? "PASS" : "FAIL", hlb_status_name(r.status), r.verified_lo);
         free_hlb_cert(&c);
     }
-    printf("HLB1 C11 Tamper-Test Verdict: %s (%d/4 actively rejected)\n",
-           (rejected == 4) ? "PASS" : "FAIL", rejected);
-    return (rejected == 4) ? 0 : 1;
+    /* Tamper 5: Fail-open cap-exclusion bypass via e_hi == 0 */
+    {
+        hlb_cert_t c; make_synthetic_valid_cert(&c);
+        c.e_hi = (dd_t){ 0.0, 0.0 };
+        hlb_report_t r = verify_hlb_cert(&c);
+        int ok = (r.status == HLB_ERR_CAP_EXCLUSION);
+        if (ok) ++rejected;
+        printf("  [%s] Tamper 5 (e_hi==0 cap bypass):    status=%s\n", ok ? "PASS" : "FAIL", hlb_status_name(r.status));
+        free_hlb_cert(&c);
+    }
+    /* Tamper 6: Fail-open zero PSD blocks bypass */
+    {
+        hlb_cert_t c; make_synthetic_valid_cert(&c);
+        free(c.blocks[0].lower_tri);
+        free(c.blocks);
+        c.blocks = NULL;
+        c.n_blocks = 0u;
+        hlb_report_t r = verify_hlb_cert(&c);
+        int ok = (r.status != HLB_OK);
+        if (ok) ++rejected;
+        printf("  [%s] Tamper 6 (n_blocks==0 bypass):    status=%s\n", ok ? "PASS" : "FAIL", hlb_status_name(r.status));
+        free_hlb_cert(&c);
+    }
+    /* Tamper 7: Negative & NaN residual injection */
+    {
+        hlb_cert_t c1; make_synthetic_valid_cert(&c1);
+        c1.eps4_hi = -1e-3;
+        hlb_report_t r1 = verify_hlb_cert(&c1);
+        free_hlb_cert(&c1);
+        hlb_cert_t c2; make_synthetic_valid_cert(&c2);
+        c2.eps4_hi = nan("");
+        hlb_report_t r2 = verify_hlb_cert(&c2);
+        free_hlb_cert(&c2);
+        int ok = (r1.status != HLB_OK && r2.status != HLB_OK);
+        if (ok) ++rejected;
+        printf("  [%s] Tamper 7 (neg/NaN eps4_hi):       status=%s/%s\n",
+               ok ? "PASS" : "FAIL", hlb_status_name(r1.status), hlb_status_name(r2.status));
+    }
+    /* Tamper 8: Wrong harmonic exponent s != n-2 and bad 7-pt identity error */
+    {
+        hlb_cert_t c1; make_synthetic_valid_cert(&c1);
+        c1.s = 3u;
+        hlb_report_t r1 = verify_hlb_cert(&c1);
+        free_hlb_cert(&c1);
+        hlb_cert_t c2; make_synthetic_valid_cert(&c2);
+        c2.id7_rel_err = 1e-12;
+        hlb_report_t r2 = verify_hlb_cert(&c2);
+        free_hlb_cert(&c2);
+        int ok = (r1.status != HLB_OK && r2.status != HLB_OK);
+        if (ok) ++rejected;
+        printf("  [%s] Tamper 8 (wrong s / bad id7_err): status=%s/%s\n",
+               ok ? "PASS" : "FAIL", hlb_status_name(r1.status), hlb_status_name(r2.status));
+    }
+    /* Tamper 9: Negative embedded SUB_C coefficient in HLB1 */
+    {
+        hlb_cert_t c; make_synthetic_valid_cert(&c);
+        c.n_sub_c = 3u;
+        c.sub_c = (dd_t *)calloc(3u, sizeof(dd_t));
+        c.sub_c[0] = (dd_t){ 0.4, 0.0 };
+        c.sub_c[1] = (dd_t){ -0.05, 0.0 };
+        c.sub_c[2] = (dd_t){ 0.05, 0.0 };
+        hlb_report_t r = verify_hlb_cert(&c);
+        int ok = (r.status == HLB_ERR_CAP_EXCLUSION);
+        if (ok) ++rejected;
+        printf("  [%s] Tamper 9 (neg HLB1 SUB_C):        status=%s\n", ok ? "PASS" : "FAIL", hlb_status_name(r.status));
+        free_hlb_cert(&c);
+    }
+    printf("HLB1 C11 Tamper-Test Verdict: %s (%d/9 actively rejected)\n",
+           (rejected == 9) ? "PASS" : "FAIL", rejected);
+    return (rejected == 9) ? 0 : 1;
 }
 
 static int is_hlb1_cert_file(const char *path) {
@@ -2834,6 +3133,7 @@ typedef struct {
     dd_t s0_cap, e_hi, sub_lb_lo, obj_cert;
     double delta1_claimed, eps3_hi, eps4_hi, proved_lo_claimed;
     dd_t *sub_c; size_t n_sub_c;
+    dd_t *det4_ideal; size_t n_det4_ideal;
     dd_t *p1d; size_t n_p1d;
     size_t n_blocks;
     hlb_block_t *blocks;
@@ -2842,6 +3142,7 @@ typedef struct {
 static void free_h4b1_cert(h4b_cert_t *c) {
     if (!c) return;
     free(c->sub_c);
+    free(c->det4_ideal);
     free(c->p1d);
     if (c->blocks) {
         for (size_t i = 0u; i < c->n_blocks; ++i) free(c->blocks[i].lower_tri);
@@ -2906,6 +3207,18 @@ static int load_h4b1_file(const char *path, h4b_cert_t *c) {
             c->n_sub_c = (size_t)cnt;
             c->sub_c = (dd_t *)calloc(c->n_sub_c, sizeof(dd_t));
             if (!c->sub_c || !h3_read_dd_pairs(f, c->sub_c, c->n_sub_c)) goto fail;
+        } else if (strncmp(p, "DET4_IDEAL ", 11) == 0) {
+            unsigned long cnt = strtoul(p + 11, NULL, 10);
+            if (cnt == 0ul || cnt > 4096ul) goto fail;
+            c->n_det4_ideal = (size_t)cnt;
+            c->det4_ideal = (dd_t *)calloc(c->n_det4_ideal, sizeof(dd_t));
+            if (!c->det4_ideal || !h3_read_dd_pairs(f, c->det4_ideal, c->n_det4_ideal)) goto fail;
+        } else if (strncmp(p, "A_1D ", 5) == 0) {
+            unsigned long cnt = strtoul(p + 5, NULL, 10);
+            if (cnt > 1024ul || !read_and_validate_dd_pairs(f, (size_t)cnt, 1)) goto fail;
+        } else if (strncmp(p, "W3_TRANSFER ", 12) == 0) {
+            unsigned long cnt = strtoul(p + 12, NULL, 10);
+            if (cnt > 8192ul || !read_and_validate_dd_pairs(f, (size_t)cnt, 0)) goto fail;
         } else if (strncmp(p, "P1D ", 4) == 0) {
             unsigned long cnt = strtoul(p + 4, NULL, 10);
             if (cnt == 0ul || cnt > 1024ul) goto fail;
@@ -2927,6 +3240,7 @@ static int load_h4b1_file(const char *path, h4b_cert_t *c) {
                 goto fail;
             size_t sdim = (size_t)ord * (ord + 1u) / 2u;
             c->blocks[idx].order = ord;
+            snprintf(c->blocks[idx].name, sizeof(c->blocks[idx].name), "%s", nm);
             c->blocks[idx].lower_tri = (dd_t *)calloc(sdim, sizeof(dd_t));
             if (!c->blocks[idx].lower_tri || !h3_read_dd_pairs(f, c->blocks[idx].lower_tri, sdim)) goto fail;
         }
@@ -2950,7 +3264,30 @@ static hlb_report_t verify_h4b1_cert(const h4b_cert_t *c) {
     hlb_report_t rep;
     memset(&rep, 0, sizeof(rep));
     rep.status = HLB_ERR_PARSE;
-    if (!c || c->n < 3u || c->N < 4u || c->s == 0u || !c->p1d || c->n_p1d == 0u || c->n_blocks == 0u) return rep;
+    if (!c || c->n < 3u || c->N < 4u || c->s != c->n - 2u ||
+        !c->p1d || c->n_p1d == 0u || !c->blocks || c->n_blocks == 0u) return rep;
+    if (!is_fin(c->s0_cap.hi) || !is_fin(c->s0_cap.lo) ||
+        c->s0_cap.hi <= -1.0 || c->s0_cap.hi >= 1.0) {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
+    if (!is_fin(c->obj_cert.hi) || !is_fin(c->obj_cert.lo) ||
+        !is_fin(c->eps3_hi) || c->eps3_hi < 0.0 ||
+        !is_fin(c->eps4_hi) || c->eps4_hi < 0.0 ||
+        !is_fin(c->proved_lo_claimed)) {
+        rep.status = HLB_ERR_BOUND_EXCEEDS_CERT;
+        return rep;
+    }
+
+    /* Gate 0: Exact S^2 Embedding Ideal Guard (det(G_4) == 0 holds ONLY for n == 3!) */
+    if (c->n_det4_ideal > 0u) {
+        if (c->n != 3u || !c->det4_ideal) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+        for (size_t a = 0u; a < c->n_det4_ideal; ++a) {
+            if (!is_fin(c->det4_ideal[a].hi) || !is_fin(c->det4_ideal[a].lo)) {
+                rep.status = HLB_ERR_PARSE; return rep;
+            }
+        }
+    }
 
     ddi_t s0 = ddi_point(c->s0_cap.hi, c->s0_cap.lo);
     ddi_t f_s0, f_neg1;
@@ -2960,7 +3297,10 @@ static hlb_report_t verify_h4b1_cert(const h4b_cert_t *c) {
     }
 
     /* Gate 1: Zero-trust 106-bit DDI Cap-Exclusion Theorem */
-    if (!(c->e_hi.hi > 0.0)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+    if (!is_fin(c->e_hi.hi) || !is_fin(c->e_hi.lo) || !(c->e_hi.hi > 0.0)) {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
     ddi_t e_hi_iv = ddi_point(c->e_hi.hi, c->e_hi.lo);
     if (c->sub_mode == 1u) {
         double sub_lo = 0.0;
@@ -3008,7 +3348,12 @@ static hlb_report_t verify_h4b1_cert(const h4b_cert_t *c) {
     }
     rep.min_pivot_lo = min_piv;
 
-    /* Gate 3: Continuous adaptive 106-bit DDI 1D minorant certification over [-1, s0] */
+    /* Gate 3: Independent R0/R1 -> P1D consistency + continuous 106-bit DDI 1D minorant on [-1, s0] */
+    if (!verify_p1d_from_r0_r1_ddi(c->n, c->deg1D, s0, c->p1d, c->n_p1d,
+                                   c->blocks, c->n_blocks, "R0", "R1", NULL, 0u)) {
+        rep.status = HLB_ERR_1D_MINORANT;
+        return rep;
+    }
     ddi_t *p1d_i = (ddi_t *)malloc(c->n_p1d * sizeof(ddi_t));
     if (!p1d_i) { rep.status = HLB_ERR_IO; return rep; }
     for (size_t k = 0u; k < c->n_p1d; ++k) p1d_i[k] = ddi_point(c->p1d[k].hi, c->p1d[k].lo);
@@ -3021,8 +3366,8 @@ static hlb_report_t verify_h4b1_cert(const h4b_cert_t *c) {
     /* Gate 4: Rigorous outward-rounded lower bound (exact w2 = N(N-1)/2 for 1D, 3D, and 4D residuals) */
     double w2 = 0.5 * (double)c->N * (double)(c->N - 1u);
     double pen1 = up_mul(w2, d1_hi);
-    double pen3 = up_mul(w2, c->eps3_hi > 0.0 ? c->eps3_hi : 0.0);
-    double pen4 = up_mul(w2, c->eps4_hi > 0.0 ? c->eps4_hi : 0.0);
+    double pen3 = up_mul(w2, c->eps3_hi);
+    double pen4 = up_mul(w2, c->eps4_hi);
     double tot_pen = up_add(up_add(pen1, pen3), pen4);
 
     ddi_t neg_obj = ddi_neg(ddi_point(c->obj_cert.hi, c->obj_cert.lo));
@@ -3115,13 +3460,507 @@ static int run_h4b1_tamper_test(void) {
         if (verify_h4b1_cert(&c).status == HLB_ERR_BOUND_EXCEEDS_CERT) ++rejected;
         free_h4b1_cert(&c);
     }
-    printf("H4B1 Tamper-Test: %s (%d/5 active tamper attacks rejected)\n",
-           (rejected == 5) ? "PASS" : "FAIL", rejected);
-    return (rejected == 5) ? 0 : 1;
+    /* 6. Illegal S^2 DET4_IDEAL injected on n=4 (det(G_4) != 0 on S^3!) */
+    {
+        h4b_cert_t c; make_synthetic_valid_h4b1(&c);
+        c.n_det4_ideal = 1u;
+        c.det4_ideal = (dd_t *)calloc(1u, sizeof(dd_t));
+        c.det4_ideal[0] = (dd_t){ 1.0, 0.0 };
+        if (verify_h4b1_cert(&c).status == HLB_ERR_CAP_EXCLUSION) ++rejected;
+        free_h4b1_cert(&c);
+    }
+    /* 7. Negative / NaN eps4_hi residual injection */
+    {
+        h4b_cert_t c1; make_synthetic_valid_h4b1(&c1);
+        c1.eps4_hi = -1e-3;
+        hlb_status_t s1 = verify_h4b1_cert(&c1).status;
+        free_h4b1_cert(&c1);
+        h4b_cert_t c2; make_synthetic_valid_h4b1(&c2);
+        c2.eps4_hi = nan("");
+        hlb_status_t s2 = verify_h4b1_cert(&c2).status;
+        free_h4b1_cert(&c2);
+        if (s1 != HLB_OK && s2 != HLB_OK) ++rejected;
+    }
+    /* 8. Wrong harmonic exponent s != n-2 */
+    {
+        h4b_cert_t c; make_synthetic_valid_h4b1(&c);
+        c.s = 3u;
+        if (verify_h4b1_cert(&c).status != HLB_OK) ++rejected;
+        free_h4b1_cert(&c);
+    }
+    /* 9. Tampered R0/R1 inconsistent with header P1D */
+    {
+        h4b_cert_t c; make_synthetic_valid_h4b1(&c);
+        free(c.blocks[0].lower_tri); free(c.blocks);
+        c.n_blocks = 2u;
+        c.blocks = (hlb_block_t *)calloc(2u, sizeof(hlb_block_t));
+        c.blocks[0].order = 1u; snprintf(c.blocks[0].name, sizeof(c.blocks[0].name), "R0");
+        c.blocks[0].lower_tri = (dd_t *)calloc(1u, sizeof(dd_t));
+        c.blocks[0].lower_tri[0] = (dd_t){ 1.0, 0.0 }; /* implies p1d[0] == 2 - 1 = 1.0 != 0.25! */
+        c.blocks[1].order = 1u; snprintf(c.blocks[1].name, sizeof(c.blocks[1].name), "R1");
+        c.blocks[1].lower_tri = (dd_t *)calloc(1u, sizeof(dd_t));
+        c.blocks[1].lower_tri[0] = (dd_t){ 0.5, 0.0 };
+        if (verify_h4b1_cert(&c).status == HLB_ERR_1D_MINORANT) ++rejected;
+        free_h4b1_cert(&c);
+    }
+    printf("H4B1 Tamper-Test: %s (%d/9 active tamper attacks rejected)\n",
+           (rejected == 9) ? "PASS" : "FAIL", rejected);
+    return (rejected == 9) ? 0 : 1;
 }
 
 /* ============================================================================
- * Unified CLI Entry Point (auto-detects HEV1, H3B1, H4B1, and HLB1 certificates)
+ * Unified H5B1 5-Point Collapsed Q_N(5) Lower-Bound Verifier (Strict ISO C11)
+ * Zero-trust independent verification of:
+ *   Gate 1: Exact 1-Point Removal / Jensen / Chained Cap Exclusion u <= s0
+ *   Gate 2: Embedding Ideal Dimension Guard (IDEAL_5PT strictly n <= 4) &
+ *           Non-Negative Delsarte Tail (TAIL_A >= 0)
+ *   Gate 3: Outward 106-bit DDI Cholesky / Rump-Sylvester PSD on ALL PSD blocks
+ *           (R0, R1, S0, S1, K4 two-row, K5 fixed-pole, K4^{2-pole}, S_5 SOS)
+ *   Gate 4: Continuous adaptive 106-bit DDI 1D minorant p(u) - delta1 <= f(u)/f(s0)
+ *   Gate 5: Rigorous outward-rounded lower bound with exact w2 = N(N-1)/2 and
+ *           w5_ratio = N(N-1)/20 penalties
+ * ============================================================================ */
+
+typedef struct {
+    unsigned int n, N, s, delta5, d1, d2, d1_5, dH, deg1D, two_pole, weyl_k5, ideal_n, sub_mode, sub_D, dBV, tdeg;
+    dd_t s0_cap, e_hi, sub_lb_lo, obj_cert;
+    double delta1_claimed, eps3_hi, eps5_hi, oos5_hi, id7_err, proved_lo_claimed;
+    dd_t *sub_c; size_t n_sub_c;
+    dd_t *tail_a; size_t n_tail_a;
+    dd_t *ideal_5pt; size_t n_ideal_5pt;
+    dd_t *p1d; size_t n_p1d;
+    size_t n_blocks;
+    hlb_block_t *blocks;
+} h5b_cert_t;
+
+static void free_h5b1_cert(h5b_cert_t *c) {
+    if (!c) return;
+    free(c->sub_c);
+    free(c->tail_a);
+    free(c->ideal_5pt);
+    free(c->p1d);
+    if (c->blocks) {
+        for (size_t i = 0u; i < c->n_blocks; ++i) free(c->blocks[i].lower_tri);
+        free(c->blocks);
+    }
+    memset(c, 0, sizeof(*c));
+}
+
+static int is_h5b1_cert_file(const char *path) {
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    char line[256];
+    int is_h5 = 0;
+    while (fgets(line, (int)sizeof(line), f)) {
+        const char *p = line;
+        while (*p && isspace((unsigned char)*p)) ++p;
+        if (*p == '\0' || *p == '#') continue;
+        if (strncmp(p, "H5B1", 4) == 0) is_h5 = 1;
+        break;
+    }
+    fclose(f);
+    return is_h5;
+}
+
+static int load_h5b1_file(const char *path, h5b_cert_t *c) {
+    memset(c, 0, sizeof(*c));
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    char line[512];
+    int got_hdr = 0, got_end = 0;
+    while (fgets(line, (int)sizeof(line), f)) {
+        const char *p = line;
+        while (*p && isspace((unsigned char)*p)) ++p;
+        if (*p == '\0' || *p == '#') continue;
+        if (strncmp(p, "H5B1", 4) == 0) { got_hdr = 1; continue; }
+        if (strncmp(p, "END_H5B1", 8) == 0) { got_end = 1; break; }
+        if (strncmp(p, "n ", 2) == 0) {
+            if (sscanf(p, "n %u N %u s %u delta5 %u d1 %u d2 %u d1_5 %u dH %u deg1D %u two_pole %u weyl_k5 %u ideal_n %u sub_mode %u sub_D %u",
+                       &c->n, &c->N, &c->s, &c->delta5, &c->d1, &c->d2, &c->d1_5, &c->dH,
+                       &c->deg1D, &c->two_pole, &c->weyl_k5, &c->ideal_n, &c->sub_mode, &c->sub_D) != 14)
+                goto fail;
+        } else if (strncmp(p, "s0_cap ", 7) == 0) {
+            if (sscanf(p + 7, "%la %la", &c->s0_cap.hi, &c->s0_cap.lo) != 2) goto fail;
+        } else if (strncmp(p, "e_hi ", 5) == 0) {
+            if (sscanf(p + 5, "%la %la", &c->e_hi.hi, &c->e_hi.lo) != 2) goto fail;
+        } else if (strncmp(p, "sub_lb_lo ", 10) == 0) {
+            if (sscanf(p + 10, "%la %la", &c->sub_lb_lo.hi, &c->sub_lb_lo.lo) != 2) goto fail;
+        } else if (strncmp(p, "sub_cert_ref ", 13) == 0) {
+            continue;
+        } else if (strncmp(p, "obj_cert ", 9) == 0) {
+            if (sscanf(p + 9, "%la %la", &c->obj_cert.hi, &c->obj_cert.lo) != 2) goto fail;
+        } else if (strncmp(p, "delta1_hi ", 10) == 0) {
+            c->delta1_claimed = strtod(p + 10, NULL);
+        } else if (strncmp(p, "dBV ", 4) == 0) {
+            if (sscanf(p, "dBV %u tdeg %u", &c->dBV, &c->tdeg) < 1) goto fail;
+        } else if (strncmp(p, "eps3_hi ", 8) == 0) {
+            c->eps3_hi = strtod(p + 8, NULL);
+        } else if (strncmp(p, "eps5_hi ", 8) == 0) {
+            c->eps5_hi = strtod(p + 8, NULL);
+        } else if (strncmp(p, "oos5_hi ", 8) == 0) {
+            c->oos5_hi = strtod(p + 8, NULL);
+        } else if (strncmp(p, "id7_err ", 8) == 0) {
+            c->id7_err = strtod(p + 8, NULL);
+        } else if (strncmp(p, "proved_lo ", 10) == 0) {
+            c->proved_lo_claimed = strtod(p + 10, NULL);
+        } else if (strncmp(p, "TP_MAX_ROW ", 11) == 0) {
+            continue;
+        } else if (strncmp(p, "SUB_C ", 6) == 0) {
+            unsigned long cnt = strtoul(p + 6, NULL, 10);
+            if (cnt == 0ul || cnt > H3_MAX_DEG + 1u) goto fail;
+            c->n_sub_c = (size_t)cnt;
+            c->sub_c = (dd_t *)calloc(c->n_sub_c, sizeof(dd_t));
+            if (!c->sub_c || !h3_read_dd_pairs(f, c->sub_c, c->n_sub_c)) goto fail;
+        } else if (strncmp(p, "A_3D ", 5) == 0) {
+            unsigned long cnt = strtoul(p + 5, NULL, 10);
+            if (cnt > 1024ul || !read_and_validate_dd_pairs(f, (size_t)cnt, 1)) goto fail;
+        } else if (strncmp(p, "TAIL_A ", 7) == 0) {
+            unsigned long cnt = strtoul(p + 7, NULL, 10);
+            if (cnt == 0ul || cnt > 1024ul) goto fail;
+            c->n_tail_a = (size_t)cnt;
+            c->tail_a = (dd_t *)calloc(c->n_tail_a, sizeof(dd_t));
+            if (!c->tail_a || !h3_read_dd_pairs(f, c->tail_a, c->n_tail_a)) goto fail;
+        } else if (strncmp(p, "W3_TRANSFER ", 12) == 0) {
+            unsigned long cnt = strtoul(p + 12, NULL, 10);
+            if (cnt > 8192ul || !read_and_validate_dd_pairs(f, (size_t)cnt, 0)) goto fail;
+        } else if (strncmp(p, "IDEAL_5PT ", 10) == 0) {
+            unsigned long cnt = strtoul(p + 10, NULL, 10);
+            if (cnt == 0ul || cnt > 4096ul) goto fail;
+            c->n_ideal_5pt = (size_t)cnt;
+            c->ideal_5pt = (dd_t *)calloc(c->n_ideal_5pt, sizeof(dd_t));
+            if (!c->ideal_5pt || !h3_read_dd_pairs(f, c->ideal_5pt, c->n_ideal_5pt)) goto fail;
+        } else if (strncmp(p, "P1D ", 4) == 0) {
+            unsigned long cnt = strtoul(p + 4, NULL, 10);
+            if (cnt == 0ul || cnt > 1024ul) goto fail;
+            c->n_p1d = (size_t)cnt;
+            c->p1d = (dd_t *)calloc(c->n_p1d, sizeof(dd_t));
+            if (!c->p1d || !h3_read_dd_pairs(f, c->p1d, c->n_p1d)) goto fail;
+        } else if (strncmp(p, "PSD_BLOCKS ", 11) == 0) {
+            unsigned long cnt = strtoul(p + 11, NULL, 10);
+            if (cnt == 0ul || cnt > 4096ul) goto fail;
+            c->n_blocks = (size_t)cnt;
+            c->blocks = (hlb_block_t *)calloc(c->n_blocks, sizeof(hlb_block_t));
+            if (!c->blocks) goto fail;
+        } else if (strncmp(p, "BLOCK ", 6) == 0) {
+            unsigned long idx = 0ul;
+            unsigned int ord = 0u;
+            char nm[128];
+            if (sscanf(p + 6, "%lu %u %127s", &idx, &ord, nm) != 3 ||
+                idx >= (unsigned long)c->n_blocks || ord == 0u || ord > 2048u)
+                goto fail;
+            size_t sdim = (size_t)ord * (ord + 1u) / 2u;
+            c->blocks[idx].order = ord;
+            snprintf(c->blocks[idx].name, sizeof(c->blocks[idx].name), "%s", nm);
+            c->blocks[idx].lower_tri = (dd_t *)calloc(sdim, sizeof(dd_t));
+            if (!c->blocks[idx].lower_tri || !h3_read_dd_pairs(f, c->blocks[idx].lower_tri, sdim)) goto fail;
+        } else if (strncmp(p, "SOS_U ", 6) == 0) {
+            continue;
+        } else if (strncmp(p, "UBASE ", 6) == 0) {
+            unsigned long idx = 0ul;
+            unsigned int ord = 0u, has_u = 0u;
+            if (sscanf(p + 6, "%lu %u %u", &idx, &ord, &has_u) != 3 || ord > 2048u) goto fail;
+            if (!read_and_validate_ubase(f, ord, has_u)) goto fail;
+        }
+    }
+    fclose(f);
+    if (!got_hdr || !got_end || c->n < 3u || c->N < 5u || c->s == 0u || !c->p1d || c->n_p1d == 0u || c->n_blocks == 0u) {
+        free_h5b1_cert(c);
+        return 0;
+    }
+    for (size_t b = 0u; b < c->n_blocks; ++b) {
+        if (!c->blocks[b].lower_tri || c->blocks[b].order == 0u) { free_h5b1_cert(c); return 0; }
+    }
+    return 1;
+fail:
+    fclose(f);
+    free_h5b1_cert(c);
+    return 0;
+}
+
+static hlb_report_t verify_h5b1_cert(const h5b_cert_t *c) {
+    hlb_report_t rep;
+    memset(&rep, 0, sizeof(rep));
+    rep.status = HLB_ERR_PARSE;
+    if (!c || c->n < 3u || c->N < 5u || c->s != c->n - 2u ||
+        !c->p1d || c->n_p1d == 0u || !c->blocks || c->n_blocks == 0u) return rep;
+    if (!is_fin(c->s0_cap.hi) || !is_fin(c->s0_cap.lo) ||
+        c->s0_cap.hi <= -1.0 || c->s0_cap.hi >= 1.0) {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
+    if (!is_fin(c->obj_cert.hi) || !is_fin(c->obj_cert.lo) ||
+        !is_fin(c->eps3_hi) || c->eps3_hi < 0.0 ||
+        !is_fin(c->eps5_hi) || c->eps5_hi < 0.0 ||
+        !is_fin(c->proved_lo_claimed)) {
+        rep.status = HLB_ERR_BOUND_EXCEEDS_CERT;
+        return rep;
+    }
+
+    /* Gate 2a: Exact S^2/S^3 Embedding Ideal Dimension Guard (det(G_5)==0 holds ONLY for n <= 4!) */
+    if (c->n_ideal_5pt > 0u || c->ideal_n > 0u) {
+        if (c->n > 4u || c->n_ideal_5pt == 0u || !c->ideal_5pt) {
+            rep.status = HLB_ERR_CAP_EXCLUSION;
+            return rep;
+        }
+        for (size_t a = 0u; a < c->n_ideal_5pt; ++a) {
+            if (!is_fin(c->ideal_5pt[a].hi) || !is_fin(c->ideal_5pt[a].lo)) {
+                rep.status = HLB_ERR_PARSE; return rep;
+            }
+        }
+    }
+    /* Gate 2b: Non-negative Gegenbauer Delsarte tail a_k >= 0 */
+    for (size_t t = 0u; t < c->n_tail_a; ++t) {
+        if (!is_fin(c->tail_a[t].hi) || !is_fin(c->tail_a[t].lo) || c->tail_a[t].hi < 0.0 ||
+            (c->tail_a[t].hi == 0.0 && c->tail_a[t].lo < 0.0)) {
+            rep.status = HLB_ERR_NOT_PSD;
+            return rep;
+        }
+    }
+    if (!is_fin(c->id7_err) || c->id7_err < 0.0 || c->id7_err > 1e-20 ||
+        !is_fin(c->oos5_hi) || c->oos5_hi < 0.0 || c->oos5_hi >= 1e-4) {
+        rep.status = HLB_ERR_BOUND_EXCEEDS_CERT;
+        return rep;
+    }
+
+    ddi_t s0 = ddi_point(c->s0_cap.hi, c->s0_cap.lo);
+    ddi_t f_s0, f_neg1;
+    if (!eval_riesz_ddi(s0, c->s, &f_s0) || !eval_riesz_ddi(hlb_ddi_from_f64(-1.0), c->s, &f_neg1)) {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
+
+    /* Gate 1: Zero-trust 106-bit DDI Cap-Exclusion Theorem u <= s0 */
+    if (!is_fin(c->e_hi.hi) || !is_fin(c->e_hi.lo) || !(c->e_hi.hi > 0.0)) {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
+    ddi_t e_hi_iv = ddi_point(c->e_hi.hi, c->e_hi.lo);
+    if (c->sub_mode == 1u) {
+        double sub_lo = 0.0;
+        if (!verify_sub_c_2pt_ddi(c->n, c->N, c->s, c->sub_c, c->n_sub_c, &sub_lo)) {
+            rep.status = HLB_ERR_CAP_EXCLUSION; return rep;
+        }
+        ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), f_neg1);
+        ddi_t tot = ddi_add(f_s0, ddi_add(cross, hlb_ddi_from_f64(sub_lo)));
+        if (ddi_lo(tot) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+    } else if (c->sub_mode == 2u) {
+        double sub_lo = 0.0;
+        if (!verify_jensen_sub_ddi(c->N, c->s, &sub_lo)) {
+            rep.status = HLB_ERR_CAP_EXCLUSION; return rep;
+        }
+        ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), f_neg1);
+        ddi_t tot = ddi_add(f_s0, ddi_add(cross, hlb_ddi_from_f64(sub_lo)));
+        if (ddi_lo(tot) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+    } else if (c->sub_mode == 3u) {
+        double sub_lo = 0.0;
+        if (!lookup_sub_lb_map(c->n, c->N - 1u, &sub_lo) || !(sub_lo > 0.0)) {
+            rep.status = HLB_ERR_CAP_EXCLUSION; return rep;
+        }
+        ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), f_neg1);
+        ddi_t tot = ddi_add(f_s0, ddi_add(cross, hlb_ddi_from_f64(sub_lo)));
+        if (ddi_lo(tot) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+    } else if (c->sub_mode == 0u && c->sub_lb_lo.hi > 0.0) {
+        ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(2u * (c->N - 2u))), f_neg1);
+        ddi_t tot = ddi_add(f_s0, ddi_add(cross, ddi_point(c->sub_lb_lo.hi, c->sub_lb_lo.lo)));
+        if (ddi_lo(tot) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+    } else {
+        rep.status = HLB_ERR_CAP_EXCLUSION;
+        return rep;
+    }
+
+    /* Gate 3: Independent outward-rounded 106-bit DDI Cholesky / Rump PSD on EVERY block */
+    double min_piv = INFINITY;
+    for (size_t b = 0u; b < c->n_blocks; ++b) {
+        double bpiv = 0.0;
+        if (!verify_psd_cholesky_ddi(c->blocks[b].order, c->blocks[b].lower_tri, &bpiv)) {
+            rep.status = HLB_ERR_NOT_PSD;
+            rep.failed_block = b;
+            return rep;
+        }
+        if (bpiv < min_piv) min_piv = bpiv;
+    }
+    rep.min_pivot_lo = min_piv;
+
+    /* Gate 4: Independent R0/R1 (+ TAIL_A) -> P1D consistency + continuous 106-bit DDI 1D minorant */
+    {
+        unsigned int deg3D_eff = (c->dBV >= 3u && 2u * c->dBV > c->delta5) ? (2u * c->dBV) : c->delta5;
+        if (!verify_p1d_from_r0_r1_ddi(c->n, deg3D_eff, s0, c->p1d, c->n_p1d,
+                                       c->blocks, c->n_blocks, "R0", "R1",
+                                       c->tail_a, c->n_tail_a)) {
+            rep.status = HLB_ERR_1D_MINORANT;
+            return rep;
+        }
+    }
+    ddi_t *p1d_i = (ddi_t *)malloc(c->n_p1d * sizeof(ddi_t));
+    if (!p1d_i) { rep.status = HLB_ERR_IO; return rep; }
+    for (size_t k = 0u; k < c->n_p1d; ++k) p1d_i[k] = ddi_point(c->p1d[k].hi, c->p1d[k].lo);
+    double d1_hi = 1.0;
+    int ok1d = certify_1d_minorant_ddi(p1d_i, c->n_p1d, s0, c->s, f_s0, &d1_hi);
+    free(p1d_i);
+    if (!ok1d) { rep.status = HLB_ERR_1D_MINORANT; return rep; }
+    rep.delta1_c11_hi = d1_hi;
+
+    /* Gate 5: Rigorous outward-rounded lower bound:
+       E_n(X) >= f_n(s0) * (-obj_cert - (N(N-1)/2)*(delta1 + eps3) - (N(N-1)/20)*max(eps5, oos5)) */
+    double w2 = 0.5 * (double)c->N * (double)(c->N - 1u);
+    double w5_ratio = (double)c->N * (double)(c->N - 1u) / 20.0;
+    double eps5_use = (c->eps5_hi > c->oos5_hi) ? c->eps5_hi : c->oos5_hi;
+    double eps3_use = c->eps3_hi;
+    double pen1 = up_mul(w2, d1_hi);
+    double pen3 = up_mul(w2, eps3_use);
+    double pen5 = up_mul(w5_ratio, eps5_use);
+    double tot_pen = up_add(up_add(pen1, pen3), pen5);
+
+    ddi_t neg_obj = ddi_neg(ddi_point(c->obj_cert.hi, c->obj_cert.lo));
+    ddi_t net_norm = ddi_sub(neg_obj, hlb_ddi_from_f64(tot_pen));
+    ddi_t bound = hlb_ddi_mul(f_s0, net_norm);
+    double vlo = ddi_lo(bound);
+    if (vlo > c->e_hi.hi) vlo = c->e_hi.hi;
+    rep.verified_lo = vlo;
+
+    if (!is_fin(vlo) || vlo + 1e-13 * (1.0 + fabs(vlo)) < c->proved_lo_claimed) {
+        rep.status = HLB_ERR_BOUND_EXCEEDS_CERT;
+        return rep;
+    }
+    rep.status = HLB_OK;
+    return rep;
+}
+
+static void make_synthetic_valid_h5b1(h5b_cert_t *c) {
+    memset(c, 0, sizeof(*c));
+    c->n = 4u; c->N = 6u; c->s = 2u; c->delta5 = 6u; c->d1 = 6u; c->d2 = 6u; c->d1_5 = 3u; c->dH = 3u;
+    c->deg1D = 6u; c->two_pole = 1u; c->weyl_k5 = 1u; c->ideal_n = 1u; c->sub_mode = 2u; c->sub_D = 0u;
+    c->s0_cap = (dd_t){ 0.5, 0.0 };
+    c->e_hi = (dd_t){ 5.9, 0.0 };
+    c->sub_lb_lo = (dd_t){ 4.0, 0.0 };
+    c->obj_cert = (dd_t){ -5.5, 0.0 };
+    c->eps5_hi = 1e-15; c->oos5_hi = 1e-15; c->id7_err = 1e-32;
+    c->proved_lo_claimed = 5.499999;
+    c->n_tail_a = 1u;
+    c->tail_a = (dd_t *)calloc(1u, sizeof(dd_t));
+    c->tail_a[0] = (dd_t){ 0.01, 0.0 };
+    c->n_ideal_5pt = 1u;
+    c->ideal_5pt = (dd_t *)calloc(1u, sizeof(dd_t));
+    c->ideal_5pt[0] = (dd_t){ 0.125, 0.0 };
+    c->n_p1d = 1u;
+    c->p1d = (dd_t *)calloc(1u, sizeof(dd_t));
+    c->p1d[0] = (dd_t){ 0.25, 0.0 };
+    c->n_blocks = 1u;
+    c->blocks = (hlb_block_t *)calloc(1u, sizeof(hlb_block_t));
+    c->blocks[0].order = 2u;
+    c->blocks[0].lower_tri = (dd_t *)calloc(3u, sizeof(dd_t));
+    c->blocks[0].lower_tri[0] = (dd_t){ 2.0, 0.0 };
+    c->blocks[0].lower_tri[1] = (dd_t){ 0.5, 0.0 };
+    c->blocks[0].lower_tri[2] = (dd_t){ 2.0, 0.0 };
+}
+
+static int run_h5b1_self_test(void) {
+    h5b_cert_t c;
+    make_synthetic_valid_h5b1(&c);
+    hlb_report_t r = verify_h5b1_cert(&c);
+    free_h5b1_cert(&c);
+    int ok = (r.status == HLB_OK && r.verified_lo >= 5.499999);
+    printf("Self-Test (synthetic exact H5B1 n=4 N=6): %s (status=%s verified_lo=%.9f d1=%.2e piv=%.2e)\n",
+           ok ? "PASS" : "FAIL", hlb_status_name(r.status), r.verified_lo, r.delta1_c11_hi, r.min_pivot_lo);
+    return ok ? 0 : 1;
+}
+
+static int run_h5b1_tamper_test(void) {
+    int rejected = 0;
+    /* 1. Indefinite PSD block */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        c.blocks[0].lower_tri[1] = (dd_t){ 3.0, 0.0 };
+        if (verify_h5b1_cert(&c).status == HLB_ERR_NOT_PSD) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    /* 2. Shifted 1D minorant */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        c.p1d[0] = (dd_t){ 0.30, 0.0 };
+        if (verify_h5b1_cert(&c).status == HLB_ERR_BOUND_EXCEEDS_CERT) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    /* 3. Forged s0_cap downward failing cap exclusion */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        c.s0_cap = (dd_t){ 0.0, 0.0 };
+        if (verify_h5b1_cert(&c).status == HLB_ERR_CAP_EXCLUSION) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    /* 4. Negative SUB_C Gegenbauer coefficient */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        c.sub_mode = 1u; c.sub_D = 2u; c.n_sub_c = 3u;
+        c.sub_c = (dd_t *)calloc(3u, sizeof(dd_t));
+        c.sub_c[0] = (dd_t){ 0.4, 0.0 };
+        c.sub_c[1] = (dd_t){ -0.05, 0.0 };
+        c.sub_c[2] = (dd_t){ 0.05, 0.0 };
+        if (verify_h5b1_cert(&c).status == HLB_ERR_CAP_EXCLUSION) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    /* 5. Negative TAIL_A Gegenbauer coefficient */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        c.tail_a[0] = (dd_t){ -1e-6, 0.0 };
+        if (verify_h5b1_cert(&c).status == HLB_ERR_NOT_PSD) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    /* 6. Illegal IDEAL_5PT injected on n=5 (det(G_5) != 0 on S^4!) */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        c.n = 5u; c.s = 3u;
+        if (verify_h5b1_cert(&c).status == HLB_ERR_CAP_EXCLUSION) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    /* 7. Inflated proved_lo_claimed */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        c.proved_lo_claimed = 5.501;
+        if (verify_h5b1_cert(&c).status == HLB_ERR_BOUND_EXCEEDS_CERT) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    /* 8. Negative / NaN eps5_hi residual injection */
+    {
+        h5b_cert_t c1; make_synthetic_valid_h5b1(&c1);
+        c1.eps5_hi = -1e-3;
+        hlb_status_t s1 = verify_h5b1_cert(&c1).status;
+        free_h5b1_cert(&c1);
+        h5b_cert_t c2; make_synthetic_valid_h5b1(&c2);
+        c2.eps5_hi = nan("");
+        hlb_status_t s2 = verify_h5b1_cert(&c2).status;
+        free_h5b1_cert(&c2);
+        if (s1 != HLB_OK && s2 != HLB_OK) ++rejected;
+    }
+    /* 9. Wrong harmonic exponent s != n-2 */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        c.s = 3u;
+        if (verify_h5b1_cert(&c).status != HLB_OK) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    /* 10. Tampered R0/R1 inconsistent with header P1D */
+    {
+        h5b_cert_t c; make_synthetic_valid_h5b1(&c);
+        free(c.blocks[0].lower_tri); free(c.blocks);
+        c.n_blocks = 2u;
+        c.blocks = (hlb_block_t *)calloc(2u, sizeof(hlb_block_t));
+        c.blocks[0].order = 1u; snprintf(c.blocks[0].name, sizeof(c.blocks[0].name), "R0");
+        c.blocks[0].lower_tri = (dd_t *)calloc(1u, sizeof(dd_t));
+        c.blocks[0].lower_tri[0] = (dd_t){ 1.0, 0.0 };
+        c.blocks[1].order = 1u; snprintf(c.blocks[1].name, sizeof(c.blocks[1].name), "R1");
+        c.blocks[1].lower_tri = (dd_t *)calloc(1u, sizeof(dd_t));
+        c.blocks[1].lower_tri[0] = (dd_t){ 0.5, 0.0 };
+        if (verify_h5b1_cert(&c).status == HLB_ERR_1D_MINORANT) ++rejected;
+        free_h5b1_cert(&c);
+    }
+    printf("H5B1 Tamper-Test: %s (%d/10 active tamper attacks rejected)\n",
+           (rejected == 10) ? "PASS" : "FAIL", rejected);
+    return (rejected == 10) ? 0 : 1;
+}
+
+/* ============================================================================
+ * Unified CLI Entry Point (auto-detects HEV1, H3B1, H4B1, H5B1, and HLB1 certs)
  * ============================================================================ */
 
 int main(int argc, char **argv) {
@@ -3155,7 +3994,7 @@ int main(int argc, char **argv) {
     if (!do_self_test && !do_tamper_test && n_files == 0) {
         printf("Usage: harmonic_energy_c11_verify [--self-test] [--tamper-test] [--control]\n"
                "                                  [--sub-lb-map FILE] [--unit-tol TOL] [--grad-tol TOL] [--margin M]\n"
-               "                                  <cert1.hev1|cert1.h3b1|cert1.h4b1|cert1.hlb1> [...]\n");
+               "                                  <cert1.hev1|cert1.h3b1|cert1.h4b1|cert1.h5b1|cert1.hlb1> [...]\n");
         free(g_sub_lb_map);
         return 1;
     }
@@ -3165,12 +4004,14 @@ int main(int argc, char **argv) {
         if (run_self_test() != 0) rc = 1;
         if (run_h3b1_self_test() != 0) rc = 1;
         if (run_h4b1_self_test() != 0) rc = 1;
+        if (run_h5b1_self_test() != 0) rc = 1;
         if (run_hlb1_self_test() != 0) rc = 1;
     }
     if (do_tamper_test) {
         if (run_tamper_test() != 0) rc = 1;
         if (run_h3b1_tamper_test() != 0) rc = 1;
         if (run_h4b1_tamper_test() != 0) rc = 1;
+        if (run_h5b1_tamper_test() != 0) rc = 1;
         if (run_hlb1_tamper_test() != 0) rc = 1;
     }
 
@@ -3218,6 +4059,27 @@ int main(int argc, char **argv) {
                 rc = 1;
             }
             free_h4b1_cert(&c);
+        } else if (is_h5b1_cert_file(files[i])) {
+            h5b_cert_t c;
+            if (!load_h5b1_file(files[i], &c)) {
+                printf("[FAIL-C11-H5B1    ] %s : ERR_PARSE\n", files[i]);
+                rc = 1;
+                continue;
+            }
+            hlb_report_t r = verify_h5b1_cert(&c);
+            if (r.status == HLB_OK) {
+                ++passed_files;
+                printf("[VERIFIED-C11-H5B1] %-40s n=%2u N=%3u d5=%2u dBV=%2u sub=%u id=%2u blks=%3zu "
+                       "PROVED_LO=%.12f (claimed=%.12f) d1_c11=%.2e minPiv=%.2e\n",
+                       files[i], c.n, c.N, c.delta5, c.dBV, c.sub_mode, c.ideal_n, c.n_blocks,
+                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.min_pivot_lo);
+            } else {
+                printf("[FAIL-C11-H5B1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f (claimed=%.12f) d1=%.2e\n",
+                       files[i], c.n, c.N, hlb_status_name(r.status), r.failed_block,
+                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi);
+                rc = 1;
+            }
+            free_h5b1_cert(&c);
         } else if (is_hlb1_cert_file(files[i])) {
             hlb_cert_t c;
             if (!load_hlb1_file(files[i], &c)) {

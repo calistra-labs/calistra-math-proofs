@@ -28,8 +28,9 @@
  *      strict inequality: certified_upper_bound < table_baseline_lower_bound.
  *   6. Built-in exact soundness controls (--soundness-test: 12 icosahedron
  *      points in R^3 cos=1/sqrt(5), 240 E_8 roots in R^8 cos=1/2, 6 projective
- *      lines in R^3 |cos|=1/sqrt(5)) and 4/4 active tamper rejection tests
- *      (--tamper-test).
+ *      lines in R^3 |cos|=1/sqrt(5)) and 6/6 active tamper rejection tests
+ *      (--tamper-test, including adversarial opposite-sign divisor DDI
+ *      division and sub-53-bit overlapping-interval max-reduction proofs).
  * ============================================================================= */
 
 #pragma STDC FP_CONTRACT OFF
@@ -93,7 +94,7 @@ static double next_down_pos(double x) {
 static double up_add_pos(double a, double b) {
     if (!f64_isfinite(a) || !f64_isfinite(b)) return f64_pos_inf();
     if (a <= 0.0 && b <= 0.0) return 0.0;
-    double s = a + b;
+    volatile double s = a + b;
     if (!f64_isfinite(s)) return f64_pos_inf();
     return next_up_pos(s);
 }
@@ -102,7 +103,7 @@ static double up_add_pos(double a, double b) {
 static double up_mul_pos(double a, double b) {
     if (!f64_isfinite(a) || !f64_isfinite(b)) return f64_pos_inf();
     if (a <= 0.0 || b <= 0.0) return 0.0;
-    double p = a * b;
+    volatile double p = a * b;
     if (!f64_isfinite(p)) return f64_pos_inf();
     return next_up_pos(p);
 }
@@ -111,7 +112,7 @@ static double up_mul_pos(double a, double b) {
 static double up_div_pos(double a, double b) {
     if (!f64_isfinite(a) || !f64_isfinite(b) || b <= 0.0) return f64_pos_inf();
     if (a <= 0.0) return 0.0;
-    double q = a / b;
+    volatile double q = a / b;
     if (!f64_isfinite(q)) return f64_pos_inf();
     return next_up_pos(q);
 }
@@ -180,7 +181,7 @@ static void ddi_two_prod_f64(double a, double b, DDI* out) {
     double aa = f64_abs(a);
     double ab = f64_abs(b);
     const double hi_lim = bits_to_f64(0x5DF0000000000000ULL); /* 2^+480 */
-    const double lo_lim = bits_to_f64(0x21F0000000000000ULL); /* 2^-480 */
+    const double lo_lim = bits_to_f64(0x23D0000000000000ULL); /* 2^-450 (al*bl >= 2^-1004, strictly normal) */
     const double eps52  = bits_to_f64(0x3CB0000000000000ULL); /* 2^-52  */
     if (aa > hi_lim || ab > hi_lim) {
         ddi_set_invalid(out);
@@ -328,13 +329,17 @@ static bool ddi_is_strictly_positive(const DDI* a) {
     if (!ddi_isfinite(a)) return false;
     DD t1, t2, t3, t4, t5, t6;
     two_sum(a->h, a->l, &t1);
+    if (!f64_isfinite(t1.h) || !f64_isfinite(t1.l)) return false;
     two_sum(t1.h, -a->rad, &t2);
+    if (!f64_isfinite(t2.h) || !f64_isfinite(t2.l)) return false;
     two_sum(t2.l, t1.l, &t3);
+    if (!f64_isfinite(t3.h) || !f64_isfinite(t3.l)) return false;
     two_sum(t2.h, t3.h, &t4);
-    if (!f64_isfinite(t4.h) || !f64_isfinite(t4.l) || !f64_isfinite(t3.l)) return false;
+    if (!f64_isfinite(t4.h) || !f64_isfinite(t4.l)) return false;
     two_sum(t4.l, t3.l, &t5);
+    if (!f64_isfinite(t5.h) || !f64_isfinite(t5.l)) return false;
     two_sum(t4.h, t5.h, &t6);
-    if (!f64_isfinite(t6.h) || !f64_isfinite(t6.l) || !f64_isfinite(t5.l)) return false;
+    if (!f64_isfinite(t6.h) || !f64_isfinite(t6.l)) return false;
     double rem_bound = up_add_pos(f64_abs(t6.l), f64_abs(t5.l));
     return (t6.h > 0.0) && (t6.h > rem_bound);
 }
@@ -454,35 +459,125 @@ static bool ddi_div_pos(const DDI* a, const DDI* b, DDI* out) {
     return true;
 }
 
-/* Certified DDI upper endpoint >= max(c). */
-static void ddi_upper_point(const DDI* c, DDI* out) {
-    DD cv;
-    cv.h = c->h;
-    cv.l = c->l;
-    DDI cpt, rpt, shifted;
-    ddi_from_dd(&cv, &cpt);
-    ddi_from_f64(c->rad, &rpt);
-    ddi_add(&cpt, &rpt, &shifted);
-    DD sv;
-    sv.h = shifted.h;
-    sv.l = shifted.l;
-    DDI spt, srpt;
-    ddi_from_dd(&sv, &spt);
-    ddi_from_f64(shifted.rad, &srpt);
-    ddi_add(&spt, &srpt, out);
+/* Guaranteed IEEE-754 binary64 upper bound >= max(a) = a->h + a->l + a->rad
+ * for any finite DDI a (negative, zero, or positive). */
+static double ddi_upper_f64(const DDI* a) {
+    if (!ddi_isfinite(a)) return f64_pos_inf();
+    DD s;
+    two_sum(a->h, a->l, &s);
+    if (!f64_isfinite(s.h) || !f64_isfinite(s.l)) return f64_pos_inf();
+    double rem = up_add_pos(f64_abs(s.l), a->rad);
+    volatile double u = s.h + rem;
+    if (!f64_isfinite(u)) return f64_pos_inf();
+    if (u == 0.0) return bits_to_f64(1ULL); /* +2^-1074 > 0 */
+    uint64_t bits = f64_to_bits(u);
+    if ((bits >> 63) == 0ULL) return bits_to_f64(bits + 1ULL);
+    return bits_to_f64(bits - 1ULL); /* negative u: step 1 ULP toward +inf */
 }
 
-/* Certified DDI upper bound on |c| = max(upper(c), upper(-c)). */
+/* Rigorous DDI enclosure of the scalar real upper endpoint U(a) = a->h + a->l + a->rad. */
+static void ddi_upper_enclosure(const DDI* a, DDI* out) {
+    if (!ddi_isfinite(a)) {
+        ddi_set_invalid(out);
+        return;
+    }
+    DD av;
+    av.h = a->h;
+    av.l = a->l;
+    DDI apt, rpt;
+    ddi_from_dd(&av, &apt);
+    ddi_from_f64(a->rad, &rpt);
+    ddi_add(&apt, &rpt, out);
+}
+
+/* Mathematically sound 106-bit upper-endpoint max without any 53-bit tie-breaker
+ * and with zero exponential radius blowup on equal-edge polytopes (e.g. E_8).
+ * Guarantees: U(out) = out->h + out->l + out->rad >= max(U(a), U(b)). */
+static void ddi_upper_max(const DDI* a, const DDI* b, DDI* out, bool* b_wins) {
+    if (b_wins) *b_wins = false;
+    if (!ddi_isfinite(a) || !ddi_isfinite(b)) {
+        ddi_set_invalid(out);
+        return;
+    }
+    DDI ua, ub;
+    ddi_upper_enclosure(a, &ua);
+    ddi_upper_enclosure(b, &ub);
+    if (!ddi_isfinite(&ua) || !ddi_isfinite(&ub)) {
+        ddi_set_invalid(out);
+        return;
+    }
+
+    /* Case 1: Proven U(a) < U(b). */
+    if (ddi_strictly_less(&ua, &ub)) {
+        *out = *b;
+        if (b_wins) *b_wins = true;
+        return;
+    }
+    /* Case 2: Proven U(b) < U(a). */
+    if (ddi_strictly_less(&ub, &ua)) {
+        *out = *a;
+        return;
+    }
+
+    /* Case 3: Upper endpoints overlap within ~10^-31. Compare exact DD centers
+     * m_a = a->h + a->l and m_b = b->h + b->l rigorously in 106-bit DDI so we
+     * never use a 53-bit float tie-breaker and never double radii on ties. */
+    DD av, bv;
+    av.h = a->h; av.l = a->l;
+    bv.h = b->h; bv.l = b->l;
+    DDI ma, mb, cdiff, ncdiff;
+    ddi_from_dd(&av, &ma);
+    ddi_from_dd(&bv, &mb);
+    ddi_sub(&mb, &ma, &cdiff);
+    if (!ddi_isfinite(&cdiff)) {
+        ddi_set_invalid(out);
+        return;
+    }
+    double rmax = (a->rad > b->rad) ? a->rad : b->rad;
+
+    /* Subcase 3a: Proven m_b > m_a => max(U(a), U(b)) <= m_b + max(a.rad, b.rad). */
+    if (ddi_is_strictly_positive(&cdiff)) {
+        out->h = mb.h;
+        out->l = mb.l;
+        out->rad = rmax;
+        if (b_wins) *b_wins = true;
+        return;
+    }
+    /* Subcase 3b: Proven m_a > m_b => max(U(a), U(b)) <= m_a + max(a.rad, b.rad). */
+    ddi_neg(&cdiff, &ncdiff);
+    if (ddi_is_strictly_positive(&ncdiff)) {
+        out->h = ma.h;
+        out->l = ma.l;
+        out->rad = rmax;
+        return;
+    }
+    /* Subcase 3c: Exact center equality m_a == m_b => exact U(out) == max(U(a), U(b)). */
+    if (cdiff.h == 0.0 && cdiff.l == 0.0 && cdiff.rad == 0.0) {
+        out->h = ma.h;
+        out->l = ma.l;
+        out->rad = rmax;
+        if (b_wins && b->rad > a->rad) *b_wins = true;
+        return;
+    }
+    /* Subcase 3d: |m_b - m_a| <= cdiff.rad (~10^-32). Certified enclosing hull:
+     * U(b) = m_a + (m_b - m_a) + b.rad <= m_a + |m_b - m_a| + b.rad <= m_a + need_b. */
+    double dm = ddi_max_abs_hi(&cdiff);
+    double need_b = up_add_pos(b->rad, dm);
+    if (!f64_isfinite(need_b)) {
+        ddi_set_invalid(out);
+        return;
+    }
+    out->h = ma.h;
+    out->l = ma.l;
+    out->rad = (a->rad > need_b) ? a->rad : need_b;
+    if (b_wins && need_b > a->rad) *b_wins = true;
+}
+
+/* Certified DDI upper bound on |c|: guarantees U(out) >= max(U(c), U(-c)) = max_{x in c} |x|. */
 static void ddi_abs_upper(const DDI* c, DDI* out) {
-    DDI nc, up_pos, up_neg;
+    DDI nc;
     ddi_neg(c, &nc);
-    ddi_upper_point(c, &up_pos);
-    ddi_upper_point(&nc, &up_neg);
-    if (ddi_strictly_less(&up_pos, &up_neg)) { *out = up_neg; return; }
-    if (ddi_strictly_less(&up_neg, &up_pos)) { *out = up_pos; return; }
-    double p_est = up_pos.h + up_pos.l + up_pos.rad;
-    double n_est = up_neg.h + up_neg.l + up_neg.rad;
-    *out = (n_est > p_est) ? up_neg : up_pos;
+    ddi_upper_max(c, &nc, out, NULL);
 }
 
 /* =============================================================================
@@ -770,19 +865,25 @@ static void verify_code_cert(const CodeCert* cert, bool require_beat_baseline, V
                 goto fail;
             }
             if (cert->mode == MODE_PROJECTIVE) ddi_abs_upper(&c_hat, &pair_upper);
-            else ddi_upper_point(&c_hat, &pair_upper);
+            else pair_upper = c_hat;
 
-            if (!have_any || ddi_strictly_less(&global_upper, &pair_upper)) {
+            if (!have_any) {
                 have_any = true;
                 global_upper = pair_upper;
                 global_encl = c_hat;
                 worst_i = i;
                 worst_j = j;
-            } else if (!ddi_strictly_less(&pair_upper, &global_upper)) {
-                double g_hi = global_upper.h + global_upper.l + global_upper.rad;
-                double p_hi = pair_upper.h + pair_upper.l + pair_upper.rad;
-                if (p_hi > g_hi) {
-                    global_upper = pair_upper;
+            } else {
+                DDI next_upper;
+                bool b_wins = false;
+                ddi_upper_max(&global_upper, &pair_upper, &next_upper, &b_wins);
+                if (!ddi_isfinite(&next_upper)) {
+                    snprintf(rep->error_msg, sizeof(rep->error_msg),
+                             "non-finite upper enclosure on pair (%u,%u)", i, j);
+                    goto fail;
+                }
+                global_upper = next_upper;
+                if (b_wins) {
                     global_encl = c_hat;
                     worst_i = i;
                     worst_j = j;
@@ -825,7 +926,7 @@ static void verify_code_cert(const CodeCert* cert, bool require_beat_baseline, V
         if (!ddi_less_or_equal(&global_upper, &claim)) {
             snprintf(rep->error_msg, sizeof(rep->error_msg),
                      "certified upper bound %.17g exceeds CLAIM_UPPER_HEX %.17g",
-                     global_upper.h + global_upper.l + global_upper.rad,
+                     ddi_upper_f64(&global_upper),
                      cert->claim_hex.h + cert->claim_hex.l);
             rep->matched_claim = false;
             goto fail;
@@ -857,7 +958,7 @@ static void verify_code_cert(const CodeCert* cert, bool require_beat_baseline, V
         if (require_beat_baseline && !rep->beat_baseline) {
             snprintf(rep->error_msg, sizeof(rep->error_msg),
                      "certified upper bound %.17g is NOT strictly < TABLE_BASELINE_DEC %s",
-                     global_upper.h + global_upper.l + global_upper.rad,
+                     ddi_upper_f64(&global_upper),
                      cert->baseline_dec_str);
             goto fail;
         }
@@ -903,6 +1004,12 @@ static bool parse_csc1_file(const char* path, CodeCert* out, char* err, size_t e
 
     while (fgets(line, sizeof(line), fp)) {
         size_t len = strlen(line);
+        if (len == sizeof(line) - 1u && line[len - 1u] != '\n' && !feof(fp)) {
+            snprintf(err, err_cap, "input line exceeds %zu-byte buffer", sizeof(line) - 1u);
+            cert_free(out);
+            fclose(fp);
+            return false;
+        }
         while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r')) line[--len] = '\0';
         char* p = line;
         while (*p && isspace((unsigned char)*p)) ++p;
@@ -929,15 +1036,17 @@ static bool parse_csc1_file(const char* path, CodeCert* out, char* err, size_t e
                 else { snprintf(err, err_cap, "unknown MODE: %s", v); fclose(fp); return false; }
             } else if (strcmp(key, "DIM") == 0) {
                 char* v = next_tok(&p);
-                if (!v) { snprintf(err, err_cap, "missing DIM"); fclose(fp); return false; }
-                unsigned long d = strtoul(v, NULL, 10);
-                if (d < 2UL || d > 128UL) { snprintf(err, err_cap, "invalid DIM %lu", d); fclose(fp); return false; }
+                if (!v || !isdigit((unsigned char)*v)) { snprintf(err, err_cap, "missing DIM"); fclose(fp); return false; }
+                char* end = NULL;
+                unsigned long d = strtoul(v, &end, 10);
+                if (!end || *end != '\0' || d < 2UL || d > 128UL) { snprintf(err, err_cap, "invalid DIM %s", v); fclose(fp); return false; }
                 out->dim = (uint32_t)d;
             } else if (strcmp(key, "COUNT") == 0) {
                 char* v = next_tok(&p);
-                if (!v) { snprintf(err, err_cap, "missing COUNT"); fclose(fp); return false; }
-                unsigned long n = strtoul(v, NULL, 10);
-                if (n < 2UL || n > 4096UL) { snprintf(err, err_cap, "invalid COUNT %lu", n); fclose(fp); return false; }
+                if (!v || !isdigit((unsigned char)*v)) { snprintf(err, err_cap, "missing COUNT"); fclose(fp); return false; }
+                char* end = NULL;
+                unsigned long n = strtoul(v, &end, 10);
+                if (!end || *end != '\0' || n < 2UL || n > 4096UL) { snprintf(err, err_cap, "invalid COUNT %s", v); fclose(fp); return false; }
                 out->count = (uint32_t)n;
             } else if (strcmp(key, "CLAIM_UPPER_HEX") == 0) {
                 char* h = next_tok(&p);
@@ -1250,6 +1359,49 @@ static int run_tamper_tests(void) {
         cert_free(&c);
     }
 
+    /* Tamper 5: Adversarial opposite-sign limb divisor (1 / ((1 - 2^-54) +- (1 - 2^-53))
+     * and 1 / ((1 - 2^-54) +- (1 - 2^-52))) — verifies ddi_div_pos NEVER overestimates
+     * the denominator lower bound. */
+    {
+        DDI one, b1, q1, b2, q2;
+        ddi_from_f64(1.0, &one);
+        double eps54 = bits_to_f64(0x3C90000000000000ULL); /* 2^-54 */
+        double eps53 = bits_to_f64(0x3CA0000000000000ULL); /* 2^-53 */
+        double eps52 = bits_to_f64(0x3CB0000000000000ULL); /* 2^-52 */
+        b1.h = 1.0; b1.l = -eps54; b1.rad = 1.0 - eps53;
+        bool b1_safe_reject = !ddi_div_pos(&one, &b1, &q1);
+
+        b2.h = 1.0; b2.l = -eps54; b2.rad = 1.0 - eps52; /* exact lower endpoint = 3 * 2^-54 */
+        bool b2_ok = ddi_div_pos(&one, &b2, &q2);
+        double exact_hi_lb = bits_to_f64(0x4350000000000000ULL) / 3.0; /* 2^54 / 3 */
+        double q2_hi = ddi_upper_f64(&q2);
+        bool b2_encloses = b2_ok && (q2_hi >= exact_hi_lb);
+        bool pass = b1_safe_reject && b2_encloses;
+        if (!pass) ++fails;
+        printf("[%s] tamper_5_adversarial_ddi_div       safe_reject=%d encloses_2p54_div3=%d q2_hi=%.6e\n",
+               pass ? "PASS" : "FAIL", b1_safe_reject ? 1 : 0, b2_encloses ? 1 : 0, q2_hi);
+    }
+
+    /* Tamper 6: Sub-53-bit overlapping-interval max-reduction test — A and B tie
+     * identically in 53-bit float (0.5 + l + rad == 0.5), yet U(B) > mid > U(A);
+     * ddi_upper_max MUST cover U(B) and reject any claim strictly below U(B). */
+    {
+        double e75 = bits_to_f64(0x3B40000000000000ULL); /* 2^-75 */
+        double e76 = bits_to_f64(0x3B30000000000000ULL); /* 2^-76 */
+        double e80 = bits_to_f64(0x3AF0000000000000ULL); /* 2^-80 */
+        DDI a, b, m, mid_claim;
+        a.h = 0.5; a.l = 0.0; a.rad = e80;
+        b.h = 0.5; b.l = e75; b.rad = e80;
+        bool b_wins = false;
+        ddi_upper_max(&a, &b, &m, &b_wins);
+        mid_claim.h = 0.5; mid_claim.l = e76; mid_claim.rad = 0.0;
+        bool rejected_mid = !ddi_strictly_less(&m, &mid_claim) && !ddi_less_or_equal(&m, &mid_claim);
+        bool pass = b_wins && rejected_mid;
+        if (!pass) ++fails;
+        printf("[%s] tamper_6_sub53_overlap_max_upper   b_wins=%d mid_claim_rejected=%d\n",
+               pass ? "PASS" : "FAIL", b_wins ? 1 : 0, rejected_mid ? 1 : 0);
+    }
+
     return fails;
 }
 
@@ -1300,7 +1452,7 @@ int main(int argc, char** argv) {
         total_fails += run_soundness_controls();
     }
     if (do_tamper) {
-        printf("=== Calistra Zero-Trust C11 Tamper-Rejection Suite (4/4) ===\n");
+        printf("=== Calistra Zero-Trust C11 Tamper-Rejection Suite (6/6) ===\n");
         total_fails += run_tamper_tests();
     }
 
@@ -1322,7 +1474,7 @@ int main(int argc, char** argv) {
                    argv[i],
                    cert.mode == MODE_PROJECTIVE ? "PROJECTIVE" : "SPHERICAL",
                    cert.dim, cert.count,
-                   rep.max_inner_upper.h + rep.max_inner_upper.l + rep.max_inner_upper.rad,
+                   ddi_upper_f64(&rep.max_inner_upper),
                    rep.max_inner_upper.h, rep.max_inner_upper.l, rep.max_inner_upper.rad,
                    rep.worst_i, rep.worst_j, rep.contact_edges, rep.rattlers,
                    rep.beat_baseline ? 1 : 0);
