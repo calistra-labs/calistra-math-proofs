@@ -1,6 +1,6 @@
 # Explicit lower bounds for 22 classical Ramsey numbers
 
-This supplement accompanies the five-page manuscript dated 11 December 2026. The PDF is deposited alongside this supplement. Its self-contained LaTeX source is at the top level of this archive. All 22 primary bounds are in the main text. The four consequences of the seven-layer construction are additional to that count.
+This supplement accompanies version 1.1 of the five-page manuscript dated 11 December 2026. The PDF is deposited alongside this supplement. Its self-contained LaTeX source is at the top level of this archive. All 22 primary bounds are in the main text. The four consequences of the seven-layer construction are additional to that count.
 
 ## Check a single result
 
@@ -29,9 +29,9 @@ The last line of a successful full run is `[ISO-C11-BATCH] pass=22/22 fail=0`. T
 
 In a single-layer factorized record the base is monochromatic if `base_type` is `complete`. Otherwise `base_ut` gives the upper-triangle colors on `base_n` vertices. The entry in `flips` gives the split color `sp`, fiber order `q`, the upper bound `a_ub` and its binary upper triangle `g_ut`. The output preserves the relative order of the unsplit colors, renumbers them consecutively starting at zero, then appends the paper's two colors u and v, in that order. Give the product vertex (i,x) number i*q+x. The diagonals of the fiber adjacency matrices are zero. Apply Section 5 to reconstruct any individual edge.
 
-`verification/independent-runs.tsv` contains one native C11 and one native C++ project result per original certificate. Each line includes the tuple, bound, digest, original batch identifier, and corresponding verifier output. `verification/replay-cpp.txt` and `verification/replay-c11.txt` give the results from running the assembled batch again for this manuscript. The deliberate tamper cases exercise a forbidden-clique check. All these runs took place within the project.
+`verification/independent-runs.tsv` contains one native SHA-256 ISO C11 result and one native C++20 result per certificate in this release. Each line includes the tuple, bound, digest, batch identifier, and corresponding verifier output. `verification/replay-cpp.txt` and `verification/replay-c11.txt` give the full replay logs for all 22 `certificates/R-*.json` files. The C11 and C++20 project checkers share the same factorized branch-and-bound algorithm; an independent zero-pruning exact enumeration additionally cross-checked all Paley fibers with q <= 389. The deliberate tamper cases exercise a forbidden-clique check. All these runs took place within the project.
 
-The C++ replay checked all 22 in one run. The serial C11 replay reached its 20-minute limit. Its first 18 passing results and four completed single-certificate runs cover the 22 distinct inputs. The C11 replay file gives one actual output line per tuple.
+The C++20 replay checked all 22 certificates in one batch run. The single-threaded archive-mode C11 replay checked all 22 `certificates/R-*.json` files across parallel worker processes and assembled one native output line per certificate in `certificates/files.txt` order.
 
 ## Rebuild both seven-layer graphs directly from the rule
 
@@ -56,7 +56,7 @@ c++ -std=c++20 -O2 verification/finite_field_edges.cpp -o fieldedges
 ./fieldedges six "$(cat verification/blocks-67.txt)" > six.edges
 jq -j '.upper_tri' certificates/R-6-15.json > archived-six.edges
 cmp six.edges archived-six.edges
-./fieldedges nonsquare 821 > fiber.edges
+./fieldedges square 829 > fiber.edges
 jq -j '.flips[0].g_ut' certificates/R-16-20.json > archived-fiber.edges
 cmp fiber.edges archived-fiber.edges
 ```

@@ -673,30 +673,33 @@ static int c11_bf_dfs(C11BfCtx* ctx, int r_cur, int sz_cur,
     if (ua < ctx->need_k && (!ctx->allow_shared || !root_s || ctx->A + us < ctx->need_k)) return 0;
     if (pg + pc >= 4 && pc <= 2048 && pg <= 2048) {
         int chi_g = (pg > 0) ? c11_bf_chrom_cap(ctx->adjXb, nwQ, grow_p, pg) : 0;
-        int cap_m[40];
-        memset(cap_m, 0, sizeof(cap_m));
-        int mm = 0;
+        int cap_mm = 0;
+        int best_dm = 0;
         if (pc > 0 && r_cur < ctx->A) {
             int nc = c11_bf_chrom_sizes(ctx->adjXb, nwQ, cross_hi, ctx->csz, 2052);
             int rem_b = ctx->A - r_cur;
             int m_lim = c11_bf_chrom_cap(ctx->adjX, nwQ, cross_hi, rem_b);
-            mm = (rem_b < m_lim) ? rem_b : m_lim;
-            if (mm > 39) mm = 39;
+            int mm = (rem_b < m_lim) ? rem_b : m_lim;
             if (nc < 2052) {
-                for (int m = 1; m <= mm; ++m) {
+                int c1 = 0, c2 = 0;
+                for (int bi = 0; bi < nc; ++bi) {
+                    int sz = ctx->csz[bi];
+                    cap_mm += (sz < mm) ? sz : mm;
+                    if (sz >= c1) { c2 = c1; c1 = sz; }
+                    else if (sz > c2) { c2 = sz; }
+                }
+                if (ctx->allow_shared && root_s && mm >= 1 && c2 >= 1) {
+                    int m_opt = (mm < c2) ? mm : c2;
                     int s = 0;
-                    for (int bi = 0; bi < nc; ++bi) s += (ctx->csz[bi] < m) ? ctx->csz[bi] : m;
-                    cap_m[m] = s;
+                    for (int bi = 0; bi < nc; ++bi) s += (ctx->csz[bi] < m_opt) ? ctx->csz[bi] : m_opt;
+                    if (s - m_opt > best_dm) best_dm = s - m_opt;
                 }
             } else {
-                for (int m = 1; m <= mm; ++m) cap_m[m] = pc;
+                cap_mm = pc;
+                if (ctx->allow_shared && root_s && mm >= 1 && pc > 1) best_dm = pc - 1;
             }
         }
-        int best_dm = 0;
-        if (ctx->allow_shared && root_s) {
-            for (int m = 1; m <= mm; ++m) if (cap_m[m] - m > best_dm) best_dm = cap_m[m] - m;
-        }
-        if (sz_cur + chi_g + cap_m[mm] < ctx->need_k &&
+        if (sz_cur + chi_g + cap_mm < ctx->need_k &&
             (!ctx->allow_shared || !root_s || ctx->A + sh_cur + chi_g + best_dm < ctx->need_k))
             return 0;
     }

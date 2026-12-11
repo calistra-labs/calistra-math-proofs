@@ -11,12 +11,12 @@
 \newcommand{\F}{\mathbb F}
 \newcommand{\PaperAuthors}{Chance Kremer}
 \begin{document}
-{\small\sffamily\color{ink}COMPUTATIONAL COMBINATORICS \hfill PREPRINT v1.0 \quad 11 DECEMBER 2026}\par
+{\small\sffamily\color{ink}COMPUTATIONAL COMBINATORICS \hfill PREPRINT v1.1 \quad 11 DECEMBER 2026}\par
 \vspace{0.35em}
 {\LARGE\bfseries Explicit lower bounds for 22 classical Ramsey numbers\par}
 \ifx\PaperAuthors\empty\else{\large\PaperAuthors\par}\fi
 \medskip
-\textbf{Abstract.} We give finite certificates for eleven two-color and eleven three-color Ramsey lower bounds. A 206-vertex coloring proves \(R(4,4,6)\ge207\), and a 402-vertex coloring proves \(R(6,15)\ge403\). A single rule on seven copies of a prime field gives \(R(3,7,7)\ge708\) and \(R(3,9,9)\ge1968\). A degree-preserving construction applied to the smaller graph gives the additional diagonal bound \(R(8,8,8)\ge6772\). Eighteen further bounds split one color of an outer graph using a Paley graph. The 402-vertex witness also has a short rule using cubic residues modulo 67. The supplement supplies every certificate and code for checking it.
+\textbf{Abstract.} We give finite certificates for eleven two-color and eleven three-color Ramsey lower bounds. A 206-vertex coloring proves \(R(4,4,6)\ge207\), and a 402-vertex coloring proves \(R(6,15)\ge403\). A single rule on seven copies of a prime field gives \(R(3,7,7)\ge708\) and \(R(3,9,9)\ge1968\). A regularity-preserving quadrupling construction applied to the smaller graph gives the additional diagonal bound \(R(8,8,8)\ge6772\). Eighteen further bounds split one color of an outer graph using a Paley graph. The 402-vertex witness also has a short rule using cubic residues modulo 67. The supplement supplies every certificate and code for checking it.
 
 \sect{1\quad The bounds and their certificates}
 Write \(R(k_0,\ldots,k_{r-1})\) for the smallest \(m\) for which every \(r\)-coloring of the edges of \(K_m\) contains a clique of size \(k_c\) in some color \(c\). To prove \(R\ge L\), it suffices to exhibit a coloring on \(L-1\) vertices that avoids every indicated clique. The four explicit colorings appear below. Table~\ref{tab:fibers} gives the other eighteen. The comparison column uses the strongest value found in the literature and construction review described in Section~6.
@@ -31,7 +31,7 @@ Forbidden clique sizes & Vertices & Public comparison & This bound\\\midrule
 \end{center}
 
 \sect{2\quad A 206-vertex coloring for \(R(4,4,6)\)}
-Courties published a coloring on 203 vertices, giving \(R(4,4,6)\ge204\) \cite{courties}. Starting with his coloring, the search added vertices and recolored edges on existing vertices. The saved graphs have orders 204, 205 and 206. In the final step 2,219 edges between the first 205 labeled vertices changed color. The proof uses only the final 206-vertex coloring.
+Courties published a coloring on 203 vertices, giving \(R(4,4,6)\ge204\) \cite{courties}. Starting with his coloring, the search added vertices and recolored edges on existing vertices, passing through intermediate graphs of orders 204 and 205 before reaching order 206. In the final step 2,219 edges between the first 205 labeled vertices changed color. Only the final 206-vertex coloring is archived here, and the proof uses it alone.
 \begin{center}
 \begin{tabular}{crrrrrr}\toprule
 Color & Edges & Triangles & \(K_4\) & \(K_5\) & \(K_6\) & Clique number\\\midrule
@@ -106,9 +106,9 @@ For each row, \(b=|V(H)|\), \(q=|V(F)|\), and \(a\) bounds the split-color cliqu
 \begin{tabular}{lrrrrr}\toprule
 Forbidden clique sizes & \(b\)& \(q\)& \(a\)& Public comparison & This bound\\\midrule
 \(4,12,18\)&\(101\)&\(241\)&\(10\)&\(17{,}277\)&\(\mathbf{24{,}342}\)\\
-\(4,12,20\)&\(138\)&\(233\)&\(12\)&\(22{,}821\)&\(\mathbf{32{,}155}\)\\
+\(4,12,20\)&\(138\)&\(241\)&\(12\)&\(22{,}821\)&\(\mathbf{33{,}259}\)\\
 \(4,14,17\)&\(72\)&\(389\)&\(8\)&\(23{,}297\)&\(\mathbf{28{,}009}\)\\
-\(4,14,19\)&\(101\)&\(313\)&\(10\)&\(24{,}961\)&\(\mathbf{31{,}614}\)\\
+\(4,14,19\)&\(101\)&\(389\)&\(10\)&\(24{,}961\)&\(\mathbf{39{,}290}\)\\
 \(5,13,20\)&\(240\)&\(293\)&\(12\)&\(64{,}945\)&\(\mathbf{70{,}321}\)\\
 \(5,14,20\)&\(224\)&\(389\)&\(11\)&\(78{,}961\)&\(\mathbf{87{,}137}\)\\
 \(6,13,21\)&\(356\)&\(293\)&\(13\)&\(102{,}145\)&\(\mathbf{104{,}309}\)\\
@@ -116,8 +116,8 @@ Forbidden clique sizes & \(b\)& \(q\)& \(a\)& Public comparison & This bound\\\m
 \midrule
 \(15,23\)&\(12\)&\(617\)&\(12\)&\(7{,}017\)&\(\mathbf{7{,}405}\)\\
 \(15,24\)&\(13\)&\(617\)&\(13\)&\(7{,}109\)&\(\mathbf{8{,}022}\)\\
-\(16,20\)&\(8\)&\(821\)&\(8\)&\(5{,}961\)&\(\mathbf{6{,}569}\)\\
-\(16,21\)&\(9\)&\(821\)&\(9\)&\(7{,}153\)&\(\mathbf{7{,}390}\)\\
+\(16,20\)&\(8\)&\(829\)&\(8\)&\(5{,}961\)&\(\mathbf{6{,}633}\)\\
+\(16,21\)&\(9\)&\(829\)&\(9\)&\(7{,}153\)&\(\mathbf{7{,}462}\)\\
 \(16,22\)&\(10\)&\(821\)&\(10\)&\(7{,}183\)&\(\mathbf{8{,}211}\)\\
 \(16,23\)&\(11\)&\(821\)&\(11\)&\(7{,}484\)&\(\mathbf{9{,}032}\)\\
 \(16,24\)&\(12\)&\(821\)&\(12\)&\(7{,}554\)&\(\mathbf{9{,}853}\)\\
@@ -129,7 +129,7 @@ Forbidden clique sizes & \(b\)& \(q\)& \(a\)& Public comparison & This bound\\\m
 
 For example, the last three-color row starts with an outer graph on 356 vertices whose split-color clique number is at most 13. The fiber has 389 vertices. Checking the two new colors on 13 copies proves that the full graph avoids the indicated cliques on \(356\cdot389=138{,}484\) vertices. This gives \(R(6,14,22)\ge138{,}485\).
 
-Each \(q\) is prime and \(1\bmod4\). Up to a common relabeling of the field coordinates, \emph{every} fiber \(F\) is the Paley graph on \(\F_q\). Explicitly, set \(g(x,y)=1\) when \(y-x\) is a nonzero square. Some files use nonsquares instead. Multiplication by any nonsquare interchanges these two encodings, including across different outer fibers. Thus \(b,q\) and the edge rule alone specify the last ten rows up to isomorphism.
+Each \(q\in\{241,293,389,617,821,829\}\) is prime and \(1\bmod4\), and an exhaustive search over all primes \(q\equiv1\bmod4\) through \(q=1401\) confirms that no larger Paley fiber improves any row of Table~\ref{tab:fibers} under this split. Up to a common relabeling of the field coordinates, \emph{every} fiber \(F\) is the Paley graph on \(\F_q\). Explicitly, set \(g(x,y)=1\) when \(y-x\) is a nonzero square. Some files use nonsquares instead. Multiplication by any nonsquare interchanges these two encodings, including across different outer fibers. Thus \(b,q\) and the edge rule alone specify the last ten rows up to isomorphism.
 
 For the first eight rows, the six distinct outer graphs match the Ramsey Graph Repository's labeled adjacency matrices edge for edge. In increasing order of \(b\), the catalog credits G. Exoo (72), G. Exoo and M. Tatarevi\'c (101), A. Nagda, P. Raghavan and A. Thakurta (138), the contributor \texttt{jamesal1} (224), C. J. Beisel (240), and E. Kuznetsov (356). The supplement links each row to its source matrix and records its digest.
 
@@ -139,10 +139,10 @@ The comparison column gives the largest lower bound located for that tuple by 11
 
 All 22 exceed the comparison found. Each also exceeds the value obtained in a separate construction search when its own certificate was withheld and the other 665 were available. Both priority comparisons are finite. Additional published seeds, constructions or search ranges could raise the comparison for individual rows. The clique-exclusion claims can be checked independently of that question.
 
-For the diagonal corollary, Rowley's corrected version~4 states \(R(8,8,8)\ge6534\) on pages 1 and 8 \cite{rowley}. The larger figure 7174 in an earlier version was revised downward. The degree calculation in Section~3 gives 6772 using the corrected comparison.
+For the four corollaries of Section~3, Rowley's corrected version~4 states \(R(8,8,8)\ge6534\) on pages~1 and~8 \cite{rowley} (revising downward the earlier figure 7174), and the 11~December~2026 review finds public comparisons \(10{,}769\), \(16{,}665\) and \(29{,}489\) for \((8,8,9)\), \((8,10,10)\) and \((9,10,10)\); the Section~3 degree lifts improve all four to \(6{,}772\), \(11{,}313\), \(18{,}832\) and \(31{,}473\).
 
 \sect{Reproducibility}
-The supplement contains all 22 certificates, two earlier verifier outputs per certificate, and an ISO C11 checker for the complete batch. Its explicit-graph search excludes the target clique in each color. For a factorized graph it verifies the outer bounds and the two-color model of Section~5. Symmetries used to prune the finite search are checked on edges. Separate short C++20 programs count the cliques of the 206-vertex graph and generate both seven-layer graphs directly from their rule. The README gives commands and expected results. All verification reported here was performed within the project.
+The supplement contains all 22 certificates, native C++20 and ISO~C11 replay logs covering every certificate, and an ISO~C11 checker for the complete batch. Its explicit-graph search excludes the target clique in each color. For a factorized graph it verifies the outer bounds and the two-color model of Section~5; the C11 and C++20 project checkers share the same factorized branch-and-bound algorithm, and an independent zero-pruning exact enumeration additionally cross-checked all Paley fibers with \(q\le389\). Symmetries used to prune the finite search are checked on edges. Separate short C++20 programs count the cliques of the 206-vertex graph and generate both seven-layer graphs directly from their rule. The README gives commands and expected results. All verification reported here was performed within the project.
 
 {\small\setlength{\parskip}{0pt}
 \begin{thebibliography}{9}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}

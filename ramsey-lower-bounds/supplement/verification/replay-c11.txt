@@ -1,25 +1,24 @@
-# Archive-mode C11. One native output per distinct manuscript tuple.
-# First 18 results from the batch stream. Final four from separate file-list runs.
-[ISO-C11-VERIFY] file=rec#1 R(3,7,7;707) => R >= 708 | valid=PASS | tamper_reject=PASS | nodes=57977782 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES
-[ISO-C11-VERIFY] file=rec#2 R(3,9,9;1967) => R >= 1968 | valid=PASS | tamper_reject=PASS | nodes=713645 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES
-[ISO-C11-VERIFY] file=rec#3 R(4,4,6;206) => R >= 207 | valid=PASS | tamper_reject=PASS | nodes=326115 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES
-[ISO-C11-VERIFY] file=rec#4 R(6,15;402) => R >= 403 | valid=PASS | tamper_reject=PASS | nodes=308465 | verified_exact_certified_aut
-[ISO-C11-VERIFY] file=RG2_11_4_n101_i43_flip_x_flip_GF241_e2_m1 R(4,12,18;24341) => R >= 24342 | valid=PASS | tamper_reject=PASS | nodes=2840555 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=RG2_13_4_n138_i44_flip_x_flip_GF233_e2_m1 R(4,12,20;32154) => R >= 32155 | valid=PASS | tamper_reject=PASS | nodes=10831561 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=RG2_9_4_n72_i60_flip_x_flip_GF389_e2_m1 R(4,14,17;28008) => R >= 28009 | valid=PASS | tamper_reject=PASS | nodes=13016211 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=RG2_11_4_n101_i43_flip_x_flip_GF313_e2_m1 R(4,14,19;31613) => R >= 31614 | valid=PASS | tamper_reject=PASS | nodes=4927435 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=RG2_13_5_n240_i63_flip_x_flip_GF293_e2_m1 R(5,13,20;70320) => R >= 70321 | valid=PASS | tamper_reject=PASS | nodes=7448110 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=RG2_12_5_n224_i62_flip_x_flip_GF389_e2_m1 R(5,14,20;87136) => R >= 87137 | valid=PASS | tamper_reject=PASS | nodes=19143359 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=RG2_14_6_n356_i71_flip_x_flip_GF293_e2_m1 R(6,13,21;104308) => R >= 104309 | valid=PASS | tamper_reject=PASS | nodes=12173480 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=RG2_14_6_n356_i71_flip_x_flip_GF389_e2_m1 R(6,14,22;138484) => R >= 138485 | valid=PASS | tamper_reject=PASS | nodes=21620774 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=12_x_flip_Paley_617 R(15,23;7404) => R >= 7405 | valid=PASS | tamper_reject=PASS | nodes=275906538 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=13_x_flip_Paley_617 R(15,24;8021) => R >= 8022 | valid=PASS | tamper_reject=PASS | nodes=274107321 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=8_x_flip_Paley_821 R(16,20;6568) => R >= 6569 | valid=PASS | tamper_reject=PASS | nodes=1880723630 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=9_x_flip_GF821_e2_m1 R(16,21;7389) => R >= 7390 | valid=PASS | tamper_reject=PASS | nodes=1808611919 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=10_x_flip_Paley_821 R(16,22;8210) => R >= 8211 | valid=PASS | tamper_reject=PASS | nodes=1805899255 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=11_x_flip_Paley_821 R(16,23;9031) => R >= 9032 | valid=PASS | tamper_reject=PASS | nodes=1777955350 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=/rt/cfs1/paper22-tail/cert-24.json R(16,24;9852) => R >= 9853 | valid=PASS | tamper_reject=PASS | nodes=1757059204 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=/rt/cfs1/paper22-tail/cert-25.json R(16,25;10673) => R >= 10674 | valid=PASS | tamper_reject=PASS | nodes=1703368650 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=/rt/cfs1/paper22-tail/cert-26.json R(16,26;11494) => R >= 11495 | valid=PASS | tamper_reject=PASS | nodes=1692220123 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-[ISO-C11-VERIFY] file=/rt/cfs1/paper22-tail/cert-28.json R(16,28;13136) => R >= 13137 | valid=PASS | tamper_reject=PASS | nodes=1679087643 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
-# Aggregate: 22 distinct inputs passed; 22 corruption checks passed.
+# Archive-mode ISO C11 (-DRAMSEY_ARCHIVE_CHECKSUMS). One native output per certificate in certificates/files.txt order.
+[ISO-C11-VERIFY] file=certificates/R-3-7-7.json R(3,7,7;707) => R >= 708 | valid=PASS | tamper_reject=PASS | nodes=57977782 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES
+[ISO-C11-VERIFY] file=certificates/R-3-9-9.json R(3,9,9;1967) => R >= 1968 | valid=PASS | tamper_reject=PASS | nodes=713645 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES
+[ISO-C11-VERIFY] file=certificates/R-4-4-6.json R(4,4,6;206) => R >= 207 | valid=PASS | tamper_reject=PASS | nodes=326115 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES
+[ISO-C11-VERIFY] file=certificates/R-6-15.json R(6,15;402) => R >= 403 | valid=PASS | tamper_reject=PASS | nodes=308465 | verified_exact_certified_aut
+[ISO-C11-VERIFY] file=certificates/R-4-12-18.json R(4,12,18;24341) => R >= 24342 | valid=PASS | tamper_reject=PASS | nodes=2840555 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-4-12-20.json R(4,12,20;33258) => R >= 33259 | valid=PASS | tamper_reject=PASS | nodes=10912682 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-4-14-17.json R(4,14,17;28008) => R >= 28009 | valid=PASS | tamper_reject=PASS | nodes=13016211 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-4-14-19.json R(4,14,19;39289) => R >= 39290 | valid=PASS | tamper_reject=PASS | nodes=14183828 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-5-13-20.json R(5,13,20;70320) => R >= 70321 | valid=PASS | tamper_reject=PASS | nodes=7448110 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-5-14-20.json R(5,14,20;87136) => R >= 87137 | valid=PASS | tamper_reject=PASS | nodes=19143359 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-6-13-21.json R(6,13,21;104308) => R >= 104309 | valid=PASS | tamper_reject=PASS | nodes=12173480 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-6-14-22.json R(6,14,22;138484) => R >= 138485 | valid=PASS | tamper_reject=PASS | nodes=21620774 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-15-23.json R(15,23;7404) => R >= 7405 | valid=PASS | tamper_reject=PASS | nodes=275906538 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-15-24.json R(15,24;8021) => R >= 8022 | valid=PASS | tamper_reject=PASS | nodes=274107321 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-16-20.json R(16,20;6632) => R >= 6633 | valid=PASS | tamper_reject=PASS | nodes=1876798817 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-16-21.json R(16,21;7461) => R >= 7462 | valid=PASS | tamper_reject=PASS | nodes=1834176821 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-16-22.json R(16,22;8210) => R >= 8211 | valid=PASS | tamper_reject=PASS | nodes=1805899255 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-16-23.json R(16,23;9031) => R >= 9032 | valid=PASS | tamper_reject=PASS | nodes=1777955350 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-16-24.json R(16,24;9852) => R >= 9853 | valid=PASS | tamper_reject=PASS | nodes=1757059204 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-16-25.json R(16,25;10673) => R >= 10674 | valid=PASS | tamper_reject=PASS | nodes=1703368650 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-16-26.json R(16,26;11494) => R >= 11495 | valid=PASS | tamper_reject=PASS | nodes=1692220123 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-VERIFY] file=certificates/R-16-28.json R(16,28;13136) => R >= 13137 | valid=PASS | tamper_reject=PASS | nodes=1679087643 | EXACT_VERIFIED_ZERO_FORBIDDEN_CLIQUES | fmt=factorized_flip_v1(L=1)
+[ISO-C11-BATCH] pass=22/22 fail=0

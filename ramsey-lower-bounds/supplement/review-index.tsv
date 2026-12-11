@@ -4,17 +4,17 @@ clique_sizes	vertices	claimed_lower_bound	comparison_2026-12-11	certificate	grap
 4,4,6	206	207	204	certificates/R-4-4-6.json	formats/repository/R-4-4-6-206.g6list	Ramsey Graph Repository; journal and survey
 6,15	402	403	401	certificates/R-6-15.json	formats/repository/R-6-15-402.g6	Leaps in Bounds and Ramsey Graph Repository; journal and survey
 4,12,18	24341	24342	17277	certificates/R-4-12-18.json		Journal and survey; ask repository editor for offline review
-4,12,20	32154	32155	22821	certificates/R-4-12-20.json		Journal and survey; ask repository editor for offline review
+4,12,20	33258	33259	22821	certificates/R-4-12-20.json		Journal and survey; ask repository editor for offline review
 4,14,17	28008	28009	23297	certificates/R-4-14-17.json		Journal and survey; ask repository editor for offline review
-4,14,19	31613	31614	24961	certificates/R-4-14-19.json		Journal and survey; ask repository editor for offline review
+4,14,19	39289	39290	24961	certificates/R-4-14-19.json		Journal and survey; ask repository editor for offline review
 5,13,20	70320	70321	64945	certificates/R-5-13-20.json		Journal and survey; ask repository editor for offline review
 5,14,20	87136	87137	78961	certificates/R-5-14-20.json		Journal and survey; ask repository editor for offline review
 6,13,21	104308	104309	102145	certificates/R-6-13-21.json		Journal and survey; ask repository editor for offline review
 6,14,22	138484	138485	134315	certificates/R-6-14-22.json		Journal and survey; ask repository editor for offline review
 15,23	7404	7405	7017	certificates/R-15-23.json	formats/repository/R-15-23-7404.g6.xz	Ramsey Graph Repository; journal and survey
 15,24	8021	8022	7109	certificates/R-15-24.json	formats/repository/R-15-24-8021.g6.xz	Ramsey Graph Repository; journal and survey
-16,20	6568	6569	5961	certificates/R-16-20.json	formats/repository/R-16-20-6568.g6.xz	Ramsey Graph Repository; journal and survey
-16,21	7389	7390	7153	certificates/R-16-21.json	formats/repository/R-16-21-7389.g6.xz	Ramsey Graph Repository; journal and survey
+16,20	6632	6633	5961	certificates/R-16-20.json	formats/repository/R-16-20-6632.g6.xz	Ramsey Graph Repository; journal and survey
+16,21	7461	7462	7153	certificates/R-16-21.json	formats/repository/R-16-21-7461.g6.xz	Ramsey Graph Repository; journal and survey
 16,22	8210	8211	7183	certificates/R-16-22.json	formats/repository/R-16-22-8210.g6.xz	Ramsey Graph Repository; journal and survey
 16,23	9031	9032	7484	certificates/R-16-23.json	formats/repository/R-16-23-9031.g6.xz	Ramsey Graph Repository; journal and survey
 16,24	9852	9853	7554	certificates/R-16-24.json	formats/repository/R-16-24-9852.g6.xz	Ramsey Graph Repository; journal and survey
