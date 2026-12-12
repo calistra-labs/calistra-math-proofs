@@ -1,0 +1,31 @@
+C11_INDEPENDENT_CHECK PASS file=certs/kissing_d39.cert.json dim=39 d_bv=24 a_len=48 s0=0.500000
+  exact_rational_ldlt_pd=PASS (26 matrices: G_0..G_24 + b verified L*D*L^T==A; 48 a_k>=0; 0.080s)
+  3d_domain_T_le_0=PASS (exam=4393 neg=1621 out=313 mult=0 unsort=263 maxDep=28 maxErr=1.019e-17 ten256=0.076s b3d=0.670s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.066865e-05 e1=0.000000e+00 segs=46 time=0.019s)
+  derived_bound: unscaled<=0x1.1dff89a8b795cp+25 (37486355.3181025684)  final_ub<=0x1.1dff89a8b795ep+25 (37486355.3181025833)  =>  tau(39) <= 37486355  (total=0.849s)
+C11_INDEPENDENT_CHECK PASS file=certs/kissing_d44.cert.json dim=44 d_bv=24 a_len=48 s0=0.500000
+  exact_rational_ldlt_pd=PASS (26 matrices: G_0..G_24 + b verified L*D*L^T==A; 48 a_k>=0; 0.084s)
+  3d_domain_T_le_0=PASS (exam=3651 neg=1335 out=236 mult=0 unsort=255 maxDep=29 maxErr=5.958e-18 ten256=0.076s b3d=0.658s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.313994e-05 e1=0.000000e+00 segs=118 time=0.019s)
+  derived_bound: unscaled<=0x1.a23aed7a010ddp+27 (219273067.8126286566)  final_ub<=0x1.a23aed7a010dfp+27 (219273067.8126287162)  =>  tau(44) <= 219273067  (total=0.842s)
+C11_INDEPENDENT_CHECK PASS file=certs/kissing_d45.cert.json dim=45 d_bv=22 a_len=44 s0=0.500000
+  exact_rational_ldlt_pd=PASS (24 matrices: G_0..G_22 + b verified L*D*L^T==A; 44 a_k>=0; 0.051s)
+  3d_domain_T_le_0=PASS (exam=3769 neg=1494 out=154 mult=0 unsort=237 maxDep=28 maxErr=1.674e-17 ten256=0.053s b3d=0.395s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-1.198602e-05 e1=0.000000e+00 segs=115 time=0.013s)
+  derived_bound: unscaled<=0x1.2ad2911fceb95p+28 (313338129.9879696965)  final_ub<=0x1.2ad2911fceb97p+28 (313338129.9879698157)  =>  tau(45) <= 313338129  (total=0.517s)
+C11_INDEPENDENT_CHECK PASS file=certs/kissing_d46.cert.json dim=46 d_bv=22 a_len=44 s0=0.500000
+  exact_rational_ldlt_pd=PASS (24 matrices: G_0..G_22 + b verified L*D*L^T==A; 44 a_k>=0; 0.053s)
+  3d_domain_T_le_0=PASS (exam=5243 neg=1741 out=566 mult=0 unsort=315 maxDep=30 maxErr=1.833e-17 ten256=0.053s b3d=0.437s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-4.268063e-06 e1=0.000000e+00 segs=141 time=0.013s)
+  derived_bound: unscaled<=0x1.9bfcf2e7b945fp+28 (432000814.4827327132)  final_ub<=0x1.9bfcf2e7b9461p+28 (432000814.4827328324)  =>  tau(46) <= 432000814  (total=0.560s)
+C11_INDEPENDENT_CHECK PASS file=certs/kissing_d47.cert.json dim=47 d_bv=22 a_len=44 s0=0.500000
+  exact_rational_ldlt_pd=PASS (24 matrices: G_0..G_22 + b verified L*D*L^T==A; 44 a_k>=0; 0.055s)
+  3d_domain_T_le_0=PASS (exam=13755 neg=3923 out=2337 mult=0 unsort=618 maxDep=39 maxErr=1.978e-17 ten256=0.055s b3d=0.986s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-2.609623e-05 e1=0.000000e+00 segs=142 time=0.014s)
+  derived_bound: unscaled<=0x1.1e4e39df3898fp+29 (600426299.9026354551)  final_ub<=0x1.1e4e39df38991p+29 (600426299.9026356936)  =>  tau(47) <= 600426299  (total=1.113s)
+C11_INDEPENDENT_CHECK PASS file=certs/kissing_d48.cert.json dim=48 d_bv=24 a_len=48 s0=0.500000
+  exact_rational_ldlt_pd=PASS (26 matrices: G_0..G_24 + b verified L*D*L^T==A; 48 a_k>=0; 0.083s)
+  3d_domain_T_le_0=PASS (exam=7017 neg=2133 out=910 mult=0 unsort=466 maxDep=35 maxErr=2.368e-17 ten256=0.076s b3d=0.836s)
+  1d_bernstein_g_plus_1=PASS (maxUb=-6.857860e-05 e1=0.000000e+00 segs=128 time=0.019s)
+  derived_bound: unscaled<=0x1.9403a7a62d53ap+29 (847279348.7721321583)  final_ub<=0x1.9403a7a62d53cp+29 (847279348.7721323967)  =>  tau(48) <= 847279348  (total=1.020s)
+KISSING_W4B_STRICT_C11_VERDICT: pass=6 fail=0

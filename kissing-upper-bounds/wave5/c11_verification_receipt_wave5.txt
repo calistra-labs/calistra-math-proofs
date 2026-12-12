@@ -1,0 +1,101 @@
+================================================================================
+Calistra Labs — Wave 5 Kissing-Number Upper Bounds (d = 6, 7, 9, 10, 11, 12)
+Standalone Zero-Dependency Strict ISO C11 Whole-Domain L2-SOS Verification Receipt
+Date: 2026-12-12 UTC
+Verifier: kissing-upper-bounds/wave5/verify_l2sos_c11.c
+Verifier SHA-256: 98139f986f71539384bc599014c52467c05056a43457164c45daf624dc021c54
+Compiler Flags: -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off
+================================================================================
+
+=== 1. Built-In 7-Check Mathematical Soundness Self-Test (zen5-4, 32 threads) ===
+=== L2SOS C11 VERIFIER SOUNDNESS TEST ===
+  [1/7] SHA-256 FIPS 180-4 vectors: PASS
+  [2/7] Outward 106-bit DDI & 212-bit QDI enclosures: PASS
+  [3/7] Outward DDI/Rump/QDI PSD accept/reject: PASS
+  [4/7] S_3 & S_4 Schur irreps + isotypic completeness: PASS
+  [5/7] 1D/6D Leja Simplex exactness (true=7.75, cert=7.750000000): PASS
+  [6/7] Two-row O(6) zonals (d1=4, 9 blocks, maxRad=1.77e-29, pos-type): PASS
+  [7/7] Exact 2-pole homogeneous Gegenbauer/Legendre identities: PASS
+SOUNDNESS_TEST: 7/7 PASS
+
+=== 2. Whole-Domain 4-Point L2-SOS Certificates (6/6 PASS, Zero Bump, Unrestricted) ===
+
+--- d = 6 (expect tau(6) <= 75; live MIT 2026-12-12: 76, delta = -1) ---
+  [C11-ZONAL] d=6 d1=16 | blocks=81/81 ok | qdiEscalated=0 | maxCoeffRad=1.100e-18 | t=194.41s
+  [C11-PSD] 207/207 blocks strict DDI/QDI PD (zero bump) | tamperRejected=1 | t=5.65s
+  [C11-LEJA-CUBE k=3] orbits=358 | maxNode=(2.67e-20 +/- 1.69e-17) | d2Err=2.64e-29 | sup|r_3|<=1.759e-14 | t=7.67s
+  [C11-LEJA-CUBE k=4] orbits=10791 | maxNode=(2.33e-16 +/- 2.55e-18) | d2Err=2.93e-25 | sup|r_4|<=1.176e-12 | t=363.87s
+L2SOS_C11_CHECK PASS file=/rt/cfs1/d6.cl2c dim=6 (d1=16,d2=20,delta=20) 2pole=10 s0=0.500000 threads=32(mt=1)
+  sha256=PASS zonals=81/81(qdi=0 maxRad=1.100e-18) psd=207/207(zero_bump) slack>=0(1) tamper=1
+  domain=unrestricted | |r1|<=3.008e-11 | sup|r_2..4|<=(1.134e-19, 1.759e-14, 1.176e-12)
+  N=76 | K00=75.880645873628 + charges=(3.233e-16, 1.236e-09, 1.508e-06) => bound<=0x1.2f85c86d9df97p+6 (75.880647385375) => tau(6) <= 75 | EXCLUDES_N=1 | VERIFIED=1 (zonal=194.41s psd=5.65s eval=372.47s total=572.54s)
+
+--- d = 7 (expect tau(7) <= 130; live MIT 2026-12-12: 132, delta = -2) ---
+  [C11-ZONAL] d=7 d1=16 | blocks=81/81 ok | qdiEscalated=0 | maxCoeffRad=6.382e-19 | t=194.07s
+  [C11-PSD] 207/207 blocks strict DDI/QDI PD (zero bump) | tamperRejected=1 | t=5.64s
+  [C11-LEJA-CUBE k=3] orbits=358 | maxNode=(4.73e-20 +/- 1.53e-17) | d2Err=5.01e-29 | sup|r_3|<=1.440e-14 | t=7.61s
+  [C11-LEJA-CUBE k=4] orbits=10791 | maxNode=(2.14e-14 +/- 2.18e-18) | d2Err=1.03e-25 | sup|r_4|<=1.154e-12 | t=363.82s
+L2SOS_C11_CHECK PASS file=/rt/cfs1/d7.cl2c dim=7 (d1=16,d2=20,delta=20) 2pole=10 s0=0.500000 threads=32(mt=1)
+  sha256=PASS zonals=81/81(qdi=0 maxRad=6.382e-19) psd=207/207(zero_bump) slack>=0(1) tamper=1
+  domain=unrestricted | |r1|<=1.701e-12 | sup|r_2..4|<=(1.139e-20, 1.440e-14, 1.154e-12)
+  N=131 | K00=130.826593586321 + charges=(9.698e-17, 5.271e-09, 1.352e-05) => bound<=0x1.05a7390c32c3ep+7 (130.826607114026) => tau(7) <= 130 | EXCLUDES_N=1 | VERIFIED=1 (zonal=194.07s psd=5.64s eval=372.36s total=572.08s)
+
+--- d = 9 (expect tau(9) <= 361; live MIT 2026-12-12: 363, delta = -2) ---
+  [C11-ZONAL] d=9 d1=16 | blocks=81/81 ok | qdiEscalated=0 | maxCoeffRad=1.947e-19 | t=196.13s
+  [C11-PSD] 207/207 blocks strict DDI/QDI PD (zero bump) | tamperRejected=1 | t=5.66s
+  [C11-LEJA-CUBE k=3] orbits=358 | maxNode=(3.61e-18 +/- 6.19e-18) | d2Err=2.31e-29 | sup|r_3|<=5.764e-15 | t=7.51s
+  [C11-LEJA-CUBE k=4] orbits=10791 | maxNode=(6.05e-15 +/- 9.19e-19) | d2Err=2.53e-26 | sup|r_4|<=2.999e-13 | t=364.00s
+L2SOS_C11_CHECK PASS file=/rt/cfs1/d9.cl2c dim=9 (d1=16,d2=20,delta=20) 2pole=10 s0=0.500000 threads=32(mt=1)
+  sha256=PASS zonals=81/81(qdi=0 maxRad=1.947e-19) psd=207/207(zero_bump) slack>=0(1) tamper=1
+  domain=unrestricted | |r1|<=2.984e-11 | sup|r_2..4|<=(7.104e-21, 5.764e-15, 2.999e-13)
+  N=362 | K00=361.904089173629 + charges=(4.642e-16, 4.520e-08, 2.110e-04) => bound<=0x1.69e780388d0c5p+8 (361.904300245700) => tau(9) <= 361 | EXCLUDES_N=1 | VERIFIED=1 (zonal=196.13s psd=5.66s eval=372.44s total=574.23s)
+
+--- d = 10 (expect tau(10) <= 550; live MIT 2026-12-12: 552, delta = -2) ---
+  [C11-ZONAL] d=10 d1=16 | blocks=81/81 ok | qdiEscalated=0 | maxCoeffRad=1.164e-19 | t=59.71s
+  [C11-PSD] 213/213 blocks strict DDI/QDI PD (zero bump) | tamperRejected=1 | t=16.66s
+  [C11-LEJA-CUBE k=3] orbits=458 | maxNode=(3.59e-15 +/- 2.33e-18) | d2Err=6.94e-29 | sup|r_3|<=6.667e-14 | t=6.59s
+  [C11-LEJA-CUBE k=4] orbits=17358 | maxNode=(9.28e-13 +/- 4.00e-19) | d2Err=1.80e-25 | sup|r_4|<=6.698e-11 | t=257.04s
+L2SOS_C11_CHECK PASS file=/rt/cfs1/d10.cl2c dim=10 (d1=16,d2=22,delta=22) 2pole=10 s0=0.500000 threads=64(mt=1)
+  sha256=PASS zonals=81/81(qdi=0 maxRad=1.164e-19) psd=213/213(zero_bump) slack>=0(1) tamper=1
+  domain=unrestricted | |r1|<=4.593e-15 | sup|r_2..4|<=(5.564e-21, 6.667e-14, 6.698e-11)
+  N=551 | K00=550.109023047957 + charges=(8.431e-16, 1.849e-06, 2.545e-01) => bound<=0x1.132e868ca7d6p+9 (550.363481122924) => tau(10) <= 550 | EXCLUDES_N=1 | VERIFIED=1 (zonal=59.71s psd=16.66s eval=266.15s total=342.53s)
+
+--- d = 11 (expect tau(11) <= 866; live MIT 2026-12-12: 867, delta = -1) ---
+  [C11-ZONAL] d=11 d1=16 | blocks=81/81 ok | qdiEscalated=0 | maxCoeffRad=7.261e-20 | t=58.28s
+  [C11-PSD] 207/207 blocks strict DDI/QDI PD (zero bump) | tamperRejected=1 | t=4.47s
+  [C11-LEJA-CUBE k=3] orbits=358 | maxNode=(6.69e-18 +/- 6.06e-19) | d2Err=5.97e-30 | sup|r_3|<=5.763e-16 | t=5.80s
+  [C11-LEJA-CUBE k=4] orbits=10791 | maxNode=(3.37e-16 +/- 8.42e-20) | d2Err=7.87e-27 | sup|r_4|<=4.089e-14 | t=119.28s
+L2SOS_C11_CHECK PASS file=/rt/cfs1/d11.cl2c dim=11 (d1=16,d2=20,delta=20) 2pole=10 s0=0.500000 threads=64(mt=1)
+  sha256=PASS zonals=81/81(qdi=0 maxRad=7.261e-20) psd=207/207(zero_bump) slack>=0(1) tamper=1
+  domain=unrestricted | |r1|<=4.044e-11 | sup|r_2..4|<=(1.378e-21, 5.763e-16, 4.089e-14)
+  N=867 | K00=866.207447365266 + charges=(5.172e-16, 6.238e-08, 9.561e-04) => bound<=0x1.b11aacf7dd3c9p+9 (866.208403571153) => tau(11) <= 866 | EXCLUDES_N=1 | VERIFIED=1 (zonal=58.28s psd=4.47s eval=127.07s total=189.83s)
+
+--- d = 12 (expect tau(12) <= 1352; live MIT 2026-12-12: 1354, delta = -2) ---
+  [C11-ZONAL] d=12 d1=16 | blocks=81/81 ok | qdiEscalated=0 | maxCoeffRad=5.048e-20 | t=60.13s
+  [C11-PSD] 213/213 blocks strict DDI/QDI PD (zero bump) | tamperRejected=1 | t=16.71s
+  [C11-LEJA-CUBE k=3] orbits=458 | maxNode=(5.88e-13 +/- 6.26e-19) | d2Err=3.23e-29 | sup|r_3|<=5.937e-12 | t=6.47s
+  [C11-LEJA-CUBE k=4] orbits=17358 | maxNode=(8.41e-14 +/- 1.01e-19) | d2Err=7.22e-26 | sup|r_4|<=3.904e-12 | t=258.46s
+L2SOS_C11_CHECK PASS file=/rt/cfs1/d12.cl2c dim=12 (d1=16,d2=22,delta=22) 2pole=10 s0=0.500000 threads=64(mt=1)
+  sha256=PASS zonals=81/81(qdi=0 maxRad=5.048e-20) psd=213/213(zero_bump) slack>=0(1) tamper=1
+  domain=unrestricted | |r1|<=3.361e-16 | sup|r_2..4|<=(1.356e-21, 5.937e-12, 3.904e-12)
+  N=1353 | K00=1351.999999529214 + charges=(1.240e-15, 2.446e-03, 5.427e-01) => bound<=0x1.5222e33acb1d3p+10 (1352.545118997911) => tau(12) <= 1352 | EXCLUDES_N=1 | VERIFIED=1 (zonal=60.13s psd=16.71s eval=267.52s total=344.37s)
+
+=== 3. 12-Attack Adversarial Tamper & Negative Control Suite (h100-4x, 64 threads) ===
+=== L2SOS C11 VERIFIER ADVERSARIAL TAMPER TEST ===
+  [1] Corrupted magic rejected: PASS (bad CL2C magic 0x43324cbc)
+  [2] Unsupported version rejected: PASS (unsupported CL2C version 99)
+  [3] 1-bit payload flip (SHA-256) rejected: PASS (SHA-256 payload mismatch)
+  [4] Trailing unauthenticated byte rejected: PASS (trailing payload bytes (33109492 != 33109493))
+  [5] Truncated payload rejected: PASS (truncated g0Lo 8 matrix data)
+  [6] Restricted domain smuggling (nCaps=1) rejected: PASS (restricted domain (nCaps=1 != 0) rejected by whole-domain verifier)
+  [7] Negative slackS1 rejected: PASS (invalid header floats (s0=0.5 slackS1=-1e-09))
+  [8] NaN in PSD matrix rejected: PASS
+  [9] Indefinite PSD block rejected: PASS (PSD/tamper/slack gate failed (206/207 PD, tamp=1 slack=1))
+  [10] Forged lower K00 (-1.0) breaks polynomial identity (bound=0.00 vs N=76): PASS
+  [11] Perturbed SOS block (+1e-5) breaks r_4 (sup4=4.66e-04, bound=673.63): PASS
+  [12] Impossible target-N=75 rejected (bound=75.880647): PASS
+TAMPER_TEST: 12/12 PASS (wall=331.85s)
+
+================================================================================
+VERDICT: SOUNDNESS=7/7 PASS | CERTIFICATES=6/6 PASS | TAMPER=12/12 PASS | FAILURES=0
+================================================================================
