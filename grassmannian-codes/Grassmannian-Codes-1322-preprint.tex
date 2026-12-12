@@ -1,0 +1,114 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.82in,right=0.82in,top=0.72in,bottom=0.76in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,graphicx}
+\usepackage{xurl,hyperref}
+\emergencystretch=2.5em
+\definecolor{ink}{HTML}{20475A}
+\hypersetup{colorlinks=true,urlcolor=ink,linkcolor=ink,citecolor=ink,
+  pdfauthor={Chance Kremer},
+  pdftitle={Certified Packings, Exact Equivariant Simplex Closures, Dual-Rank Optima, and Upper Bounds for Real Grassmannian Codes}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.42em}
+\setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.05}
+\newcommand{\sect}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\smallskip}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\begin{document}
+{\small\sffamily\color{ink}DISCRETE GEOMETRY \& SUBSPACE PACKINGS \hfill PREPRINT v1.0 \quad 12 DECEMBER 2026}\par
+\vspace{0.35em}
+{\LARGE\bfseries Certified Packings, Exact Equivariant Simplex Closures, Dual-Rank Optima, and Upper Bounds for Real Grassmannian Codes\par}
+{\large Chance Kremer\par}
+\medskip
+
+\textbf{Abstract.}
+We establish \(\mathbf{1{,}322}\) independently verified entries for Conway--Hardin--Sloane packings of \(N\) real \(n\)-dimensional subspaces in \(\mathbb{R}^m\) (\(m \le 16\)), already cited live on Henry Cohn's MIT Grassmannian Codes table \cite{cohn_gr}. Our contributions span four parts: (1) a purely algebraic closed-form theorem proving exact optimality of all \(\mathbf{13}\) unmarked dual-rank sub-simplex entries (\(1 \le Nn - m < n\), preserving original construction credits); (2) a complete \(\mathbb{Z}_g\)-equivariant Welch--Rankin elimination and polar-chart Newton--Kantorovich existence theorem proving exact \(100\%\) simplex-bound attainment for \(\mathbf{4}\) previously open/unclear cases---\(\mathrm{Gr}(3,6)\,N{=}17\) (\(51/32\)), \(\mathrm{Gr}(3,7)\,N{=}23\) (\(138/77\)), \(\mathrm{Gr}(2,10)\,N{=}28\) (\(224/135\)), and \(\mathrm{Gr}(2,16)\,N{=}49\) (\(343/192\))---independently certified in strict ISO~C11 (\texttt{verify\_grassmannian\_kant.c}, \(4/4\) pass, \(16/16\) tamper rejections); (3) \(\mathbf{17}\) strict lower-bound packing records verified by a zero-dependency C11 polar-enclosure checker (\texttt{verify\_grassmannian.c}, \(17/17\) pass, \(4/4\) tamper); and (4) \(\mathbf{1{,}292}\) certified upper-bound advances---\(\mathbf{411}\) strictly improving listed MIT bounds across \(n=1\text{--}4\) and \(\mathbf{881/881}\) (\(100\%\)) certifying every blank-bound row in the \(3{,}511\)-row table, including \(33\) eleven-block \(\mathrm{O}(2)\times\mathrm{O}(m-2)\) three-point SDP sharpenings on \(\mathrm{Gr}(2,4)\).
+
+\sect{1\quad Preliminaries and Dual-Rank Sub-Simplex Exact Optima (\(13\) Entries)}
+Represent \(N\) subspaces \(V_1, \dots, V_N \in \mathrm{Gr}(n, m)\) by orthonormal \(n\)-frames \(U_i \in \mathbb{R}^{m \times n}\) (\(U_i^\top U_i = I_n\)) with orthogonal projections \(P_i = U_i U_i^\top\). The squared chordal distance is \(d_c^2(V_i, V_j) = \frac{1}{2}\|P_i - P_j\|_F^2 = n - \operatorname{tr}(P_i P_j) = n - \|U_i^\top U_j\|_F^2\), bounded above by the Conway--Hardin--Sloane simplex bound \(B_{\mathrm{simp}} = \frac{N}{N-1}\frac{n(m-n)}{m}\) \cite{chs}.
+
+\begin{theorem}[Dual-Rank Sub-Simplex Upper Bound and Exact Attainment]\label{thm:dualrank}
+Let \(N \ge 2\), \(n \ge 2\), and \(d := Nn - m \ge 1\). Every packing \(V_1, \dots, V_N \in \mathrm{Gr}(n, m)\) satisfies
+\begin{equation}\label{eq:dualrank}
+\min_{1 \le i < j \le N} d_c^2(V_i, V_j) \;\le\; \frac{1}{\binom{N}{2}}\sum_{i < j} d_c^2(V_i, V_j) \;\le\; n - \frac{d}{(N - 1)^2}.
+\end{equation}
+Whenever \(1 \le d < n\), equality is attained equidistantly by decomposing \(\mathbb{R}^m = (\mathbb{R}^{N-1})^{\oplus d} \oplus (\mathbb{R}^{n-d})^{\oplus N}\), placing identical copies of the \(N\) unit regular \((N-1)\)-simplex vertices \(s_1,\dots,s_N \in \mathbb{R}^{N-1}\) (\(\langle s_i, s_j \rangle = -\frac{1}{N-1}\)) into columns \(1,\dots,d\) of \(U_i\) and orthogonal standard basis vectors of the \(i\)-th \(\mathbb{R}^{n-d}\) block into columns \(d+1,\dots,n\). Moreover, \(B_{\mathrm{simp}} - \bigl(n - \frac{d}{(N-1)^2}\bigr) = \frac{d(n-d)}{m(N-1)^2} > 0\).
+\end{theorem}
+
+\textit{Proof.}
+Let \(U = [U_1 \mid \dots \mid U_N] \in \mathbb{R}^{m \times Nn}\), \(G = U^\top U\), and \(H = G - I_{Nn}\) with \(i\)-th punctured block row \(H_i \in \mathbb{R}^{n \times (N-1)n}\), so \(\sum_{i \ne j}\operatorname{tr}(P_i P_j) = \sum_{i=1}^N \|H_i\|_F^2\). Since \(\dim\ker(U) \ge d\), choose \(W \in \mathbb{R}^{Nn \times d}\) with \(W^\top W = I_d\) and \(UW = 0\), partitioned into blocks \(W_i \in \mathbb{R}^{n \times d}\) and stacked complements \(W_{-i}\). Then \(H_i W_{-i} = -W_i\) and \(A_i := W_i^\top W_i\) satisfies \(\sum_{i=1}^N A_i = I_d\) and \(W_{-i}^\top W_{-i} = I_d - A_i\). Any \(v \in \ker(I_d - A_i)\) gives \(W_{-i} v = 0 \implies W_i v = -H_i W_{-i} v = 0 \implies v = 0\), so \(I_d - A_i \succ 0\) and all eigenvalues \(\alpha_{i,r}\) of \(A_i\) lie in \([0, 1)\). Right-multiplying \(H_i\) by the orthogonal projection \(Q_i = W_{-i}(I_d - A_i)^{-1} W_{-i}^\top\) yields \(\|H_i\|_F^2 \ge \|H_i Q_i\|_F^2 = \operatorname{tr}(A_i(I_d - A_i)^{-1}) = \sum_{r=1}^d \phi(\alpha_{i,r})\), where \(\phi(x) = x/(1-x)\) is strictly convex on \([0,1)\) with mean \(\bar{\alpha} = \frac{1}{Nd}\operatorname{tr}(I_d) = \frac{1}{N}\). Jensen's inequality gives \(\sum_{i \ne j}\operatorname{tr}(P_i P_j) \ge Nd\,\phi(1/N) = \frac{dN}{N-1}\), proving~\eqref{eq:dualrank}. Direct verification of the Helmert-simplex construction gives \(U_i^\top U_j = \operatorname{diag}(-\frac{1}{N-1}\mathbf{1}_d, \mathbf{0}_{n-d})\) and \(\operatorname{tr}(P_i P_j) = d/(N-1)^2\); substituting \(m = Nn - d\) establishes the strict simplex margin \(\frac{d(n-d)}{m(N-1)^2} > 0\). \(\square\)
+
+Theorem~\ref{thm:dualrank} supplies exact algebraic optimality proofs for all \(13\) unmarked \(n \ge 2\) dual-rank rows on Cohn's table (\(\mathrm{Gr}(2,5)\,N{=}3\) at \(7/4\), \(\mathrm{Gr}(2,7)\,N{=}4\) at \(17/9\), \(\mathrm{Gr}(3,7)\,N{=}3\) at \(5/2\), \(\mathrm{Gr}(3,8)\,N{=}3\) at \(11/4\), \(\mathrm{Gr}(2,9)\,N{=}5\) at \(31/16\), \(\mathrm{Gr}(3,10)\,N{=}4\) at \(25/9\), \(\mathrm{Gr}(2,11)\,N{=}6\) at \(49/25\), \(\mathrm{Gr}(3,11)\,N{=}4\) at \(26/9\), \(\mathrm{Gr}(2,13)\,N{=}7\) at \(71/36\), \(\mathrm{Gr}(3,13)\,N{=}5\) at \(23/8\), \(\mathrm{Gr}(3,14)\,N{=}5\) at \(47/16\), \(\mathrm{Gr}(2,15)\,N{=}8\) at \(97/49\), and \(\mathrm{Gr}(3,16)\,N{=}6\) at \(73/25\)), while preserving all existing construction credits.
+
+\sect{2\quad Four Exact Simplex-Bound Attainment Proofs (\(\mathbb{Z}_g\)-Equivariant Kantorovich)}
+A packing attains the simplex bound \(B_{\mathrm{simp}} = n - s_*\) (\(s_* = \frac{n(Nn-m)}{m(N-1)}\)) iff the tight-frame residual \(T(Q) := \sum_i P_i - \frac{Nn}{m}I_m = 0\) and \(\Delta_{ij} := \operatorname{tr}(P_i P_j) - s_* = 0\) for all \(i < j\). Across all \(3{,}511\) MIT rows, zero open rows are unconstrained submersions; however, imposing cyclic symmetry \(\sigma \in \mathrm{O}(m)\) of order \(g \in \{2, 3\}\) (with \(f\) fixed frames and \(k\) free \(g\)-orbits, \(N = f + gk\)) flips the equation slack from negative (\(-1, -2, -1, -10\)) to non-negative (\(+1, +0, +0, +0\)). Dropping the \(k\) intra-orbit pair classes plus either \(\{(0,1),(0,f)\}\) (for \(f=2\)) or the unicyclic graph \(\{(0,r):1\le r<f\} \cup \{(1,2)\}\) (for \(f \ge 3\)) yields a square/underdetermined reduced system \(G_{\mathrm{sym}}(Q) = 0\) whose vanishing forces \(\Delta_{ij} = 0\) across all \(\binom{N}{2}\) pairs via the Welch row-sum identities \(\sum_{j \ne i}\Delta_{ij} = 0\).
+
+Parameterizing the \(\sigma\)-equivariant Grassmannian near the polar factors \(Q_r = U_r(U_r^\top U_r)^{-1/2}\) via \(Q_r(Z_r) = (Q_r + Z_r)(I_n + Z_r^\top Z_r)^{-1/2}\) (\(Q_r^\top Z_r = 0\), \(\|Z_r\|_F \le 0.1\)), direct differentiation of \(\Pi(Z) = (Q+Z)(I+Z^\top Z)^{-1}(Q+Z)^\top\) gives \(\|\Pi_H\|_F < 2.25\) and \(\|\Pi_{HK}\|_F < 5\), yielding the explicit global Jacobian Lipschitz constant \(L = \max(5N, 10\sqrt{n}+12)\,\rho_R^2\) for \(\Phi(y) = G_{\mathrm{sym}}(Q(Ry))\). Whenever outward 106-bit DDI enclosures prove \(\kappa = \|I_M - D\Phi(0)\|_{\infty} < 1/2\), \(h_K = 2\eta L/(1-\kappa)^2 < 1\), \(\kappa + L r_Y < 1\), and \(\frac{\eta}{1-\kappa} + \frac{L r_Y^2}{2(1-\kappa)} < r_Y\) with \(r_{\mathrm{frame}} = \rho_R r_Y \le 0.1\), Banach contraction certifies an \emph{exact} simplex-attaining packing inside the ball of radius \(r_{\mathrm{frame}}\) (Table~\ref{tab:kant}).
+
+\begin{table}[ht]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrllrrrrrr@{}}\toprule
+\(\mathrm{Gr}(n,m)\) & \(N\) & Exact \(d_c^{2*}\) & Symmetry \texttt{g:a:bc:f:nA:nB:k} & \(D/M\) & \(\eta\) & \(\kappa\) & \(L\) & \(h_K\) & \(r_{\mathrm{frame}}\)\\\midrule
+\(\mathrm{Gr}(3,6)\) & 17 & \(51/32\) & \texttt{3:2:2:2:1:1:5} & 51/45 (+1) & \(8.42\mathrm{e}{-31}\) & \(1.51\mathrm{e}{-11}\) & \(4.06\mathrm{e}{+5}\) & \(\mathbf{6.83\mathrm{e}{-25}}\) & \(1.16\mathrm{e}{-28}\)\\
+\(\mathrm{Gr}(3,7)\) & 23 & \(138/77\) & \texttt{3:3:2:2:1:1:7} & 92/85 (+0) & \(1.58\mathrm{e}{-30}\) & \(1.27\mathrm{e}{-10}\) & \(8.06\mathrm{e}{+6}\) & \(\mathbf{2.55\mathrm{e}{-23}}\) & \(8.36\mathrm{e}{-28}\)\\
+\(\mathrm{Gr}(2,10)\) & 28 & \(224/135\) & \texttt{2:8:2:10:2:0:9} & 264/235 (+0) & \(1.36\mathrm{e}{-30}\) & \(3.15\mathrm{e}{-9}\) & \(2.76\mathrm{e}{+8}\) & \(\mathbf{7.52\mathrm{e}{-22}}\) & \(3.82\mathrm{e}{-27}\)\\
+\(\mathrm{Gr}(2,16)\) & 49 & \(343/192\) & \texttt{2:12:4:13:2:0:18} & 764/692 (+0) & \(2.19\mathrm{e}{-30}\) & \(9.32\mathrm{e}{-8}\) & \(1.63\mathrm{e}{+10}\) & \(\mathbf{7.16\mathrm{e}{-20}}\) & \(3.58\mathrm{e}{-26}\)\\
+\bottomrule\end{tabular}}
+\caption{Four exact simplex-bound attainment certificates verified by \texttt{verify\_grassmannian\_kant.c} (\(4/4\) pass, \(16/16\) tamper rejections).}
+\label{tab:kant}
+\end{table}
+
+\sect{3\quad Seventeen Lower-Bound Packings and \(1{,}292\) Upper-Bound Advances}
+Table~\ref{tab:gr17} reports all \(17\) strict lower-bound packing improvements verified by \texttt{verify\_grassmannian.c} (\(17/17\) pass, \(4/4\) tamper, max frame defect \(\|U_i^\top U_i - I_n\|_F \le 6.00 \times 10^{-32}\)), and Table~\ref{tab:grub} summarizes the \(1{,}292\) certified upper-bound advances covering \(411\) strict beats of listed MIT bounds and \(881/881\) (\(100\%\)) of all blank-bound rows across the entire \(3{,}511\)-row MIT table (plus \(33\) eleven-block \(\mathrm{O}(2)\times\mathrm{O}(m-2)\) 3-point SDP sharpenings on \(\mathrm{Gr}(2,4)\) beating 2-point Bachoc LP by up to \(8.0\%\)).
+
+\begin{table}[ht]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrr|rrrrrr@{}}\toprule
+\(\mathrm{Gr}(n,m)\) & \(N\) & Prior MIT & Certified \(d_c^2\) & \(\Delta > 0\) & Gap & \(\mathrm{Gr}(n,m)\) & \(N\) & Prior MIT & Certified \(d_c^2\) & \(\Delta > 0\) & Gap\\\midrule
+\(\mathrm{Gr}(4,11)\) & 70 & 2.5450273920 & \textbf{2.5451726522} & \(+1.45\mathrm{e}{-4}\) & 34.0\% & \(\mathrm{Gr}(2,13)\) & 45 & 1.7290510475 & \textbf{1.7290531784} & \(+2.13\mathrm{e}{-6}\) & 0.1\%\\
+\(\mathrm{Gr}(4,12)\) & 66 & 2.7065918448 & \textbf{2.7066156120} & \(+2.38\mathrm{e}{-5}\) &  2.2\% & \(\mathrm{Gr}(4,12)\) & 64 & 2.7087223356 & \textbf{2.7087237096} & \(+1.37\mathrm{e}{-6}\) & 0.5\%\\
+\(\mathrm{Gr}(4,11)\) & 55 & 2.5925557084 & \textbf{2.5925718385} & \(+1.61\mathrm{e}{-5}\) & 43.7\% & \(\mathrm{Gr}(2,16)\) & 49 & 1.7864578813 & \textbf{1.7864583333} & \(+4.52\mathrm{e}{-7}\) & \textbf{EXACT}\\
+\(\mathrm{Gr}(4,11)\) & 56 & 2.5914457245 & \textbf{2.5914592445} & \(+1.35\mathrm{e}{-5}\) &  4.7\% & \(\mathrm{Gr}(4,8)\)  & 31 & 2.0666662978 & \textbf{2.0666666667} & \(+3.69\mathrm{e}{-7}\) & 99.9999\%\\
+\(\mathrm{Gr}(3,12)\) & 52 & 2.2940953553 & \textbf{2.2941086880} & \(+1.33\mathrm{e}{-5}\) & 59.8\% & \(\mathrm{Gr}(3,7)\)  & 23 & 1.7922077655 & \textbf{1.7922077922} & \(+2.67\mathrm{e}{-8}\) & \textbf{EXACT}\\
+\(\mathrm{Gr}(4,12)\) & 63 & 2.7096251698 & \textbf{2.7096360593} & \(+1.09\mathrm{e}{-5}\) & 20.8\% & \(\mathrm{Gr}(2,12)\) & 35 & 1.7156862653 & \textbf{1.7156862731} & \(+7.77\mathrm{e}{-9}\) & 84.4\%\\
+\(\mathrm{Gr}(4,12)\) & 67 & 2.7054146831 & \textbf{2.7054237157} & \(+9.03\mathrm{e}{-6}\) &  0.5\% & \(\mathrm{Gr}(3,6)\)  & 17 & 1.5937499980 & \textbf{1.5937500000} & \(+2.00\mathrm{e}{-9}\) & \textbf{EXACT}\\
+\(\mathrm{Gr}(5,10)\) & 50 & 2.5507773133 & \textbf{2.5507821712} & \(+4.86\mathrm{e}{-6}\) &  2.0\% & \(\mathrm{Gr}(2,10)\) & 28 & 1.6592592579 & \textbf{1.6592592593} & \(+1.36\mathrm{e}{-9}\) & \textbf{EXACT}\\
+\(\mathrm{Gr}(3,11)\) & 46 & 2.2303003617 & \textbf{2.2303025378} & \(+2.18\mathrm{e}{-6}\) & 81.5\% & \multicolumn{6}{r}{\textit{All 17 pass \texttt{verify\_grassmannian.c} (17/17, 4/4 tamper)}}\\
+\bottomrule\end{tabular}}
+\caption{All \(17\) certified lower-bound Grassmannian packing improvements (including the \(4\) exact simplex closures).}
+\label{tab:gr17}
+\end{table}
+
+\begin{table}[ht]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrl@{}}\toprule
+Upper-Bound Category & Beats Listed & Blank Rows & Method and Independent Verification\\\midrule
+\(\mathrm{Gr}(1, m)\) (\(\mathbb{R}\mathrm{P}^{m-1}\)) & 198 & 389 / 389 & Antipodal even-symmetrized BV3 SDP (\(\deg=10,12\)), 212-bit QDI PSD (\texttt{qdi=1})\\
+\(\mathrm{Gr}(2, m)\) & 128 & 302 / 302 & Bachoc (2006) 2-pt Jack--Jacobi LP (\(\deg=10\)), 106-bit DDI TriangleBernstein + 33 3-pt SDP\\
+\(\mathrm{Gr}(3, m)\) &  66 & 148 / 148 & Algebraic de~Bruijn Pfaffian zonal LP (\(\deg=8\)), 106-bit DDI 3-simplex Bernstein\\
+\(\mathrm{Gr}(4, m)\) &  19 &  42 / 42  & Algebraic de~Bruijn Pfaffian zonal LP (\(\deg=6,8\)), 106-bit DDI 4-simplex Bernstein\\\midrule
+\textbf{Total Upper Bounds} & \textbf{411} & \textbf{881 / 881} & \textbf{1,292 upper-bound advances} (+ 13 dual-rank exact + 17 LB = \textbf{1,322 entries})\\
+\end{tabular}}
+\caption{Summary of all \(1{,}292\) certified Grassmannian upper-bound advances across \(n = 1\text{--}4\).}
+\label{tab:grub}
+\end{table}
+
+\sect{Reproducibility and Archival Links}
+{\footnotesize\begin{verbatim}
+"$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off \
+   verify_grassmannian.c -lm -o verify_grassmannian
+"$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off \
+   verify_grassmannian_kant.c -lm -o verify_grassmannian_kant
+./verify_grassmannian --self-test && for f in certs/*.cert.json; do ./verify_grassmannian "$f"; done
+./verify_grassmannian_kant certs/grassmannian_m6_n3_N17.cert.json 3:2:2:2:1:1:5
+\end{verbatim}}
+All \(54\) verified files, plain-decimal \texttt{cohn-txt/} frames, \texttt{upper-bounds/} ledgers, verbatim receipts, and SHA-256 checksums are archived at \url{https://github.com/calistra-labs/calistra-math-proofs/tree/main/grassmannian-codes} and GitHub Release \texttt{grassmannian-codes-1322-v1}.
+
+{\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\bibitem{cohn_gr} H.~Cohn, \emph{Table of Grassmannian Codes}, live online table, MIT, \url{https://cohn.mit.edu/grassmannian/} (accessed December 2026).
+\bibitem{chs} J.~H.~Conway, R.~H.~Hardin, and N.~J.~A.~Sloane, \emph{Packing lines, planes, etc.: packings in Grassmannian spaces}, Experiment.\ Math.\ \textbf{5} (1996), 139--159.
+\bibitem{bachoc_gr} C.~Bachoc, \emph{Linear programming bounds for codes in Grassmannian spaces}, IEEE Trans.\ Inform.\ Theory \textbf{52} (2006), 2111--2125.
+\end{thebibliography}}
+\end{document}

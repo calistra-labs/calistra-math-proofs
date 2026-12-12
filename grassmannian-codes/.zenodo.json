@@ -1,0 +1,17 @@
+{
+  "title": "Certified Packings, Exact Equivariant Simplex Closures, Dual-Rank Optima, and Upper Bounds for Real Grassmannian Codes",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-12",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [{"name": "Kremer, Chance", "affiliation": "Calistra"}],
+  "keywords": ["Grassmannian codes", "subspace packings", "chordal distance", "Newton-Kantorovich", "semidefinite programming", "computer-assisted proof", "combinatorial geometry"],
+  "related_identifiers": [
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/releases/tag/grassmannian-codes-1322-v1", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/tree/main/grassmannian-codes", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://cohn.mit.edu/grassmannian/", "relation": "cites", "resource_type": "dataset", "scheme": "url"}
+  ],
+  "description": "<p>Preprint and complete 1,322-entry certified proof archive for real Grassmannian subspace packings Gr(n, m) (m &lt;= 16), cited live on Henry Cohn's MIT Grassmannian Codes table.</p><p>Includes: (1) purely algebraic closed-form optimality proofs for all 13 unmarked dual-rank sub-simplex entries (d_c^2 = n - (Nn - m)/(N - 1)^2, preserving existing construction credits); (2) complete Z_2/Z_3-equivariant Welch–Rankin elimination and 106-bit DDI Newton–Kantorovich exact existence proofs closing 4 open simplex-bound cases to 100% exact optimality (Gr(3,6) N=17, Gr(3,7) N=23, Gr(2,10) N=28, Gr(2,16) N=49; verify_grassmannian_kant.c 4/4 pass, 16/16 tamper); (3) 17 strict lower-bound packings (verify_grassmannian.c 17/17 pass, 4/4 tamper); and (4) 1,292 certified upper-bound advances (411 beats of listed bounds across n = 1..4, 881/881 blank-bound certifications, and 33 eleven-block 3-point SDP sharpenings on Gr(2,4)).</p>"
+}

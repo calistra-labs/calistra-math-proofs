@@ -1,0 +1,87 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.82in,right=0.82in,top=0.72in,bottom=0.76in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,graphicx}
+\usepackage{xurl,hyperref}
+\emergencystretch=2.5em
+\definecolor{ink}{HTML}{20475A}
+\hypersetup{colorlinks=true,urlcolor=ink,linkcolor=ink,citecolor=ink,
+  pdfauthor={Chance Kremer},
+  pdftitle={Unconditional Matern-II + Turan and Fourier-Dual Three-Point Upper Bounds for Stealth Radii in Dimensions 3-48}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.42em}
+\setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.05}
+\newcommand{\sect}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\smallskip}
+\newtheorem{theorem}{Theorem}
+
+\begin{document}
+{\small\sffamily\color{ink}DISCRETE GEOMETRY \& POINT PROCESSES \hfill PREPRINT v1.0 \quad 12 DECEMBER 2026}\par
+\vspace{0.35em}
+{\LARGE\bfseries Unconditional Mat\'ern-II + Tur\'an and Fourier-Dual Three-Point Upper Bounds for Stealth Radii in Dimensions \(3\text{--}48\)\par}
+{\large Chance Kremer\par}
+\medskip
+
+\textbf{Abstract.}
+We establish independently certified upper bounds on the maximum stealth radius of unit-intensity point processes in \(\mathbb{R}^d\) across \(3 \le d \le 48\), explicitly separating two mathematical scopes. Under the \textbf{unconditional} universal scope (\texttt{all\_stationary\_l2\_point\_processes}---holding for all stationary locally \(L^2\) point processes of intensity \(1\), with no lattice, periodicity, simplicity, or positive-bispectrum assumption), we combine Mat\'ern-II hard-core thinning, Campbell--Mecke Palm conditioning, and Tur\'an convexity with radial Laguerre--Gaussian linear programming duality to obtain \(\mathbf{20}\) certified strict improvements over the classical two-point Fourier LP bounds across \(\mathbf{19}\) of the \(20\) non-exact dimensions below \(\Lambda_{24}\) (\(d = 3\text{--}7,\, 9\text{--}22\), all \(19\) incorporated live on Henry Cohn's MIT table \cite{cohn_stealth}), plus \(3\) exact soundness controls (\(d = 1, 2, 8\)). Eight dimensions (\(d = 3\text{--}7, 9, 10, 16\)) verify independently using established packing bounds; eleven (\(d = 11\text{--}15, 17\text{--}22\)) chain directly via \texttt{--sp3-cert} to our independently C11-verified real-space three-point sphere-packing certificates. Separately, under the explicitly restricted scope \texttt{lattices\_and\_positive\_bispectrum}, we provide \(\mathbf{44}\) certified Fourier-dual three-point Cohn--de~Laat--Salmon upper bounds across all non-exact dimensions \(d = 3\text{--}7,\, 9\text{--}23,\, 25\text{--}48\), together with \(10\) exact lattice and Park \(H_{12}\) controls. Following the December~9 review, our standalone strict ISO~C11 verifier (\texttt{stealth\_c11\_verifier.c}, 106-bit DDI + 212-bit QDI with zero hardcoded \(\pi\)/\(\ln 2\)) verifies all \(77/77\) certificates and rejects \(462/462\) active tamper mutations.
+
+\sect{1\quad Explicit Mathematical Scope Separation and Unconditional Theorem}
+A stationary locally \(L^2\) point process \(\eta = \sum_i \delta_{X_i}\) of intensity \(1\) on \(\mathbb{R}^d\) has \emph{stealth radius} \(R\) if its reduced spectral measure (structure factor) vanishes identically on the open ball \(0 < |k| < R\) \cite{ccv}. Every certificate in \texttt{stealth-radii/} declares one of two disjoint scopes:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \textbf{\texttt{all\_stationary\_l2\_point\_processes} (Unconditional):} Applies to every stationary locally \(L^2\) unit-intensity point process on \(\mathbb{R}^d\) without any bispectrum sign or lattice hypothesis.
+\item \textbf{\texttt{lattices\_and\_positive\_bispectrum} (Restricted Scope):} Applies strictly to unit-density lattices and periodic/stationary processes with nonnegative bispectrum (\(\hat{\mu}_3 \ge 0\)).
+\end{enumerate}
+
+\begin{theorem}[Unconditional Mat\'ern-II + Tur\'an Stealth Inequality]\label{thm:matern}
+Let \(\eta\) be any stationary locally \(L^2\) point process of intensity \(1\) on \(\mathbb{R}^d\), let \(\delta_{\mathrm{SP,ub}}(d)\) be any valid upper bound on the Euclidean sphere-packing center density in \(\mathbb{R}^d\), and for \(r_0 > 0\) set \(p(r_0) := \delta_{\mathrm{SP,ub}}(d)(2/r_0)^d\). Then the reduced second factorial moment satisfies
+\[
+\alpha_2^!(B(0, r_0)) \;\ge\; \varepsilon_{\mathrm{Tur\acute{a}n}}(p(r_0)) \;:=\; \max_{m \in \mathbb{Z}_{\ge 0}}\bigl((2m+2) - (m+1)(m+2)\,p(r_0)\bigr).
+\]
+Consequently, if a radial Schwartz test function \(f(x) = p(2\pi |x|^2) e^{-\pi |x|^2} \ge 0\) satisfies \(\hat{f}(k) \le 0\) for \(|k| \ge \sqrt{s_0/(2\pi)}\) and admits a certified non-increasing positive lower staircase \(f(x) \ge m_k\) on \(|x| \in [t_{k-1}, t_k]\) (\(0 = t_0 < t_1 < \dots < t_K\), weights \(w_k = m_k - m_{k+1} \ge 0\), \(w_K = m_K \ge 0\)), then no unit-intensity stationary \(L^2\) process can have stealth radius \(\ge \lambda\sqrt{s_0/(2\pi)}\) whenever
+\begin{equation}\label{eq:matern_contra}
+\hat{f}(0) \;<\; \lambda^d \Biggl(f(0) + \sum_{k=1}^K w_k\,\varepsilon_{\mathrm{Tur\acute{a}n}}\!\Bigl(\delta_{\mathrm{SP,ub}}(d)\,(2\lambda/t_k)^d\Bigr)\Biggr).
+\end{equation}
+\end{theorem}
+
+\textit{Proof.}
+Attach independent \(\mathrm{Uniform}[0,1]\) marks \(U_i\) to the atoms of \(\eta\) and retain \(X_i\) iff no \(j \ne i\) has \(|X_j - X_i| < r_0\) and \(U_j < U_i\) (breaking ties on duplicate atoms). The retained process \(\eta_{\mathrm{hc}}\) is almost surely a simple sphere packing of minimum distance \(\ge r_0\), so its intensity obeys \(\lambda_{\mathrm{hc}} \le p(r_0)\). By Campbell--Mecke conditioning under the reduced Palm measure \(\mathbb{P}_0^!\) with \(N(r_0) = \eta^!(B(0, r_0))\), \(\lambda_{\mathrm{hc}} = \mathbb{E}_0^![\frac{1}{1+N(r_0)}]\). For all integers \(n, m \ge 0\), \((n-m)(n-m-1) \ge 0\) implies \(\frac{1}{1+n} \ge \frac{2m+2-n}{(m+1)(m+2)}\); taking expectations gives \(\alpha_2^!(B(0, r_0)) = \mathbb{E}_0^![N(r_0)] \ge \varepsilon_{\mathrm{Tur\acute{a}n}}(p(r_0))\). Applying Bartlett's spectral identity to \(f_\lambda(x) = f(\lambda x)\) with summation by parts over the staircase shells \([t_{k-1}/\lambda, t_k/\lambda]\) yields \(\hat{f}(0) \ge \lambda^d\bigl(f(0) + \sum_{k=1}^K w_k\,\alpha_2^!(B(0, t_k/\lambda))\bigr)\), contradicting~\eqref{eq:matern_contra}. \(\square\)
+
+\sect{2\quad Certified Unconditional Bounds (\(19\) Dimensions) and High-Dimension Frontier}
+Table~\ref{tab:stealth_uncond} lists all \(20\) C11-verified unconditional improvements across \(d = 3\text{--}7,\, 9\text{--}22\). In \(d = 3\), we include both a certificate anchored to the formally proved Hales--Flyspeck Kepler density \(1/\sqrt{32}\) (\(-1.871 \times 10^{-6}\)) and a completely self-contained SP3-anchored certificate (\(-1.565 \times 10^{-9}\)). Three exact-dimension controls (\(d = 1, 2, 8\)) verify with \(\texttt{gain\_rel\_lo} = 0\).
+
+\begin{table}[ht]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrllll|rrllll@{}}\toprule
+\(d\) & \(D\) & Packing Anchor & C11 Derived \(R_{\mathrm{UB}}\) & Live 2-pt LP & Delta & \(d\) & \(D\) & Packing Anchor & C11 Derived \(R_{\mathrm{UB}}\) & Live 2-pt LP & Delta\\\midrule
+ 3 & 55 & Hales (\(1/\sqrt{32}\)) & \textbf{1.141960128296} & 1.141961999441 & \(-1.87\mathrm{e}{-6}\) & 13 & 107 & SP3 (`d13`) & \textbf{1.627508203082} & 1.627508203488 & \(-4.06\mathrm{e}{-10}\)\\
+ 3 & 59 & SP3 (`d3`) & \textbf{1.141961997876} & 1.141961999441 & \(-1.56\mathrm{e}{-9}\) & 14 & 129 & SP3 (`d14`) & \textbf{1.665873108425} & 1.665873108533 & \(-1.08\mathrm{e}{-10}\)\\
+ 4 & 57 & SP3 (`d4`) & \textbf{1.203806991143} & 1.203807001514 & \(-1.04\mathrm{e}{-8}\) & 15 & 155 & SP3 (`d15`) & \textbf{1.703114710838} & 1.703114710849 & \(-1.14\mathrm{e}{-11}\)\\
+ 5 & 57 & SP3 (`d5`) & \textbf{1.261243237453} & 1.261243253855 & \(-1.64\mathrm{e}{-8}\) & 16 & 185 & SP3 (`d16`) & \textbf{1.739327258361} & 1.739327258363 & \(-1.04\mathrm{e}{-12}\)\\
+ 6 & 65 & SP3 (`d6`) & \textbf{1.315082725422} & 1.315082726552 & \(-1.13\mathrm{e}{-9}\) & 17 & 159 & SP3 (`d17`) & \textbf{1.774592504129} & 1.774592504137 & \(-7.68\mathrm{e}{-12}\)\\
+ 7 & 71 & SP3 (`d7`) & \textbf{1.365922360451} & 1.365922361506 & \(-1.05\mathrm{e}{-9}\) & 18 & 149 & SP3 (`d18`) & \textbf{1.808981906618} & 1.808981906631 & \(-1.28\mathrm{e}{-11}\)\\
+ 9 & 91 & SP3 (`d9`) & \textbf{1.460306234058} & 1.460306234210 & \(-1.52\mathrm{e}{-10}\) & 19 & 157 & SP3 (`d19`) & \textbf{1.842558356262} & 1.842558356329 & \(-6.68\mathrm{e}{-11}\)\\
+10 & 89 & SP3 (`d10`) & \textbf{1.504477516450} & 1.504477516755 & \(-3.06\mathrm{e}{-10}\) & 20 & 161 & SP3 (`d20`) & \textbf{1.875377547476} & 1.875377547507 & \(-3.10\mathrm{e}{-11}\)\\
+11 & 85 & SP3 (`d11`) & \textbf{1.546951078092} & 1.546951078491 & \(-3.99\mathrm{e}{-10}\) & 21 & 165 & SP3 (`d21`) & \textbf{1.907489080281} & 1.907489080283 & \(-2.44\mathrm{e}{-12}\)\\
+12 & 91 & SP3 (`d12`) & \textbf{1.587910409408} & 1.587910410475 & \(-1.07\mathrm{e}{-9}\) & 22 & 193 & SP3 (`d22`) & \textbf{1.938937354967} & 1.938937354968 & \(-8.39\mathrm{e}{-13}\)\\
+\bottomrule\end{tabular}}
+\caption{All \(20\) unconditional Mat\'ern-II + Tur\'an stealth-radius improvements across \(19\) dimensions (\(d=3\text{--}7, 9\text{--}22\); \(d \in \{3\text{--}7, 9, 10, 16\}\) independent of new packing bounds, \(d \in \{11\text{--}15, 17\text{--}22\}\) chained via \texttt{--sp3-cert}).}
+\label{tab:stealth_uncond}
+\end{table}
+
+\textbf{Negative results and high-dimension conditioning frontier.} Although continuous Mat\'ern-II gain remains strictly positive across all \(44\) non-exact dimensions through \(d = 48\) (decaying from \(4.95\times 10^{-6}\) at \(d=3\) to \(4.8\times 10^{-14}\) at \(d=48\)), beating the 2-point LP limit at \(d=23\) requires radial degree \(D \gtrsim 250\) (our 212-bit QD sweep reached \(+5.20\times 10^{-12}\) of MIT at \(D=201\)), and \(d \ge 25\) requires \(D \gtrsim 300\text{--}500\), exceeding 212-bit Laguerre Schur conditioning (\(\kappa \gtrsim 10^{64}\)). Ball counting-measure integrality cuts were proved non-separating on \(d = 3\text{--}12\) (\(\mathrm{minBallRatio} \in [1.69, 2.68]\)), and exact subgroup Poisson-summation obstructions ruled out beating MIT via \(\Lambda_{24}/\sqrt{2}E_7\), \(\Lambda_{24}/\sqrt{2}D_5\), \(P_{48}/\sqrt{3}D_4\), and \(P_{48}/\binom{6\ 2}{2\ 6}\).
+
+\sect{3\quad Restricted-Scope Three-Point Bounds (\(44\) Dimensions) and Controls}
+Under the explicitly restricted scope \texttt{lattices\_and\_positive\_bispectrum}, applying Fourier-dual three-point Cohn--de~Laat--Salmon SDP (\texttt{cds\_3pt}, \(D = 55\text{--}95\), \(d_{\mathrm{ang}} = 14\text{--}40\)) certifies strict improvements of \(-1.07\times 10^{-3}\) to \(-7.30\times 10^{-3}\) below 2-point LP across all \(44\) non-exact dimensions \(d = 3\text{--}7,\, 9\text{--}23,\, 25\text{--}48\) (e.g., \(d=3 \le 1.139484\), \(d=12 \le 1.580608\), \(d=20 \le 1.868301\), \(d=48 \le 2.600664\); complete \(77\)-row ledger in \texttt{stealth-radii/replay\_endpoints.tsv}). Ten additional controls verify \(\mathbb{Z}^1, A_2, E_8\) lower bounds, \(d=1,2,8,24\) 2-point LP upper bounds, and Park's \(H_{12}\) (\(k=24\)) lower bounds in \(d = 10, 11, 12\).
+
+\sect{Reproducibility and Post-December-9 Verification}
+Following the December~9 review, \texttt{stealth\_c11\_verifier.c} was upgraded with exact Knuth EFT \texttt{qdi\_lo\_qd} lower endpoints (down to \(2^{-1074}\)), exact \texttt{ddi\_abs\_lo} division, subnormal \texttt{qdi\_exp\_neg} guards, zero hardcoded \(\pi\)/\(\ln 2\), and chained \texttt{--sp3-cert} replay. One command verifies all \(77\) certificates and \(462/462\) tamper mutations:
+{\footnotesize\begin{verbatim}
+sh stealth-radii/verify_stealth.sh
+\end{verbatim}}
+All \(77\) certificates, \texttt{stealth\_c11\_verifier.c}, \texttt{replay\_endpoints.tsv}, and SHA-256 digests are archived at \url{https://github.com/calistra-labs/calistra-math-proofs/tree/main/stealth-radii} and GitHub Release \texttt{stealth-radii-19dims-v1}.
+
+{\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\bibitem{cohn_stealth} H.~Cohn, \emph{Table of Stealth Radii}, live online table, MIT, \url{https://cohn.mit.edu/stealth/} (accessed December 2026).
+\bibitem{ccv} A.~Cohen, H.~Cohn, and M.~Viazovska, \emph{Stealthy point processes and linear programming bounds}, preprint, 2026, arXiv:2609.03121.
+\bibitem{cohn_delaat_salmon} H.~Cohn, D.~de~Laat, and A.~Salmon, \emph{Three-point bounds for sphere packing}, preprint, 2022, arXiv:2206.15373.
+\end{thebibliography}}
+\end{document}

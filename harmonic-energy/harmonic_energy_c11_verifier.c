@@ -28,22 +28,23 @@
  *      adaptive 106-bit DDI global 1D minorant certification on [-1, u_0], and
  *      strict downward PROVED_LO soundness check.
  *   5. H4B1 / H5B1 / HLB1 (4-point, 5-point Q_N(5), Wave-10 coupled lower bounds):
- *      Independently verifies in outward 106-bit DDI: (a) exact s == n - 2 exponent
- *      and cap-exclusion theorem (SUB_C / Jensen / chained map for H4B1/H5B1;
- *      embedded 2-pt SUB_C when present or sub_lb2_lo bound for HLB1),
- *      (b) embedding-ideal dimension guard (n==3 for DET4_IDEAL, n<=4 for IDEAL_5PT)
- *      and non-negative Delsarte tail TAIL_A, (c) outward 106-bit DDI Cholesky/Rump
- *      PSD on EVERY PSD block (n_blocks > 0), (d) independent 106-bit DDI R0/R1
- *      (+ TAIL_A) -> P1D reconstruction cross-check and continuous adaptive 106-bit
- *      DDI 1D minorant on [-1, s0], and (e) strict non-negative finite residual /
- *      7-pt-identity guards & outward bound assembly.
+ *      Independently verifies in outward 106-bit DDI (+ 212-bit outward QDI for
+ *      high-degree D<=64 Gegenbauer Chebyshev tables): (a) exact s == n - 2 exponent
+ *      and cap-exclusion theorem (SUB_C sub_mode=1 / Jensen sub_mode=2 / chained
+ *      sub_mode=3 / standalone 2-pt Delsarte excess cap sub_mode=4 across H3B1/
+ *      H4B1/H5B1/HLB1), (b) embedding-ideal dimension guard (n==3 for DET4_IDEAL,
+ *      n<=4 for IDEAL_5PT) and non-negative Delsarte tail TAIL_A, (c) outward
+ *      106-bit DDI Cholesky/Rump PSD on EVERY PSD block (n_blocks > 0), (d)
+ *      independent 106-bit DDI R0/R1 (+ TAIL_A) -> P1D reconstruction cross-check
+ *      and continuous adaptive 106-bit DDI 1D minorant on [-1, s0], and (e) strict
+ *      non-negative finite residual / 7-pt-identity guards & outward bound assembly.
  *      Note: Full 4D/5D multivariate zonal/SOS polynomial identity replay
  *      (recomputing eps3, eps4/eps5, oos, and obj_cert from scratch via canonical
  *      L2ZonalOutwardBuilder + L2SosOutwardWholeDomainVerifier + LasserreLevel25)
  *      is verified by `cnc-packing-replay` (`StandaloneCertReplay.cpp`).
  *   6. Built-in --self-test (8/8: tetrahedron, octahedron, cross-polytope, E8 roots,
- *      H3B1, H4B1, H5B1, HLB1) and --tamper-test (37/37 active adversarial attacks
- *      rejected: 4 HEV1 + 5 H3B1 + 9 H4B1 + 10 H5B1 + 9 HLB1).
+ *      H3B1, H4B1, H5B1, HLB1) and --tamper-test (38/38 active adversarial attacks
+ *      rejected: 4 HEV1 + 5 H3B1 + 9 H4B1 + 10 H5B1 + 10 HLB1).
  * ============================================================================
  */
 
@@ -56,6 +57,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__linux__) || (!defined(__STDC_NO_THREADS__) && defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L)
+#include <threads.h>
+#define HEV_HAS_C11_THREADS 1
+#else
+#define HEV_HAS_C11_THREADS 0
+#endif
 
 /* ============================================================================
  * Rigorous IEEE-754 Binary64 Error-Free Transforms & 106-bit Outward DDI
@@ -1468,12 +1475,21 @@ static const char *hlb_status_name(hlb_status_t s) {
 #ifndef H3_MAX_DEG
 #define H3_MAX_DEG 30u
 #endif
+#ifndef H1D_MAX_DEG
+#define H1D_MAX_DEG 64u
+#endif
 
 static int h3_read_dd_pairs(FILE *f, dd_t *arr, size_t count);
+static void h1d_build_gegenbauer_cheb(unsigned int dim, unsigned int D, ddi_t u0,
+                                      ddi_t (*P)[H1D_MAX_DEG + 1u]);
 static void h3_build_gegenbauer_cheb(unsigned int dim, unsigned int D, ddi_t u0,
                                      ddi_t P[H3_MAX_DEG + 1u][H3_MAX_DEG + 1u]);
 static int verify_sub_c_2pt_ddi(unsigned int n, unsigned int N, unsigned int s,
                                 const dd_t *sub_c, size_t n_sub_c, double *out_sub_lo);
+static int verify_sub_c_2pt_excess_ddi(unsigned int n, unsigned int N, unsigned int s,
+                                       const dd_t *sub_c, size_t n_sub_c, double *out_base_lo);
+static int verify_jensen_sub_ddi(unsigned int N, unsigned int s, double *out_sub_lo);
+static int lookup_sub_lb_map(unsigned int n, unsigned int N, double *out_lo);
 
 static int read_and_validate_dd_pairs(FILE *f, size_t count, int require_nonneg) {
     for (size_t i = 0u; i < count; ++i) {
@@ -1517,7 +1533,7 @@ static int verify_p1d_from_r0_r1_ddi(
     if (!p1d || n_p1d == 0u || n_p1d > 1024u) return 0;
     unsigned int deg1D = (unsigned int)(n_p1d - 1u);
     if (deg1D > deg3D && n_tail_a == 0u) return 1; /* legacy HLB1 without TAIL_A */
-    if (n_tail_a > 0u && deg1D > H3_MAX_DEG) return 1;
+    if (n_tail_a > 0u && deg1D > H1D_MAX_DEG) return 1;
 
     ddi_t *expected = (ddi_t *)calloc(n_p1d, sizeof(ddi_t));
     if (!expected) return 0;
@@ -1561,8 +1577,9 @@ static int verify_p1d_from_r0_r1_ddi(
         }
     }
     if (n_tail_a > 0u && tail_a) {
-        ddi_t Pgeg[H3_MAX_DEG + 1u][H3_MAX_DEG + 1u];
-        h3_build_gegenbauer_cheb(n, deg1D, s0, Pgeg);
+        ddi_t (*Pgeg)[H1D_MAX_DEG + 1u] = (ddi_t (*)[H1D_MAX_DEG + 1u])calloc(H1D_MAX_DEG + 1u, sizeof(*Pgeg));
+        if (!Pgeg) { free(expected); return 0; }
+        h1d_build_gegenbauer_cheb(n, deg1D, s0, Pgeg);
         for (size_t ti = 0u; ti < n_tail_a; ++ti) {
             unsigned int k = deg3D + 1u + (unsigned int)ti;
             if (k > deg1D) break;
@@ -1572,6 +1589,7 @@ static int verify_p1d_from_r0_r1_ddi(
                 expected[r] = ddi_add(expected[r], hlb_ddi_mul(ak, Pgeg[k][r]));
             }
         }
+        free(Pgeg);
     }
     int ok = 1;
     for (size_t q = 0u; q < n_p1d; ++q) {
@@ -1591,6 +1609,7 @@ typedef struct {
     dd_t s0_cap, e_hi, sub_lb2_lo, obj_cert;
     double delta1_claimed, eps3_hi, eps4_hi, proved_lo_claimed, id7_rel_err;
     unsigned int qdi_psd_ok;
+    unsigned int sub_mode;
     size_t n_sub_c;
     dd_t *sub_c;
     size_t n_tail_a;
@@ -1650,11 +1669,15 @@ static int load_hlb1_file(const char *path, hlb_cert_t *c) {
             c->qdi_psd_ok = (unsigned int)strtoul(p + 11, NULL, 10);
         } else if (strncmp(p, "id7_rel_err ", 12) == 0) {
             c->id7_rel_err = strtod(p + 12, NULL);
+        } else if (strncmp(p, "SUB_MODE ", 9) == 0) {
+            c->sub_mode = (unsigned int)strtoul(p + 9, NULL, 10);
+        } else if (strncmp(p, "sub_cert_ref ", 13) == 0) {
+            continue;
         } else if (strncmp(p, "TP_MAX_ROW ", 11) == 0) {
             continue;
         } else if (strncmp(p, "SUB_C ", 6) == 0) {
             unsigned long cnt = strtoul(p + 6, NULL, 10);
-            if (cnt == 0ul || cnt > H3_MAX_DEG + 1u) goto fail;
+            if (cnt == 0ul || cnt > H1D_MAX_DEG + 1u) goto fail;
             c->n_sub_c = (size_t)cnt;
             c->sub_c = (dd_t *)calloc(c->n_sub_c, sizeof(dd_t));
             if (!c->sub_c || !h3_read_dd_pairs(f, c->sub_c, c->n_sub_c)) goto fail;
@@ -1759,29 +1782,73 @@ static hlb_report_t verify_hlb_cert(const hlb_cert_t *c) {
         return rep;
     }
     {
-        ddi_t sub_iv;
-        if (c->n_sub_c > 0u) {
-            if (!c->sub_c) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
-            double sub_lo = 0.0;
-            if (c->N >= 5u) {
-                if (!verify_sub_c_2pt_ddi(c->n, c->N - 1u, c->s, c->sub_c, c->n_sub_c, &sub_lo)) {
-                    rep.status = HLB_ERR_CAP_EXCLUSION;
-                    return rep;
-                }
-            } else {
-                sub_lo = ddi_lo(f_neg1);
-            }
-            sub_iv = hlb_ddi_from_f64(sub_lo);
-        } else {
-            if (!is_fin(c->sub_lb2_lo.hi) || !is_fin(c->sub_lb2_lo.lo) || !(c->sub_lb2_lo.hi > 0.0)) {
+        ddi_t e_hi_iv = ddi_point(c->e_hi.hi, c->e_hi.lo);
+        if (c->sub_mode == 4u) {
+            double base_lo = 0.0;
+            if (!verify_sub_c_2pt_excess_ddi(c->n, c->N, c->s, c->sub_c, c->n_sub_c, &base_lo)) {
                 rep.status = HLB_ERR_CAP_EXCLUSION;
                 return rep;
             }
-            sub_iv = ddi_point(c->sub_lb2_lo.hi, c->sub_lb2_lo.lo);
-        }
-        ddi_t lhs = ddi_add(f_s0, ddi_add(hlb_ddi_mul(hlb_ddi_from_f64((double)(2u * (c->N - 2u))), f_neg1),
-                                          sub_iv));
-        if (ddi_lo(lhs) < ddi_hi(ddi_point(c->e_hi.hi, c->e_hi.lo))) {
+            ddi_t lhs = ddi_add(f_s0, hlb_ddi_from_f64(base_lo));
+            if (ddi_lo(lhs) < ddi_hi(e_hi_iv)) {
+                rep.status = HLB_ERR_CAP_EXCLUSION;
+                return rep;
+            }
+        } else if (c->sub_mode == 1u) {
+            double sub_lo = 0.0;
+            if (!verify_sub_c_2pt_ddi(c->n, c->N, c->s, c->sub_c, c->n_sub_c, &sub_lo)) {
+                rep.status = HLB_ERR_CAP_EXCLUSION;
+                return rep;
+            }
+            ddi_t lhs = ddi_add(f_s0, ddi_add(hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), f_neg1),
+                                              hlb_ddi_from_f64(sub_lo)));
+            if (ddi_lo(lhs) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+        } else if (c->sub_mode == 2u) {
+            double sub_lo = 0.0;
+            if (!verify_jensen_sub_ddi(c->N, c->s, &sub_lo)) {
+                rep.status = HLB_ERR_CAP_EXCLUSION;
+                return rep;
+            }
+            ddi_t lhs = ddi_add(f_s0, ddi_add(hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), f_neg1),
+                                              hlb_ddi_from_f64(sub_lo)));
+            if (ddi_lo(lhs) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+        } else if (c->sub_mode == 3u) {
+            double sub_lo = 0.0;
+            if (!lookup_sub_lb_map(c->n, c->N - 1u, &sub_lo) || !(sub_lo > 0.0)) {
+                rep.status = HLB_ERR_CAP_EXCLUSION;
+                return rep;
+            }
+            ddi_t lhs = ddi_add(f_s0, ddi_add(hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), f_neg1),
+                                              hlb_ddi_from_f64(sub_lo)));
+            if (ddi_lo(lhs) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+        } else if (c->sub_mode == 0u) {
+            ddi_t sub_iv;
+            if (c->n_sub_c > 0u) {
+                if (!c->sub_c) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+                double sub_lo = 0.0;
+                if (c->N >= 5u) {
+                    if (!verify_sub_c_2pt_ddi(c->n, c->N - 1u, c->s, c->sub_c, c->n_sub_c, &sub_lo)) {
+                        rep.status = HLB_ERR_CAP_EXCLUSION;
+                        return rep;
+                    }
+                } else {
+                    sub_lo = ddi_lo(f_neg1);
+                }
+                sub_iv = hlb_ddi_from_f64(sub_lo);
+            } else {
+                if (!is_fin(c->sub_lb2_lo.hi) || !is_fin(c->sub_lb2_lo.lo) || !(c->sub_lb2_lo.hi > 0.0)) {
+                    rep.status = HLB_ERR_CAP_EXCLUSION;
+                    return rep;
+                }
+                sub_iv = ddi_point(c->sub_lb2_lo.hi, c->sub_lb2_lo.lo);
+            }
+            ddi_t lhs = ddi_add(f_s0, ddi_add(hlb_ddi_mul(hlb_ddi_from_f64((double)(2u * (c->N - 2u))), f_neg1),
+                                              sub_iv));
+            if (ddi_lo(lhs) < ddi_hi(e_hi_iv)) {
+                rep.status = HLB_ERR_CAP_EXCLUSION;
+                return rep;
+            }
+        } else {
             rep.status = HLB_ERR_CAP_EXCLUSION;
             return rep;
         }
@@ -1994,9 +2061,35 @@ static int run_hlb1_tamper_test(void) {
         printf("  [%s] Tamper 9 (neg HLB1 SUB_C):        status=%s\n", ok ? "PASS" : "FAIL", hlb_status_name(r.status));
         free_hlb_cert(&c);
     }
-    printf("HLB1 C11 Tamper-Test Verdict: %s (%d/9 actively rejected)\n",
-           (rejected == 9) ? "PASS" : "FAIL", rejected);
-    return (rejected == 9) ? 0 : 1;
+    /* Tamper 10: Forged s0_cap and negative SUB_C under sub_mode=4 (2-pt excess cap) */
+    {
+        hlb_cert_t c1; make_synthetic_valid_cert(&c1);
+        c1.sub_mode = 4u;
+        c1.n_sub_c = 2u;
+        c1.sub_c = (dd_t *)calloc(2u, sizeof(dd_t));
+        c1.sub_c[0] = (dd_t){ 0.25, 0.0 };
+        c1.sub_c[1] = (dd_t){ 0.0, 0.0 };
+        /* Valid s0 check: base_lo = (28-1)*0.25 = 6.75, f(0.95)=10 -> 16.75 >= e_hi=13.0 (PASS) */
+        c1.s0_cap = (dd_t){ 0.95, 0.0 };
+        c1.e_hi = (dd_t){ 13.0, 0.0 };
+        hlb_report_t r_ok = verify_hlb_cert(&c1);
+        /* Forged s0=0.0 -> f(0)=0.5, 6.75+0.5=7.25 < 13.0 (MUST REJECT) */
+        c1.s0_cap = (dd_t){ 0.0, 0.0 };
+        hlb_report_t r_forged = verify_hlb_cert(&c1);
+        /* Negative SUB_C[1] under sub_mode=4 (MUST REJECT) */
+        c1.s0_cap = (dd_t){ 0.95, 0.0 };
+        c1.sub_c[1] = (dd_t){ -1e-4, 0.0 };
+        hlb_report_t r_neg = verify_hlb_cert(&c1);
+        int ok = (r_ok.status == HLB_OK && r_forged.status == HLB_ERR_CAP_EXCLUSION && r_neg.status == HLB_ERR_CAP_EXCLUSION);
+        if (ok) ++rejected;
+        printf("  [%s] Tamper 10 (sub_mode=4 excess):    ok=%s forged=%s neg=%s\n",
+               ok ? "PASS" : "FAIL", hlb_status_name(r_ok.status),
+               hlb_status_name(r_forged.status), hlb_status_name(r_neg.status));
+        free_hlb_cert(&c1);
+    }
+    printf("HLB1 C11 Tamper-Test Verdict: %s (%d/10 actively rejected)\n",
+           (rejected == 10) ? "PASS" : "FAIL", rejected);
+    return (rejected == 10) ? 0 : 1;
 }
 
 static int is_hlb1_cert_file(const char *path) {
@@ -2270,6 +2363,276 @@ static void h3_cheb1d_mul(const ddi_t *a, size_t na, const ddi_t *b, size_t nb, 
     *nout = sz;
 }
 
+/* Rigorous outward-rounded 212-bit Quad-Double Interval (QDI) arithmetic
+ * used ONLY inside h1d_build_gegenbauer_cheb to eliminate the (1+sqrt(2))^D
+ * naive-interval wrapping amplification at high 1D Delsarte degrees (D <= 64).
+ * Every dropped tail is algebraically exact via Dekker/Knuth two_sum/two_prod
+ * and absorbed conservatively via upward-rounded up_add/up_mul/up_div. */
+typedef struct {
+    double c[4];
+    double rad;
+} qdi_t;
+
+static qdi_t qdi_bad(void) {
+    qdi_t r = { { 0.0, 0.0, 0.0, 0.0 }, INFINITY };
+    return r;
+}
+
+static qdi_t qdi_zero(void) {
+    qdi_t r = { { 0.0, 0.0, 0.0, 0.0 }, 0.0 };
+    return r;
+}
+
+static qdi_t qdi_from_f64(double x) {
+    if (!is_fin(x) || fabs(x) > 1.0e280) return qdi_bad();
+    if (x != 0.0 && fabs(x) < 1.0e-280) {
+        qdi_t r = { { 0.0, 0.0, 0.0, 0.0 }, fabs(x) };
+        return r;
+    }
+    qdi_t r = { { x, 0.0, 0.0, 0.0 }, 0.0 };
+    return r;
+}
+
+static qdi_t qdi_from_ddi(ddi_t a) {
+    if (!ddi_is_finite(a) || fabs(a.hi) > 1.0e280 || fabs(a.lo) > 1.0e280) return qdi_bad();
+    qdi_t r = { { a.hi, a.lo, 0.0, 0.0 }, a.rad };
+    if (r.c[0] != 0.0 && fabs(r.c[0]) < 1.0e-280) { r.rad = up_add(r.rad, fabs(r.c[0])); r.c[0] = 0.0; }
+    if (r.c[1] != 0.0 && fabs(r.c[1]) < 1.0e-280) { r.rad = up_add(r.rad, fabs(r.c[1])); r.c[1] = 0.0; }
+    return r;
+}
+
+static qdi_t qdi_neg(qdi_t a) {
+    qdi_t r = { { -a.c[0], -a.c[1], -a.c[2], -a.c[3] }, a.rad };
+    return r;
+}
+
+static qdi_t qdi_scale_pow2(qdi_t a, int p) {
+    if (!is_fin(a.rad) || a.rad < 0.0) return qdi_bad();
+    qdi_t r;
+    r.rad = ldexp(a.rad, p);
+    if (!is_fin(r.rad)) return qdi_bad();
+    for (int i = 0; i < 4; ++i) {
+        double v = ldexp(a.c[i], p);
+        if (!is_fin(v) || fabs(v) > 1.0e280) return qdi_bad();
+        if (v != 0.0 && fabs(v) < 1.0e-280) {
+            r.rad = up_add(r.rad, fabs(v));
+            r.c[i] = 0.0;
+        } else {
+            r.c[i] = v;
+        }
+    }
+    return r;
+}
+
+static qdi_t qdi_renorm5(double a0, double a1, double a2, double a3, double a4, double rad) {
+    double in[5] = { a0, a1, a2, a3, a4 };
+    if (!is_fin(rad) || rad < 0.0) return qdi_bad();
+    for (int i = 0; i < 5; ++i) {
+        if (!is_fin(in[i]) || fabs(in[i]) > 1.0e280) return qdi_bad();
+        if (in[i] != 0.0 && fabs(in[i]) < 1.0e-280) {
+            rad = up_add(rad, fabs(in[i]));
+            in[i] = 0.0;
+        }
+    }
+    /* Bottom-up exact two_sum pass: t0+t1+t2+t3+t4 == sum(in) identically */
+    dd_t s = two_sum(in[3], in[4]); double t4 = s.lo;
+    s = two_sum(in[2], s.hi);       double t3 = s.lo;
+    s = two_sum(in[1], s.hi);       double t2 = s.lo;
+    s = two_sum(in[0], s.hi);       double t0 = s.hi, t1 = s.lo;
+    double v[5] = { t0, t1, t2, t3, t4 };
+    for (int i = 0; i < 5; ++i) {
+        if (!is_fin(v[i]) || fabs(v[i]) > 1.0e280) return qdi_bad();
+        if (v[i] != 0.0 && fabs(v[i]) < 1.0e-280) {
+            rad = up_add(rad, fabs(v[i]));
+            v[i] = 0.0;
+        }
+    }
+    /* Top-down exact two_sum compression into 4 non-overlapping limbs + exact dropped b[4] */
+    double b[5] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
+    int k = 0;
+    double cur = v[0];
+    for (int i = 1; i < 5; ++i) {
+        dd_t p = two_sum(cur, v[i]);
+        if (p.lo != 0.0) {
+            b[k++] = p.hi;
+            cur = p.lo;
+            if (fabs(cur) < 1.0e-280) {
+                rad = up_add(rad, fabs(cur));
+                cur = 0.0;
+            }
+        } else {
+            cur = p.hi;
+        }
+    }
+    b[k++] = cur;
+    for (int i = 0; i < 5; ++i) {
+        if (!is_fin(b[i]) || fabs(b[i]) > 1.0e280) return qdi_bad();
+        if (b[i] != 0.0 && fabs(b[i]) < 1.0e-280) {
+            rad = up_add(rad, fabs(b[i]));
+            b[i] = 0.0;
+        }
+    }
+    rad = up_add(rad, fabs(b[4]));
+    if (!is_fin(rad)) return qdi_bad();
+    qdi_t out = { { b[0], b[1], b[2], b[3] }, rad };
+    return out;
+}
+
+static qdi_t qdi_add_d(qdi_t a, double x) {
+    if (!is_fin(a.rad) || a.rad < 0.0 || !is_fin(x) || fabs(x) > 1.0e280) return qdi_bad();
+    if (x == 0.0) return a;
+    if (fabs(x) < 1.0e-280) {
+        a.rad = up_add(a.rad, fabs(x));
+        return a;
+    }
+    double rad = a.rad;
+    dd_t s0 = two_sum(a.c[0], x);
+    double c1 = s0.lo;
+    if (c1 != 0.0 && fabs(c1) < 1.0e-280) { rad = up_add(rad, fabs(c1)); c1 = 0.0; }
+    dd_t s1 = two_sum(a.c[1], c1);
+    double c2 = s1.lo;
+    if (c2 != 0.0 && fabs(c2) < 1.0e-280) { rad = up_add(rad, fabs(c2)); c2 = 0.0; }
+    dd_t s2 = two_sum(a.c[2], c2);
+    double c3 = s2.lo;
+    if (c3 != 0.0 && fabs(c3) < 1.0e-280) { rad = up_add(rad, fabs(c3)); c3 = 0.0; }
+    dd_t s3 = two_sum(a.c[3], c3);
+    return qdi_renorm5(s0.hi, s1.hi, s2.hi, s3.hi, s3.lo, rad);
+}
+
+static qdi_t qdi_add(qdi_t a, qdi_t b) {
+    if (!is_fin(a.rad) || !is_fin(b.rad) || a.rad < 0.0 || b.rad < 0.0) return qdi_bad();
+    qdi_t r = a;
+    r.rad = up_add(a.rad, b.rad);
+    for (int i = 0; i < 4; ++i) r = qdi_add_d(r, b.c[i]);
+    return r;
+}
+
+static qdi_t qdi_sub(qdi_t a, qdi_t b) {
+    return qdi_add(a, qdi_neg(b));
+}
+
+static qdi_t qdi_mul(qdi_t a, qdi_t b) {
+    if (!is_fin(a.rad) || !is_fin(b.rad) || a.rad < 0.0 || b.rad < 0.0) return qdi_bad();
+    qdi_t acc = qdi_zero();
+    for (int i = 0; i < 4; ++i) {
+        double ai = a.c[i];
+        if (ai == 0.0) continue;
+        double aai = fabs(ai);
+        for (int j = 0; j < 4; ++j) {
+            double bj = b.c[j];
+            if (bj == 0.0) continue;
+            double abj = fabs(bj);
+            if (i + j <= 3 && aai >= 1.0e-140 && abj >= 1.0e-140 && aai <= 1.0e140 && abj <= 1.0e140) {
+                dd_t p;
+                if (two_prod_checked(ai, bj, &p)) {
+                    acc = qdi_add_d(acc, p.hi);
+                    acc = qdi_add_d(acc, p.lo);
+                    continue;
+                }
+            }
+            acc.rad = up_add(acc.rad, up_mul(aai, abj));
+        }
+    }
+    double absA = up_add(up_add(fabs(a.c[0]), fabs(a.c[1])), up_add(fabs(a.c[2]), fabs(a.c[3])));
+    double absB = up_add(up_add(fabs(b.c[0]), fabs(b.c[1])), up_add(fabs(b.c[2]), fabs(b.c[3])));
+    double cross = up_add(up_mul(absA, b.rad), up_add(up_mul(a.rad, absB), up_mul(a.rad, b.rad)));
+    acc.rad = up_add(acc.rad, cross);
+    if (!is_fin(acc.rad)) return qdi_bad();
+    return acc;
+}
+
+static qdi_t qdi_rat(long long num, long long den) {
+    if (den == 0) return qdi_bad();
+    if (den < 0) { num = -num; den = -den; }
+    double dn = (double)num;
+    double dd = (double)den;
+    qdi_t qn = qdi_from_f64(dn);
+    qdi_t qd = qdi_from_f64(dd);
+    qdi_t q = qdi_zero();
+    for (int it = 0; it < 4; ++it) {
+        qdi_t rem = qdi_sub(qn, qdi_mul(q, qd));
+        double dq = strict_div(rem.c[0], dd);
+        if (!is_fin(dq)) return qdi_bad();
+        q = qdi_add_d(q, dq);
+    }
+    /* Self-certify point expansion q.c[0..3]: |num/den - q_hat| <= |num - den*q_hat| / den */
+    q.rad = 0.0;
+    qdi_t rem = qdi_sub(qn, qdi_mul(q, qd));
+    double rem_hi = up_add(rem.rad, up_add(up_add(fabs(rem.c[0]), fabs(rem.c[1])),
+                                           up_add(fabs(rem.c[2]), fabs(rem.c[3]))));
+    q.rad = up_div(rem_hi, dd);
+    if (!is_fin(q.rad)) return qdi_bad();
+    return q;
+}
+
+static ddi_t qdi_to_ddi(qdi_t q) {
+    if (!is_fin(q.rad) || q.rad < 0.0 || !is_fin(q.c[0]) || !is_fin(q.c[1]) ||
+        !is_fin(q.c[2]) || !is_fin(q.c[3])) {
+        ddi_t bad = { 0.0, 0.0, INFINITY };
+        return bad;
+    }
+    dd_t n = two_sum(q.c[0], q.c[1]);
+    ddi_t out;
+    out.hi = n.hi;
+    out.lo = n.lo;
+    out.rad = up_add(q.rad, up_add(fabs(q.c[2]), fabs(q.c[3])));
+    return out;
+}
+
+static void qdi_cheb1d_mul(const qdi_t *a, size_t na, const qdi_t *b, size_t nb, qdi_t *out, size_t *nout) {
+    size_t sz = (na == 0u || nb == 0u) ? 1u : (na + nb - 1u);
+    for (size_t i = 0u; i < sz; ++i) out[i] = qdi_zero();
+    for (size_t i = 0u; i < na; ++i) {
+        if (a[i].c[0] == 0.0 && a[i].c[1] == 0.0 && a[i].c[2] == 0.0 && a[i].c[3] == 0.0 && a[i].rad == 0.0) continue;
+        qdi_t ah = qdi_scale_pow2(a[i], -1);
+        for (size_t j = 0u; j < nb; ++j) {
+            if (b[j].c[0] == 0.0 && b[j].c[1] == 0.0 && b[j].c[2] == 0.0 && b[j].c[3] == 0.0 && b[j].rad == 0.0) continue;
+            qdi_t w = qdi_mul(ah, b[j]);
+            size_t s1 = i + j;
+            size_t s2 = (i >= j) ? (i - j) : (j - i);
+            out[s1] = qdi_add(out[s1], w);
+            out[s2] = qdi_add(out[s2], w);
+        }
+    }
+    *nout = sz;
+}
+
+static void h1d_build_gegenbauer_cheb(unsigned int dim, unsigned int D, ddi_t u0,
+                                      ddi_t (*P)[H1D_MAX_DEG + 1u]) {
+    qdi_t (*Q)[H1D_MAX_DEG + 1u] = (qdi_t (*)[H1D_MAX_DEG + 1u])calloc(H1D_MAX_DEG + 1u, sizeof(*Q));
+    if (!Q) {
+        for (unsigned int k = 0u; k <= D; ++k)
+            for (unsigned int q = 0u; q <= D; ++q)
+                P[k][q] = (ddi_t){ 0.0, 0.0, INFINITY };
+        return;
+    }
+    qdi_t qu0 = qdi_from_ddi(u0);
+    qdi_t qm1 = qdi_from_f64(-1.0);
+    qdi_t mid = qdi_scale_pow2(qdi_add(qm1, qu0), -1);
+    qdi_t half = qdi_scale_pow2(qdi_sub(qu0, qm1), -1);
+    qdi_t xpoly[2] = { mid, half };
+    Q[0][0] = qdi_from_f64(1.0);
+    if (D >= 1u) { Q[1][0] = mid; Q[1][1] = half; }
+    qdi_t prod[2u * H1D_MAX_DEG + 4u];
+    for (unsigned int k = 1u; k < D; ++k) {
+        qdi_t ca = qdi_rat((long long)(2u * k + dim - 2u), (long long)(k + dim - 2u));
+        qdi_t cb = qdi_rat((long long)k, (long long)(k + dim - 2u));
+        size_t np = 0u;
+        qdi_cheb1d_mul(xpoly, 2u, Q[k], k + 1u, prod, &np);
+        for (unsigned int q = 0u; q <= k + 1u; ++q) {
+            qdi_t t1 = (q < np) ? qdi_mul(ca, prod[q]) : qdi_zero();
+            qdi_t t2 = (q <= k - 1u) ? qdi_mul(cb, Q[k - 1u][q]) : qdi_zero();
+            Q[k + 1u][q] = qdi_sub(t1, t2);
+        }
+    }
+    for (unsigned int k = 0u; k <= D; ++k) {
+        for (unsigned int q = 0u; q <= D; ++q) {
+            P[k][q] = qdi_to_ddi(Q[k][q]);
+        }
+    }
+    free(Q);
+}
+
 static void h3_build_gegenbauer_cheb(unsigned int dim, unsigned int D, ddi_t u0,
                                      ddi_t P[H3_MAX_DEG + 1u][H3_MAX_DEG + 1u]) {
     ddi_t mid = hlb_ddi_scale_pow2(ddi_add(hlb_ddi_from_f64(-1.0), u0), -1);
@@ -2505,7 +2868,7 @@ static int load_h3b1_file(const char *path, h3b_cert_t *c) {
         else if (strncmp(p, "proved_lo ", 10) == 0) { c->proved_lo_claimed = strtod(p + 10, NULL); }
         else if (strncmp(p, "SUB_C ", 6) == 0) {
             unsigned long cnt = strtoul(p + 6, NULL, 10);
-            if (cnt == 0ul || cnt > H3_MAX_DEG + 1u) goto fail;
+            if (cnt == 0ul || cnt > H1D_MAX_DEG + 1u) goto fail;
             c->n_sub_c = (size_t)cnt;
             c->sub_c = (dd_t *)calloc(c->n_sub_c, sizeof(dd_t));
             if (!c->sub_c || !h3_read_dd_pairs(f, c->sub_c, c->n_sub_c)) goto fail;
@@ -2633,7 +2996,7 @@ static int lookup_sub_lb_map(unsigned int n, unsigned int N, double *out_lo) {
 /* Shared zero-trust 106-bit DDI 2-point minorant verification for embedded SUB_C (L(n, N-1)) */
 static int verify_sub_c_2pt_ddi(unsigned int n, unsigned int N, unsigned int s,
                                 const dd_t *sub_c, size_t n_sub_c, double *out_sub_lo) {
-    if (!sub_c || n_sub_c < 2u || N < 4u || n_sub_c > H3_MAX_DEG + 1u) return 0;
+    if (!sub_c || n_sub_c < 2u || N < 4u || n_sub_c > H1D_MAX_DEG + 1u) return 0;
     unsigned int Ds = (unsigned int)(n_sub_c - 1u);
     double m_sub = hlb_ddi_abs_hi(ddi_point(sub_c[0].hi, sub_c[0].lo));
     ddi_t sum_ck = hlb_ddi_from_f64(0.0);
@@ -2657,15 +3020,17 @@ static int verify_sub_c_2pt_ddi(unsigned int n, unsigned int N, unsigned int s,
         u_cut = 1.0 - 0.5 * (1.0 - u_cut);
     }
     if (!cap_ok) return 0;
-    ddi_t Psub[H3_MAX_DEG + 1u][H3_MAX_DEG + 1u];
-    h3_build_gegenbauer_cheb(n, Ds, hlb_ddi_from_f64(u_cut), Psub);
-    ddi_t hcheb[H3_MAX_DEG + 1u];
+    ddi_t (*Psub)[H1D_MAX_DEG + 1u] = (ddi_t (*)[H1D_MAX_DEG + 1u])calloc(H1D_MAX_DEG + 1u, sizeof(*Psub));
+    if (!Psub) return 0;
+    h1d_build_gegenbauer_cheb(n, Ds, hlb_ddi_from_f64(u_cut), Psub);
+    ddi_t hcheb[H1D_MAX_DEG + 1u];
     for (unsigned int q = 0u; q <= Ds; ++q) hcheb[q] = hlb_ddi_from_f64(0.0);
     for (unsigned int k = 0u; k <= Ds; ++k) {
         ddi_t ck = ddi_point(sub_c[k].hi, sub_c[k].lo);
         for (unsigned int q = 0u; q <= k; ++q)
             hcheb[q] = ddi_add(hcheb[q], hlb_ddi_mul(ck, Psub[k][q]));
     }
+    free(Psub);
     double delta_sub = 0.0;
     if (!certify_1d_minorant_ddi(hcheb, Ds + 1u, hlb_ddi_from_f64(u_cut), s,
                                  hlb_ddi_from_f64(1.0), &delta_sub)) return 0;
@@ -2675,6 +3040,62 @@ static int verify_sub_c_2pt_ddi(unsigned int n, unsigned int N, unsigned int s,
     double sub_lo = ddi_lo(sub_lb);
     if (!(sub_lo > 0.0)) return 0;
     *out_sub_lo = sub_lo;
+    return 1;
+}
+
+/* Zero-trust 106-bit DDI 2-Point Delsarte Excess Cap Theorem (sub_mode == 4):
+ * For ANY valid 2-point minorant h(t) = c_0_eff + sum_{k>=1} c_k P_k^{(n)}(t) <= f(t) on [-1, 1)
+ * with c_k >= 0 (k >= 1), any N-point configuration X with a pair <x_a, x_b> = u satisfies:
+ *   E_n(X) >= L_2pt(N; h) + (f(u) - h(u)) >= f(u) + (N(N-1)/2 - 1)*c_0_eff - (N/2 + 1)*sum_{k>=1} c_k. */
+static int verify_sub_c_2pt_excess_ddi(unsigned int n, unsigned int N, unsigned int s,
+                                       const dd_t *sub_c, size_t n_sub_c, double *out_base_lo) {
+    if (!sub_c || n_sub_c < 2u || n < 3u || N < 3u || n_sub_c > H1D_MAX_DEG + 1u) return 0;
+    unsigned int Ds = (unsigned int)(n_sub_c - 1u);
+    if (!is_fin(sub_c[0].hi) || !is_fin(sub_c[0].lo)) return 0;
+    double m_sub = hlb_ddi_abs_hi(ddi_point(sub_c[0].hi, sub_c[0].lo));
+    ddi_t sum_ck = hlb_ddi_from_f64(0.0);
+    for (unsigned int k = 1u; k <= Ds; ++k) {
+        if (!is_fin(sub_c[k].hi) || !is_fin(sub_c[k].lo)) return 0;
+        ddi_t ck = ddi_point(sub_c[k].hi, sub_c[k].lo);
+        if (!(sub_c[k].hi == 0.0 && sub_c[k].lo == 0.0) && ddi_lo(ck) < 0.0) return 0;
+        sum_ck = ddi_add(sum_ck, ck);
+        m_sub = up_add(m_sub, hlb_ddi_abs_hi(ck));
+    }
+    double u_cut = 0.5;
+    if (m_sub > 0.0) {
+        double d2_est = 0.5 * pow(up_add(m_sub, 1.0), -2.0 / (double)s);
+        u_cut = 1.0 - 0.5 * d2_est;
+        if (u_cut < 0.35) u_cut = 0.35;
+        if (u_cut > 1.0 - 1e-12) u_cut = 1.0 - 1e-12;
+    }
+    int cap_ok = 0;
+    for (int it = 0; it < 48; ++it) {
+        ddi_t fc;
+        if (eval_riesz_ddi(hlb_ddi_from_f64(u_cut), s, &fc) && ddi_lo(fc) >= m_sub) { cap_ok = 1; break; }
+        u_cut = 1.0 - 0.5 * (1.0 - u_cut);
+    }
+    if (!cap_ok) return 0;
+    ddi_t (*Psub)[H1D_MAX_DEG + 1u] = (ddi_t (*)[H1D_MAX_DEG + 1u])calloc(H1D_MAX_DEG + 1u, sizeof(*Psub));
+    if (!Psub) return 0;
+    h1d_build_gegenbauer_cheb(n, Ds, hlb_ddi_from_f64(u_cut), Psub);
+    ddi_t hcheb[H1D_MAX_DEG + 1u];
+    for (unsigned int q = 0u; q <= Ds; ++q) hcheb[q] = hlb_ddi_from_f64(0.0);
+    for (unsigned int k = 0u; k <= Ds; ++k) {
+        ddi_t ck = ddi_point(sub_c[k].hi, sub_c[k].lo);
+        for (unsigned int q = 0u; q <= k; ++q)
+            hcheb[q] = ddi_add(hcheb[q], hlb_ddi_mul(ck, Psub[k][q]));
+    }
+    free(Psub);
+    double delta_sub = 0.0;
+    if (!certify_1d_minorant_ddi(hcheb, Ds + 1u, hlb_ddi_from_f64(u_cut), s,
+                                 hlb_ddi_from_f64(1.0), &delta_sub)) return 0;
+    ddi_t c0_eff = ddi_sub(ddi_point(sub_c[0].hi, sub_c[0].lo), hlb_ddi_from_f64(delta_sub));
+    ddi_t w0 = hlb_ddi_from_f64(0.5 * (double)N * (double)(N - 1u) - 1.0);
+    ddi_t wk = hlb_ddi_from_f64(0.5 * (double)N + 1.0);
+    ddi_t ex_base = ddi_sub(hlb_ddi_mul(w0, c0_eff), hlb_ddi_mul(wk, sum_ck));
+    double base_lo = ddi_lo(ex_base);
+    if (!is_fin(base_lo)) return 0;
+    *out_base_lo = base_lo;
     return 1;
 }
 
@@ -2719,6 +3140,12 @@ static int h3_verify_cap_exclusion(const h3b_cert_t *c, double *out_sub_lb_lo) {
         *out_sub_lb_lo = sub_lo;
         ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), fm1);
         ddi_t tot = ddi_add(fu0, ddi_add(cross, hlb_ddi_from_f64(sub_lo)));
+        return (c->mit_ub > 0.0 && ddi_lo(tot) >= c->mit_ub);
+    } else if (c->sub_mode == 4u) {
+        double base_lo = 0.0;
+        if (!verify_sub_c_2pt_excess_ddi(c->n, c->N, c->s, c->sub_c, c->n_sub_c, &base_lo)) return 0;
+        *out_sub_lb_lo = base_lo;
+        ddi_t tot = ddi_add(fu0, hlb_ddi_from_f64(base_lo));
         return (c->mit_ub > 0.0 && ddi_lo(tot) >= c->mit_ub);
     } else if (c->sub_mode == 0u) {
         /* Analytical singular-cap mode: verify f_lo(u0) > M_phi = 3*|h2|_max + (1 + 3/(N-2))*sum|F_k| */
@@ -3203,7 +3630,7 @@ static int load_h4b1_file(const char *path, h4b_cert_t *c) {
             c->proved_lo_claimed = strtod(p + 10, NULL);
         } else if (strncmp(p, "SUB_C ", 6) == 0) {
             unsigned long cnt = strtoul(p + 6, NULL, 10);
-            if (cnt == 0ul || cnt > H3_MAX_DEG + 1u) goto fail;
+            if (cnt == 0ul || cnt > H1D_MAX_DEG + 1u) goto fail;
             c->n_sub_c = (size_t)cnt;
             c->sub_c = (dd_t *)calloc(c->n_sub_c, sizeof(dd_t));
             if (!c->sub_c || !h3_read_dd_pairs(f, c->sub_c, c->n_sub_c)) goto fail;
@@ -3325,6 +3752,13 @@ static hlb_report_t verify_h4b1_cert(const h4b_cert_t *c) {
         }
         ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), f_neg1);
         ddi_t tot = ddi_add(f_s0, ddi_add(cross, hlb_ddi_from_f64(sub_lo)));
+        if (ddi_lo(tot) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+    } else if (c->sub_mode == 4u) {
+        double base_lo = 0.0;
+        if (!verify_sub_c_2pt_excess_ddi(c->n, c->N, c->s, c->sub_c, c->n_sub_c, &base_lo)) {
+            rep.status = HLB_ERR_CAP_EXCLUSION; return rep;
+        }
+        ddi_t tot = ddi_add(f_s0, hlb_ddi_from_f64(base_lo));
         if (ddi_lo(tot) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
     } else if (c->sub_mode == 0u && c->sub_lb_lo.hi > 0.0) {
         ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(2u * (c->N - 2u))), f_neg1);
@@ -3607,7 +4041,7 @@ static int load_h5b1_file(const char *path, h5b_cert_t *c) {
             continue;
         } else if (strncmp(p, "SUB_C ", 6) == 0) {
             unsigned long cnt = strtoul(p + 6, NULL, 10);
-            if (cnt == 0ul || cnt > H3_MAX_DEG + 1u) goto fail;
+            if (cnt == 0ul || cnt > H1D_MAX_DEG + 1u) goto fail;
             c->n_sub_c = (size_t)cnt;
             c->sub_c = (dd_t *)calloc(c->n_sub_c, sizeof(dd_t));
             if (!c->sub_c || !h3_read_dd_pairs(f, c->sub_c, c->n_sub_c)) goto fail;
@@ -3758,6 +4192,13 @@ static hlb_report_t verify_h5b1_cert(const h5b_cert_t *c) {
         }
         ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(c->N - 2u)), f_neg1);
         ddi_t tot = ddi_add(f_s0, ddi_add(cross, hlb_ddi_from_f64(sub_lo)));
+        if (ddi_lo(tot) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
+    } else if (c->sub_mode == 4u) {
+        double base_lo = 0.0;
+        if (!verify_sub_c_2pt_excess_ddi(c->n, c->N, c->s, c->sub_c, c->n_sub_c, &base_lo)) {
+            rep.status = HLB_ERR_CAP_EXCLUSION; return rep;
+        }
+        ddi_t tot = ddi_add(f_s0, hlb_ddi_from_f64(base_lo));
         if (ddi_lo(tot) < ddi_hi(e_hi_iv)) { rep.status = HLB_ERR_CAP_EXCLUSION; return rep; }
     } else if (c->sub_mode == 0u && c->sub_lb_lo.hi > 0.0) {
         ddi_t cross = hlb_ddi_mul(hlb_ddi_from_f64((double)(2u * (c->N - 2u))), f_neg1);
@@ -3963,10 +4404,157 @@ static int run_h5b1_tamper_test(void) {
  * Unified CLI Entry Point (auto-detects HEV1, H3B1, H4B1, H5B1, and HLB1 certs)
  * ============================================================================ */
 
+static int verify_one_file_c11(const char *path, int control_mode,
+                               double unit_tol, double grad_tol, double beat_margin,
+                               char *out_buf, size_t out_cap) {
+    if (is_h3b1_cert_file(path)) {
+        h3b_cert_t c;
+        if (!load_h3b1_file(path, &c)) {
+            snprintf(out_buf, out_cap, "[FAIL-C11-H3B1    ] %s : ERR_PARSE\n", path);
+            return 0;
+        }
+        h3b_report_t r = verify_h3b1_cert(&c);
+        int ok = (r.status == H3B_OK);
+        if (ok) {
+            snprintf(out_buf, out_cap,
+                     "[VERIFIED-C11-H3B1] %-40s n=%2u N=%3u D=%2u dBV=%2u sub=%u "
+                     "PROVED_LO=%.12f (claimed=%.12f) d1=%.2e epsOrb=%.2e minPiv=%.2e\n",
+                     path, c.n, c.N, c.D3, c.dBV, c.sub_mode,
+                     r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.eps_orb_c11_hi, r.min_pivot_lo);
+        } else {
+            snprintf(out_buf, out_cap,
+                     "[FAIL-C11-H3B1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f (claimed=%.12f) d1=%.2e epsOrb=%.2e\n",
+                     path, c.n, c.N, h3b_status_name(r.status), r.failed_block,
+                     r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.eps_orb_c11_hi);
+        }
+        free_h3b1_cert(&c);
+        return ok;
+    } else if (is_h4b1_cert_file(path)) {
+        h4b_cert_t c;
+        if (!load_h4b1_file(path, &c)) {
+            snprintf(out_buf, out_cap, "[FAIL-C11-H4B1    ] %s : ERR_PARSE\n", path);
+            return 0;
+        }
+        hlb_report_t r = verify_h4b1_cert(&c);
+        int ok = (r.status == HLB_OK);
+        if (ok) {
+            snprintf(out_buf, out_cap,
+                     "[VERIFIED-C11-H4B1] %-40s n=%2u N=%3u dBV=%2u d4=%2u sub=%u blks=%3zu "
+                     "PROVED_LO=%.12f (claimed=%.12f) d1_c11=%.2e minPiv=%.2e\n",
+                     path, c.n, c.N, c.dBV, c.d4, c.sub_mode, c.n_blocks,
+                     r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.min_pivot_lo);
+        } else {
+            snprintf(out_buf, out_cap,
+                     "[FAIL-C11-H4B1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f (claimed=%.12f) d1=%.2e\n",
+                     path, c.n, c.N, hlb_status_name(r.status), r.failed_block,
+                     r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi);
+        }
+        free_h4b1_cert(&c);
+        return ok;
+    } else if (is_h5b1_cert_file(path)) {
+        h5b_cert_t c;
+        if (!load_h5b1_file(path, &c)) {
+            snprintf(out_buf, out_cap, "[FAIL-C11-H5B1    ] %s : ERR_PARSE\n", path);
+            return 0;
+        }
+        hlb_report_t r = verify_h5b1_cert(&c);
+        int ok = (r.status == HLB_OK);
+        if (ok) {
+            snprintf(out_buf, out_cap,
+                     "[VERIFIED-C11-H5B1] %-40s n=%2u N=%3u d5=%2u dBV=%2u sub=%u id=%2u blks=%3zu "
+                     "PROVED_LO=%.12f (claimed=%.12f) d1_c11=%.2e minPiv=%.2e\n",
+                     path, c.n, c.N, c.delta5, c.dBV, c.sub_mode, c.ideal_n, c.n_blocks,
+                     r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.min_pivot_lo);
+        } else {
+            snprintf(out_buf, out_cap,
+                     "[FAIL-C11-H5B1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f (claimed=%.12f) d1=%.2e\n",
+                     path, c.n, c.N, hlb_status_name(r.status), r.failed_block,
+                     r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi);
+        }
+        free_h5b1_cert(&c);
+        return ok;
+    } else if (is_hlb1_cert_file(path)) {
+        hlb_cert_t c;
+        if (!load_hlb1_file(path, &c)) {
+            snprintf(out_buf, out_cap, "[FAIL-C11-HLB1    ] %s : ERR_PARSE\n", path);
+            return 0;
+        }
+        hlb_report_t r = verify_hlb_cert(&c);
+        int ok = (r.status == HLB_OK);
+        if (ok) {
+            snprintf(out_buf, out_cap,
+                     "[VERIFIED-C11-HLB1] %-40s n=%2u N=%3u dBV=%2u del=%2u qd=%u blks=%3zu "
+                     "PROVED_LO=%.12f (claimed=%.12f) d1_c11=%.2e minPiv=%.2e\n",
+                     path, c.n, c.N, c.dBV, c.delta, c.qd212, c.n_blocks,
+                     r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.min_pivot_lo);
+        } else {
+            snprintf(out_buf, out_cap,
+                     "[FAIL-C11-HLB1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f d1=%.2e\n",
+                     path, c.n, c.N, hlb_status_name(r.status), r.failed_block, r.verified_lo, r.delta1_c11_hi);
+        }
+        free_hlb_cert(&c);
+        return ok;
+    } else {
+        hev_cert_t cert;
+        if (!load_hev1_file(path, &cert)) {
+            snprintf(out_buf, out_cap, "[FAIL] %s : ERR_PARSE (failed to load HEV1)\n", path);
+            return 0;
+        }
+        hev_verify_report_t rep = verify_cert(&cert, control_mode ? 0 : 1, unit_tol, grad_tol,
+                                              control_mode ? 0.0 : beat_margin);
+        int ok = (rep.status == HEV_OK);
+        if (ok) {
+            double margin = (rep.mit_lo > 0.0) ? (rep.mit_lo - rep.energy_hi) : 0.0;
+            snprintf(out_buf, out_cap,
+                     "[VERIFIED] %-42s n=%2u N=%3u s=%2u E_hi=%.12f MIT=%-14s delta=%.3e normErr=%.2e grad=%.2e\n",
+                     path, cert.n, cert.N, cert.s,
+                     rep.energy_hi, cert.mit_energy_str, margin,
+                     rep.max_norm_err, rep.max_grad_norm);
+        } else {
+            snprintf(out_buf, out_cap,
+                     "[FAIL    ] %-42s n=%2u N=%3u status=%s E_hi=%.12f MIT=%s normErr=%.2e grad=%.2e\n",
+                     path, cert.n, cert.N, hev_status_name(rep.status),
+                     rep.energy_hi, cert.mit_energy_str, rep.max_norm_err, rep.max_grad_norm);
+        }
+        free(cert.coords);
+        return ok;
+    }
+}
+
+#if HEV_HAS_C11_THREADS
+typedef struct {
+    const char **files;
+    int n_files;
+    int next_idx;
+    int control_mode;
+    double unit_tol;
+    double grad_tol;
+    double beat_margin;
+    char (*out_lines)[512];
+    int *ok_flags;
+    mtx_t mu;
+} c11_verify_pool_t;
+
+static int c11_verify_worker(void *arg) {
+    c11_verify_pool_t *p = (c11_verify_pool_t *)arg;
+    for (;;) {
+        mtx_lock(&p->mu);
+        int idx = p->next_idx++;
+        mtx_unlock(&p->mu);
+        if (idx >= p->n_files) break;
+        p->ok_flags[idx] = verify_one_file_c11(
+            p->files[idx], p->control_mode, p->unit_tol, p->grad_tol, p->beat_margin,
+            p->out_lines[idx], sizeof(p->out_lines[idx]));
+    }
+    return 0;
+}
+#endif
+
 int main(int argc, char **argv) {
     int do_self_test = 0;
     int do_tamper_test = 0;
     int control_mode = 0;
+    int n_threads = 1;
     double unit_tol = 1.0e-12;
     double grad_tol = 0.0;
     double beat_margin = 1.0e-10;
@@ -3978,6 +4566,11 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--self-test") == 0) do_self_test = 1;
         else if (strcmp(argv[i], "--tamper-test") == 0) do_tamper_test = 1;
         else if (strcmp(argv[i], "--control") == 0) control_mode = 1;
+        else if (strcmp(argv[i], "--threads") == 0 && i + 1 < argc) {
+            n_threads = atoi(argv[++i]);
+            if (n_threads < 1) n_threads = 1;
+            if (n_threads > 256) n_threads = 256;
+        }
         else if (strcmp(argv[i], "--unit-tol") == 0 && i + 1 < argc) unit_tol = strtod(argv[++i], NULL);
         else if (strcmp(argv[i], "--grad-tol") == 0 && i + 1 < argc) grad_tol = strtod(argv[++i], NULL);
         else if (strcmp(argv[i], "--margin") == 0 && i + 1 < argc) beat_margin = strtod(argv[++i], NULL);
@@ -3992,7 +4585,7 @@ int main(int argc, char **argv) {
     }
 
     if (!do_self_test && !do_tamper_test && n_files == 0) {
-        printf("Usage: harmonic_energy_c11_verify [--self-test] [--tamper-test] [--control]\n"
+        printf("Usage: harmonic_energy_c11_verify [--self-test] [--tamper-test] [--control] [--threads N]\n"
                "                                  [--sub-lb-map FILE] [--unit-tol TOL] [--grad-tol TOL] [--margin M]\n"
                "                                  <cert1.hev1|cert1.h3b1|cert1.h4b1|cert1.h5b1|cert1.hlb1> [...]\n");
         free(g_sub_lb_map);
@@ -4016,113 +4609,63 @@ int main(int argc, char **argv) {
     }
 
     int passed_files = 0;
-    for (int i = 0; i < n_files; ++i) {
-        if (is_h3b1_cert_file(files[i])) {
-            h3b_cert_t c;
-            if (!load_h3b1_file(files[i], &c)) {
-                printf("[FAIL-C11-H3B1    ] %s : ERR_PARSE\n", files[i]);
-                rc = 1;
-                continue;
-            }
-            h3b_report_t r = verify_h3b1_cert(&c);
-            if (r.status == H3B_OK) {
-                ++passed_files;
-                printf("[VERIFIED-C11-H3B1] %-40s n=%2u N=%3u D=%2u dBV=%2u sub=%u "
-                       "PROVED_LO=%.12f (claimed=%.12f) d1=%.2e epsOrb=%.2e minPiv=%.2e\n",
-                       files[i], c.n, c.N, c.D3, c.dBV, c.sub_mode,
-                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.eps_orb_c11_hi, r.min_pivot_lo);
+#if HEV_HAS_C11_THREADS
+    if (n_threads > 1 && n_files > 1) {
+        int workers = (n_threads < n_files) ? n_threads : n_files;
+        char (*out_lines)[512] = (char (*)[512])calloc((size_t)n_files, sizeof(*out_lines));
+        int *ok_flags = (int *)calloc((size_t)n_files, sizeof(int));
+        thrd_t *th = (thrd_t *)calloc((size_t)workers, sizeof(thrd_t));
+        if (!out_lines || !ok_flags || !th) {
+            fprintf(stderr, "ERROR: out of memory allocating thread pool\n");
+            free(out_lines); free(ok_flags); free(th); free(g_sub_lb_map);
+            return 1;
+        }
+        c11_verify_pool_t pool;
+        pool.files = files;
+        pool.n_files = n_files;
+        pool.next_idx = 0;
+        pool.control_mode = control_mode;
+        pool.unit_tol = unit_tol;
+        pool.grad_tol = grad_tol;
+        pool.beat_margin = beat_margin;
+        pool.out_lines = out_lines;
+        pool.ok_flags = ok_flags;
+        mtx_init(&pool.mu, mtx_plain);
+        int launched = 0;
+        for (int w = 0; w < workers; ++w) {
+            if (thrd_create(&th[w], c11_verify_worker, &pool) == thrd_success) {
+                ++launched;
             } else {
-                printf("[FAIL-C11-H3B1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f (claimed=%.12f) d1=%.2e epsOrb=%.2e\n",
-                       files[i], c.n, c.N, h3b_status_name(r.status), r.failed_block,
-                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.eps_orb_c11_hi);
-                rc = 1;
+                break;
             }
-            free_h3b1_cert(&c);
-        } else if (is_h4b1_cert_file(files[i])) {
-            h4b_cert_t c;
-            if (!load_h4b1_file(files[i], &c)) {
-                printf("[FAIL-C11-H4B1    ] %s : ERR_PARSE\n", files[i]);
-                rc = 1;
-                continue;
-            }
-            hlb_report_t r = verify_h4b1_cert(&c);
-            if (r.status == HLB_OK) {
-                ++passed_files;
-                printf("[VERIFIED-C11-H4B1] %-40s n=%2u N=%3u dBV=%2u d4=%2u sub=%u blks=%3zu "
-                       "PROVED_LO=%.12f (claimed=%.12f) d1_c11=%.2e minPiv=%.2e\n",
-                       files[i], c.n, c.N, c.dBV, c.d4, c.sub_mode, c.n_blocks,
-                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.min_pivot_lo);
-            } else {
-                printf("[FAIL-C11-H4B1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f (claimed=%.12f) d1=%.2e\n",
-                       files[i], c.n, c.N, hlb_status_name(r.status), r.failed_block,
-                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi);
-                rc = 1;
-            }
-            free_h4b1_cert(&c);
-        } else if (is_h5b1_cert_file(files[i])) {
-            h5b_cert_t c;
-            if (!load_h5b1_file(files[i], &c)) {
-                printf("[FAIL-C11-H5B1    ] %s : ERR_PARSE\n", files[i]);
-                rc = 1;
-                continue;
-            }
-            hlb_report_t r = verify_h5b1_cert(&c);
-            if (r.status == HLB_OK) {
-                ++passed_files;
-                printf("[VERIFIED-C11-H5B1] %-40s n=%2u N=%3u d5=%2u dBV=%2u sub=%u id=%2u blks=%3zu "
-                       "PROVED_LO=%.12f (claimed=%.12f) d1_c11=%.2e minPiv=%.2e\n",
-                       files[i], c.n, c.N, c.delta5, c.dBV, c.sub_mode, c.ideal_n, c.n_blocks,
-                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.min_pivot_lo);
-            } else {
-                printf("[FAIL-C11-H5B1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f (claimed=%.12f) d1=%.2e\n",
-                       files[i], c.n, c.N, hlb_status_name(r.status), r.failed_block,
-                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi);
-                rc = 1;
-            }
-            free_h5b1_cert(&c);
-        } else if (is_hlb1_cert_file(files[i])) {
-            hlb_cert_t c;
-            if (!load_hlb1_file(files[i], &c)) {
-                printf("[FAIL-C11-HLB1    ] %s : ERR_PARSE\n", files[i]);
-                rc = 1;
-                continue;
-            }
-            hlb_report_t r = verify_hlb_cert(&c);
-            if (r.status == HLB_OK) {
-                ++passed_files;
-                printf("[VERIFIED-C11-HLB1] %-40s n=%2u N=%3u dBV=%2u del=%2u qd=%u blks=%3zu "
-                       "PROVED_LO=%.12f (claimed=%.12f) d1_c11=%.2e minPiv=%.2e\n",
-                       files[i], c.n, c.N, c.dBV, c.delta, c.qd212, c.n_blocks,
-                       r.verified_lo, c.proved_lo_claimed, r.delta1_c11_hi, r.min_pivot_lo);
-            } else {
-                printf("[FAIL-C11-HLB1    ] %-40s n=%2u N=%3u status=%s failBlk=%zu vlo=%.12f d1=%.2e\n",
-                       files[i], c.n, c.N, hlb_status_name(r.status), r.failed_block, r.verified_lo, r.delta1_c11_hi);
-                rc = 1;
-            }
-            free_hlb_cert(&c);
-        } else {
-            hev_cert_t cert;
-            if (!load_hev1_file(files[i], &cert)) {
-                printf("[FAIL] %s : ERR_PARSE (failed to load HEV1)\n", files[i]);
-                rc = 1;
-                continue;
-            }
-            hev_verify_report_t rep = verify_cert(&cert, control_mode ? 0 : 1, unit_tol, grad_tol,
-                                                  control_mode ? 0.0 : beat_margin);
-            if (rep.status == HEV_OK) {
-                ++passed_files;
-                double margin = (rep.mit_lo > 0.0) ? (rep.mit_lo - rep.energy_hi) : 0.0;
-                printf("[VERIFIED] %-42s n=%2u N=%3u s=%2u E_hi=%.12f MIT=%-14s delta=%.3e normErr=%.2e grad=%.2e\n",
-                       files[i], cert.n, cert.N, cert.s,
-                       rep.energy_hi, cert.mit_energy_str, margin,
-                       rep.max_norm_err, rep.max_grad_norm);
-            } else {
-                printf("[FAIL    ] %-42s n=%2u N=%3u status=%s E_hi=%.12f MIT=%s normErr=%.2e grad=%.2e\n",
-                       files[i], cert.n, cert.N, hev_status_name(rep.status),
-                       rep.energy_hi, cert.mit_energy_str, rep.max_norm_err, rep.max_grad_norm);
-                rc = 1;
-            }
-            free(cert.coords);
+        }
+        for (int w = 0; w < launched; ++w) {
+            thrd_join(th[w], NULL);
+        }
+        /* Finish any remaining files sequentially if fewer threads spawned */
+        for (int i = pool.next_idx; i < n_files; ++i) {
+            ok_flags[i] = verify_one_file_c11(files[i], control_mode, unit_tol, grad_tol, beat_margin,
+                                              out_lines[i], sizeof(out_lines[i]));
+        }
+        mtx_destroy(&pool.mu);
+        for (int i = 0; i < n_files; ++i) {
+            fputs(out_lines[i], stdout);
+            if (ok_flags[i]) ++passed_files;
+            else rc = 1;
+        }
+        free(out_lines);
+        free(ok_flags);
+        free(th);
+    } else
+#endif
+    {
+        for (int i = 0; i < n_files; ++i) {
+            char line[512];
+            int ok = verify_one_file_c11(files[i], control_mode, unit_tol, grad_tol, beat_margin,
+                                         line, sizeof(line));
+            fputs(line, stdout);
+            if (ok) ++passed_files;
+            else rc = 1;
         }
     }
     if (n_files > 0) {

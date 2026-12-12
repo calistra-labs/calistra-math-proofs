@@ -1,0 +1,17 @@
+{
+  "title": "Unconditional Matérn-II + Turán and Fourier-Dual Three-Point Upper Bounds for Stealth Radii in Dimensions 3–48",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-12",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [{"name": "Kremer, Chance", "affiliation": "Calistra"}],
+  "keywords": ["stealthy point processes", "hyperuniformity", "Matern thinning", "sphere packing", "linear programming bounds", "semidefinite programming", "computer-assisted proof"],
+  "related_identifiers": [
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/releases/tag/stealth-radii-19dims-v1", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/tree/main/stealth-radii", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://cohn.mit.edu/stealth/", "relation": "cites", "resource_type": "dataset", "scheme": "url"}
+  ],
+  "description": "<p>Preprint and 77-certificate strict ISO C11 proof archive establishing upper bounds on the maximum stealth radius of unit-intensity point processes in R^d (d = 3..48), explicitly separating two mathematical scopes.</p><p><strong>Unconditional universal scope (all_stationary_l2_point_processes):</strong> Proves the Matérn-II Hard-Core Thinning + Campbell–Mecke + Turán Convexity + Bartlett Duality inequality, yielding 20 C11-verified improvements across 19 of the 20 non-exact dimensions below Leech (d = 3..7, 9..22; all 19 live on MIT), plus 3 exact controls (d = 1, 2, 8). Eight dimensions verify from established packing bounds; eleven (d = 11..15, 17..22) chain via --sp3-cert to our C11-verified SP3 packing certificates. <strong>Restricted scope (lattices_and_positive_bispectrum):</strong> 44 C11-verified Fourier-dual 3-point Cohn–de Laat–Salmon bounds across all non-exact dimensions d = 3..48 plus 10 lattice and Park H_12 controls. Post-December-9 EFT/QDI-hardened stealth_c11_verifier.c passes all 77/77 certificates and rejects 462/462 active tamper mutations.</p>"
+}

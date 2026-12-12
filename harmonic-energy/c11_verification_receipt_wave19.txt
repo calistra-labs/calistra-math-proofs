@@ -1,0 +1,509 @@
+=== ISO C11 Standalone Soundness Controls (106-bit Outward DDI) ===
+  [PASS] Control 1: Tetrahedron (n=3, N=4)   E_lo=3.674234614174766 E_hi=3.674234614174768 rad=5.01e-31 MIT=3.6742346142 normErr=1.91e-32 grad=9.24e-33
+  [PASS] Control 2: Octahedron  (n=3, N=6)   E_lo=9.985281374238566 E_hi=9.985281374238573 MIT=9.9852813743 normErr=1.11e-306 grad=0.00e+00
+  [PASS] Control 3: CrossPoly   (n=4, N=8)   E_lo=12.999999999999996 E_hi=13.000000000000004 MIT=13 normErr=1.36e-306 grad=0.00e+00
+  [PASS] Control 4: E8 Roots    (n=8, N=240) E_lo=8860.763888888885 E_hi=8860.763888888892 MIT=8860.7638888889 normErr=1.26e-32 grad=8.12e-30
+Self-Test Verdict: PASS (4/4)
+H3B1 Self-Test: PASS (status=OK failBlk=0 verified_lo=1.999994444444 d1=0.00e+00 epsOrb=-6.00e-02)
+Self-Test (synthetic exact H4B1 n=4 N=6): PASS (status=OK verified_lo=5.500000000 d1=1.25e-16 piv=4.69e-01)
+Self-Test (synthetic exact H5B1 n=4 N=6): PASS (status=OK verified_lo=5.500000000 d1=1.25e-16 piv=4.69e-01)
+Self-Test (synthetic exact HLB1 n=4 N=8): PASS (status=OK verified_lo=7.000000000 d1=1.25e-16 piv=4.69e-01)
+=== ISO C11 Active 4/4 Adversarial --tamper-test ===
+  [PASS] Tamper 1 (non-unit norm):     status=ERR_NON_UNIT_NORM (maxNormErr=1.000e-03)
+  [PASS] Tamper 2 (colliding points):  status=ERR_COLLIDING_POINTS
+  [PASS] Tamper 3 (forged energy):     status=ERR_FORGED_ENERGY (true_lo=13.000000 > claimed=12.999999)
+  [PASS] Tamper 4 (perturbed coord):   status=ERR_FORGED_ENERGY (E_hi=13.002660488 > 13.0, grad=1.066e-01)
+Tamper-Test Verdict: PASS (4/4 actively rejected)
+H3B1 Tamper-Test: PASS (5/5 active tamper attacks rejected)
+H4B1 Tamper-Test: PASS (9/9 active tamper attacks rejected)
+H5B1 Tamper-Test: PASS (10/10 active tamper attacks rejected)
+  [PASS] Tamper 1 (indefinite PSD block):  status=ERR_NOT_PSD
+  [PASS] Tamper 2 (1D minorant shift):     status=ERR_BOUND_EXCEEDS_CERT (d1=5.000e-02 vlo=5.600000)
+  [PASS] Tamper 3 (forged cap-exclusion):  status=ERR_CAP_EXCLUSION
+  [PASS] Tamper 4 (inflated lower bound):  status=ERR_BOUND_EXCEEDS_CERT (vlo=7.000000 < 7.001)
+  [PASS] Tamper 5 (e_hi==0 cap bypass):    status=ERR_CAP_EXCLUSION
+  [PASS] Tamper 6 (n_blocks==0 bypass):    status=ERR_PARSE
+  [PASS] Tamper 7 (neg/NaN eps4_hi):       status=ERR_BOUND_EXCEEDS_CERT/ERR_BOUND_EXCEEDS_CERT
+  [PASS] Tamper 8 (wrong s / bad id7_err): status=ERR_PARSE/ERR_BOUND_EXCEEDS_CERT
+  [PASS] Tamper 9 (neg HLB1 SUB_C):        status=ERR_CAP_EXCLUSION
+  [PASS] Tamper 10 (sub_mode=4 excess):    ok=OK forged=ERR_CAP_EXCLUSION neg=ERR_CAP_EXCLUSION
+HLB1 C11 Tamper-Test Verdict: PASS (10/10 actively rejected)
+
+=== Wave-19 Newly Verified Certificates (477/477 PASS: 230 H5B1 + 247 HLB1; 0 failures) ===
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n23_N36.h5b1                n=23 N= 36 d5=10 dBV=12 sub=3 id= 0 blks=169 PROVED_LO=0.396499574362 (claimed=0.396499574362) d1_c11=8.84e-08 minPiv=6.42e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n24_N41.h5b1                n=24 N= 41 d5=10 dBV=12 sub=3 id= 0 blks=169 PROVED_LO=0.376643911799 (claimed=0.376643911799) d1_c11=1.06e-08 minPiv=2.11e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n25_N28.h5b1                n=25 N= 28 d5=10 dBV=12 sub=4 id= 0 blks=169 PROVED_LO=0.092928700147 (claimed=0.092928700147) d1_c11=2.90e-08 minPiv=8.93e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n25_N38.h5b1                n=25 N= 38 d5=10 dBV=12 sub=3 id= 0 blks=169 PROVED_LO=0.218880312729 (claimed=0.218880312729) d1_c11=5.75e-08 minPiv=4.17e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N100.h5b1                n= 3 N=100 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=4447.480027775610 (claimed=4447.480012981368) d1_c11=0.00e+00 minPiv=2.36e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N101.h5b1                n= 3 N=101 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=4539.663563986110 (claimed=4539.663545872588) d1_c11=5.27e-16 minPiv=3.36e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N102.h5b1                n= 3 N=102 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=4632.800862095654 (claimed=4632.800834788759) d1_c11=1.29e-11 minPiv=1.05e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N103.h5b1                n= 3 N=103 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=4726.912120243698 (claimed=4726.912120243695) d1_c11=0.00e+00 minPiv=3.96e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N104.h5b1                n= 3 N=104 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=4821.982236553396 (claimed=4821.982236553392) d1_c11=0.00e+00 minPiv=1.96e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N105.h5b1                n= 3 N=105 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=4918.004631888335 (claimed=4918.004631888332) d1_c11=0.00e+00 minPiv=1.74e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N106.h5b1                n= 3 N=106 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=5014.980304930850 (claimed=5014.980303979001) d1_c11=7.06e-16 minPiv=2.50e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N107.h5b1                n= 3 N=107 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=5112.908416738931 (claimed=5112.908416577811) d1_c11=7.07e-16 minPiv=1.81e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N108.h5b1                n= 3 N=108 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=5211.800099136456 (claimed=5211.800099136234) d1_c11=0.00e+00 minPiv=6.69e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N109.h5b1                n= 3 N=109 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=5311.675055804874 (claimed=5311.675055804558) d1_c11=0.00e+00 minPiv=9.81e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N110.h5b1                n= 3 N=110 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=5412.504629080122 (claimed=5412.504629079925) d1_c11=0.00e+00 minPiv=8.02e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N112.h5b1                n= 3 N=112 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=5617.027809731804 (claimed=5617.027798398168) d1_c11=7.22e-16 minPiv=3.90e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N113.h5b1                n= 3 N=113 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=5720.720330104702 (claimed=5720.720330104268) d1_c11=1.51e-16 minPiv=1.06e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N114.h5b1                n= 3 N=114 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=5825.366971530593 (claimed=5825.366971530590) d1_c11=0.00e+00 minPiv=3.86e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N115.h5b1                n= 3 N=115 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=5930.969162356517 (claimed=5930.969103073413) d1_c11=1.11e-10 minPiv=1.48e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N116.h5b1                n= 3 N=116 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=6037.525638212370 (claimed=6037.525575665662) d1_c11=1.38e-10 minPiv=7.78e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N117.h5b1                n= 3 N=117 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=6145.089504635505 (claimed=6145.089448038959) d1_c11=7.61e-12 minPiv=1.30e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N118.h5b1                n= 3 N=118 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=6253.623444136249 (claimed=6253.623396944291) d1_c11=1.13e-16 minPiv=2.62e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N119.h5b1                n= 3 N=119 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=6363.114304454000 (claimed=6363.114301568943) d1_c11=0.00e+00 minPiv=9.95e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N120.h5b1                n= 3 N=120 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=6473.563233360267 (claimed=6473.563175055919) d1_c11=0.00e+00 minPiv=7.01e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N121.h5b1                n= 3 N=121 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=6584.968660056166 (claimed=6584.968660056163) d1_c11=0.00e+00 minPiv=2.69e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N122.h5b1                n= 3 N=122 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=6697.330565350449 (claimed=6697.330560677659) d1_c11=0.00e+00 minPiv=4.82e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N123.h5b1                n= 3 N=123 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=6810.648948665304 (claimed=6810.648872302610) d1_c11=1.78e-12 minPiv=1.35e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N124.h5b1                n= 3 N=124 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=6924.924301970910 (claimed=6924.924226597182) d1_c11=0.00e+00 minPiv=1.69e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N125.h5b1                n= 3 N=125 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=7040.170792554443 (claimed=7040.170741893732) d1_c11=0.00e+00 minPiv=1.68e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N126.h5b1                n= 3 N=126 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=7156.389930604637 (claimed=7156.389837174695) d1_c11=4.29e-12 minPiv=8.75e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N127.h5b1                n= 3 N=127 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=7273.566052420341 (claimed=7273.565951690422) d1_c11=1.18e-10 minPiv=1.40e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N128.h5b1                n= 3 N=128 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=7391.699539180326 (claimed=7391.699464727021) d1_c11=0.00e+00 minPiv=5.37e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N129.h5b1                n= 3 N=129 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=7510.790457538606 (claimed=7510.790385962658) d1_c11=0.00e+00 minPiv=9.95e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N130.h5b1                n= 3 N=130 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=7630.838261147328 (claimed=7630.838230527716) d1_c11=0.00e+00 minPiv=1.07e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N131.h5b1                n= 3 N=131 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=7751.859690067209 (claimed=7751.859575363746) d1_c11=2.89e-11 minPiv=8.14e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N132.h5b1                n= 3 N=132 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=7873.860819186840 (claimed=7873.860704462010) d1_c11=2.08e-11 minPiv=4.29e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N133.h5b1                n= 3 N=133 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=7996.822281366406 (claimed=7996.822153798778) d1_c11=1.46e-10 minPiv=5.58e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N134.h5b1                n= 3 N=134 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=8120.742138615493 (claimed=8120.742006220717) d1_c11=1.45e-10 minPiv=1.62e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N135.h5b1                n= 3 N=135 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=8245.620263747800 (claimed=8245.620121112108) d1_c11=3.37e-11 minPiv=5.85e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N136.h5b1                n= 3 N=136 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=8371.456401207553 (claimed=8371.456395419640) d1_c11=0.00e+00 minPiv=2.86e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N137.h5b1                n= 3 N=137 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=8498.251595124239 (claimed=8498.251592070390) d1_c11=0.00e+00 minPiv=3.86e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N138.h5b1                n= 3 N=138 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=8626.004516001458 (claimed=8626.004500172461) d1_c11=0.00e+00 minPiv=1.33e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N139.h5b1                n= 3 N=139 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=8754.716163666812 (claimed=8754.716054204397) d1_c11=0.00e+00 minPiv=4.22e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N140.h5b1                n= 3 N=140 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=8884.394828207771 (claimed=8884.394715478706) d1_c11=3.07e-16 minPiv=9.81e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N141.h5b1                n= 3 N=141 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=9015.092427516853 (claimed=9015.092253386108) d1_c11=1.14e-10 minPiv=9.11e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N142.h5b1                n= 3 N=142 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=9146.750815108075 (claimed=9146.750632697538) d1_c11=2.75e-11 minPiv=2.19e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N143.h5b1                n= 3 N=143 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=9279.369580187806 (claimed=9279.369407531443) d1_c11=3.84e-12 minPiv=5.31e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N144.h5b1                n= 3 N=144 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=9412.948548608161 (claimed=9412.948388713292) d1_c11=0.00e+00 minPiv=5.37e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N145.h5b1                n= 3 N=145 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=9547.488478770270 (claimed=9547.488272272993) d1_c11=1.74e-10 minPiv=5.31e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N146.h5b1                n= 3 N=146 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=9682.989338175057 (claimed=9682.989127581743) d1_c11=2.96e-10 minPiv=8.06e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N147.h5b1                n= 3 N=147 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=9819.449812439912 (claimed=9819.449585941022) d1_c11=2.39e-10 minPiv=3.97e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N148.h5b1                n= 3 N=148 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=9956.870929787552 (claimed=9956.870690733982) d1_c11=0.00e+00 minPiv=7.21e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N149.h5b1                n= 3 N=149 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=10095.253681692666 (claimed=10095.253439415075) d1_c11=1.14e-10 minPiv=5.25e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N150.h5b1                n= 3 N=150 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=10234.621832652518 (claimed=10234.621610502119) d1_c11=0.00e+00 minPiv=2.70e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N151.h5b1                n= 3 N=151 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=10374.952978924986 (claimed=10374.952767203889) d1_c11=0.00e+00 minPiv=3.02e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N152.h5b1                n= 3 N=152 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=10516.247567284769 (claimed=10516.247272710760) d1_c11=1.48e-10 minPiv=7.31e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N153.h5b1                n= 3 N=153 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=10658.502290993833 (claimed=10658.502005686782) d1_c11=0.00e+00 minPiv=6.32e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N154.h5b1                n= 3 N=154 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=10801.719767128929 (claimed=10801.719460644663) d1_c11=5.26e-12 minPiv=1.66e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N155.h5b1                n= 3 N=155 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=10945.897231924086 (claimed=10945.896949740540) d1_c11=6.40e-16 minPiv=9.73e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N156.h5b1                n= 3 N=156 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=11091.048523949590 (claimed=11091.048209176732) d1_c11=1.52e-10 minPiv=4.69e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N157.h5b1                n= 3 N=157 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=11237.185628827750 (claimed=11237.185333754373) d1_c11=0.00e+00 minPiv=1.76e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N158.h5b1                n= 3 N=158 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=11384.286199897848 (claimed=11384.285859025094) d1_c11=3.57e-11 minPiv=8.84e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N159.h5b1                n= 3 N=159 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=11532.347823827464 (claimed=11532.347456627389) d1_c11=2.79e-10 minPiv=7.18e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N160.h5b1                n= 3 N=160 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=11681.372336317820 (claimed=11681.371963692161) d1_c11=3.48e-10 minPiv=2.06e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N161.h5b1                n= 3 N=161 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=11831.358727181163 (claimed=11831.358337739550) d1_c11=4.14e-10 minPiv=1.13e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N162.h5b1                n= 3 N=162 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=11982.306785608140 (claimed=11982.306378963014) d1_c11=4.95e-10 minPiv=1.51e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N163.h5b1                n= 3 N=163 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=12134.216011743451 (claimed=12134.215586607870) d1_c11=3.69e-10 minPiv=2.03e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N164.h5b1                n= 3 N=164 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=12287.086778308689 (claimed=12287.086333930238) d1_c11=2.36e-10 minPiv=4.08e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N165.h5b1                n= 3 N=165 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=12440.919528621052 (claimed=12440.919113058575) d1_c11=0.00e+00 minPiv=2.18e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N166.h5b1                n= 3 N=166 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=12595.729176268056 (claimed=12595.728786965548) d1_c11=0.00e+00 minPiv=7.84e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N167.h5b1                n= 3 N=167 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=12751.553537578649 (claimed=12751.553083612176) d1_c11=4.65e-11 minPiv=7.01e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N168.h5b1                n= 3 N=168 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=12908.344753278958 (claimed=12908.344274513105) d1_c11=4.32e-10 minPiv=9.23e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N169.h5b1                n= 3 N=169 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=13066.097424833291 (claimed=13066.096930486499) d1_c11=0.00e+00 minPiv=7.92e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N170.h5b1                n= 3 N=170 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=13224.817384031721 (claimed=13224.816878276411) d1_c11=5.52e-10 minPiv=1.65e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N171.h5b1                n= 3 N=171 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=13384.498246532930 (claimed=13384.497720175041) d1_c11=3.75e-10 minPiv=2.62e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N172.h5b1                n= 3 N=172 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=13545.143280572363 (claimed=13545.142736306931) d1_c11=5.37e-10 minPiv=8.21e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N173.h5b1                n= 3 N=173 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=13706.751353093785 (claimed=13706.750778085483) d1_c11=4.77e-10 minPiv=2.50e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N174.h5b1                n= 3 N=174 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=13869.323246640781 (claimed=13869.322649329670) d1_c11=4.91e-10 minPiv=2.04e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N175.h5b1                n= 3 N=175 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=14032.858904985822 (claimed=14032.858281886971) d1_c11=4.53e-10 minPiv=1.02e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N176.h5b1                n= 3 N=176 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=14197.366687373238 (claimed=14197.366037349662) d1_c11=1.49e-10 minPiv=1.70e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N177.h5b1                n= 3 N=177 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=14362.858846556475 (claimed=14362.858185527011) d1_c11=1.85e-10 minPiv=1.63e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N178.h5b1                n= 3 N=178 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=14529.314416958219 (claimed=14529.313724843780) d1_c11=1.22e-10 minPiv=1.72e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N179.h5b1                n= 3 N=179 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=14696.734709393535 (claimed=14696.734009696571) d1_c11=3.18e-10 minPiv=1.26e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N180.h5b1                n= 3 N=180 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=14865.118194975683 (claimed=14865.117480022509) d1_c11=3.24e-10 minPiv=1.31e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N181.h5b1                n= 3 N=181 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=15034.465728150681 (claimed=15034.464993434196) d1_c11=4.19e-10 minPiv=3.93e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N182.h5b1                n= 3 N=182 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=15204.777139171547 (claimed=15204.776377257867) d1_c11=5.80e-10 minPiv=1.26e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N183.h5b1                n= 3 N=183 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=15376.058286682743 (claimed=15376.057489901305) d1_c11=4.63e-10 minPiv=2.46e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N184.h5b1                n= 3 N=184 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=15548.339399329852 (claimed=15548.338588102510) d1_c11=6.38e-10 minPiv=1.61e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N185.h5b1                n= 3 N=185 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=15721.585017345424 (claimed=15721.584167766348) d1_c11=6.72e-10 minPiv=6.05e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N186.h5b1                n= 3 N=186 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=15895.795132735317 (claimed=15895.794244598103) d1_c11=7.48e-10 minPiv=3.71e-18
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N187.h5b1                n= 3 N=187 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=16070.969970105294 (claimed=16070.969079525772) d1_c11=6.54e-10 minPiv=1.54e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N188.h5b1                n= 3 N=188 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=16247.109228965815 (claimed=16247.108294074811) d1_c11=6.32e-10 minPiv=7.16e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N189.h5b1                n= 3 N=189 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=16424.213282591234 (claimed=16424.212313375680) d1_c11=6.76e-10 minPiv=7.36e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N190.h5b1                n= 3 N=190 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=16602.282631661095 (claimed=16602.281595415938) d1_c11=7.64e-10 minPiv=1.27e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N191.h5b1                n= 3 N=191 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=16781.316620643949 (claimed=16781.315567440579) d1_c11=6.47e-10 minPiv=7.68e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N192.h5b1                n= 3 N=192 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=16961.316152093965 (claimed=16961.315070786532) d1_c11=4.93e-10 minPiv=5.50e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N193.h5b1                n= 3 N=193 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=17142.280601843944 (claimed=17142.279411897420) d1_c11=3.92e-10 minPiv=3.38e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N194.h5b1                n= 3 N=194 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=17324.214441429176 (claimed=17324.213353122526) d1_c11=2.75e-10 minPiv=2.21e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N195.h5b1                n= 3 N=195 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=17507.173987150982 (claimed=17507.172871755516) d1_c11=3.10e-10 minPiv=9.87e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N196.h5b1                n= 3 N=196 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=17691.098398591810 (claimed=17691.097260837902) d1_c11=0.00e+00 minPiv=1.14e-11
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N197.h5b1                n= 3 N=197 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=17875.995815976585 (claimed=17875.994613877523) d1_c11=6.38e-10 minPiv=8.27e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N198.h5b1                n= 3 N=198 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=18061.856667736018 (claimed=18061.855432997538) d1_c11=7.52e-10 minPiv=1.32e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N199.h5b1                n= 3 N=199 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=18248.683768500352 (claimed=18248.682437855157) d1_c11=7.52e-10 minPiv=1.28e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N200.h5b1                n= 3 N=200 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=18436.477728332702 (claimed=18436.476375227947) d1_c11=6.26e-10 minPiv=1.08e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N201.h5b1                n= 3 N=201 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=18625.238722928611 (claimed=18625.237329579391) d1_c11=8.14e-10 minPiv=5.36e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N202.h5b1                n= 3 N=202 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=18814.965066190554 (claimed=18814.963647082011) d1_c11=8.23e-10 minPiv=1.54e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N203.h5b1                n= 3 N=203 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=19005.656771489135 (claimed=19005.655285501311) d1_c11=6.61e-10 minPiv=1.03e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N204.h5b1                n= 3 N=204 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=19197.314592099599 (claimed=19197.313059722725) d1_c11=5.30e-10 minPiv=3.23e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N205.h5b1                n= 3 N=205 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=19389.950175540096 (claimed=19389.948577697651) d1_c11=2.03e-10 minPiv=6.71e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N206.h5b1                n= 3 N=206 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=19583.572230131489 (claimed=19583.570575184138) d1_c11=1.59e-10 minPiv=5.39e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N207.h5b1                n= 3 N=207 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=19778.160635711323 (claimed=19778.158894342920) d1_c11=8.89e-11 minPiv=1.44e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N208.h5b1                n= 3 N=208 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=19973.714256488267 (claimed=19973.712509080706) d1_c11=0.00e+00 minPiv=5.19e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N209.h5b1                n= 3 N=209 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=20170.238180180160 (claimed=20170.236344906887) d1_c11=8.84e-10 minPiv=1.55e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N210.h5b1                n= 3 N=210 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=20367.725438334164 (claimed=20367.723569410016) d1_c11=7.08e-10 minPiv=2.43e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N211.h5b1                n= 3 N=211 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=20566.179925693341 (claimed=20566.178038993341) d1_c11=7.68e-10 minPiv=4.52e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N212.h5b1                n= 3 N=212 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=20765.601947980969 (claimed=20765.599952809695) d1_c11=1.02e-09 minPiv=8.39e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N213.h5b1                n= 3 N=213 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=20966.009885992535 (claimed=20966.007997055898) d1_c11=7.10e-10 minPiv=3.72e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N214.h5b1                n= 3 N=214 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=21167.404209798209 (claimed=21167.402253669316) d1_c11=1.05e-09 minPiv=1.56e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N215.h5b1                n= 3 N=215 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=21369.765150261064 (claimed=21369.763123638928) d1_c11=9.52e-10 minPiv=7.27e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N216.h5b1                n= 3 N=216 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=21573.093648591581 (claimed=21573.091546422922) d1_c11=1.07e-09 minPiv=8.71e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N217.h5b1                n= 3 N=217 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=21777.390759136782 (claimed=21777.388527816820) d1_c11=1.19e-09 minPiv=9.56e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N218.h5b1                n= 3 N=218 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=21982.653882048908 (claimed=21982.651622435180) d1_c11=1.10e-09 minPiv=1.24e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N220.h5b1                n= 3 N=220 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=22396.083318879166 (claimed=22396.080892610378) d1_c11=1.15e-09 minPiv=5.75e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N221.h5b1                n= 3 N=221 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=22604.247998764418 (claimed=22604.245526345385) d1_c11=1.06e-09 minPiv=1.37e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N222.h5b1                n= 3 N=222 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=22813.380894701135 (claimed=22813.378294870741) d1_c11=1.01e-09 minPiv=2.52e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N223.h5b1                n= 3 N=223 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=23023.481489706512 (claimed=23023.478787541084) d1_c11=8.94e-10 minPiv=3.84e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N224.h5b1                n= 3 N=224 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=23234.551304531829 (claimed=23234.548422662003) d1_c11=1.19e-09 minPiv=2.97e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N225.h5b1                n= 3 N=225 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=23446.636159223239 (claimed=23446.633572625575) d1_c11=8.49e-10 minPiv=1.38e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N226.h5b1                n= 3 N=226 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=23659.705879404773 (claimed=23659.703240844963) d1_c11=6.86e-10 minPiv=1.22e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N227.h5b1                n= 3 N=227 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=23873.745420157422 (claimed=23873.742651621746) d1_c11=7.05e-10 minPiv=8.37e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N228.h5b1                n= 3 N=228 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=24088.754262106544 (claimed=24088.751426060779) d1_c11=1.15e-09 minPiv=1.56e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N229.h5b1                n= 3 N=229 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=24304.733402857357 (claimed=24304.730360943988) d1_c11=1.31e-09 minPiv=1.36e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N23.h5b1                 n= 3 N= 23 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=203.855992593226 (claimed=203.855992593226) d1_c11=0.00e+00 minPiv=1.50e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N230.h5b1                n= 3 N=230 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=24521.679678536035 (claimed=24521.676728757542) d1_c11=1.26e-09 minPiv=7.25e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N231.h5b1                n= 3 N=231 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=24739.594388926271 (claimed=24739.591365906133) d1_c11=1.24e-09 minPiv=6.17e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N232.h5b1                n= 3 N=232 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=24958.477888854555 (claimed=24958.474739236197) d1_c11=1.35e-09 minPiv=1.60e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N233.h5b1                n= 3 N=233 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=25178.328406845918 (claimed=25178.325213474822) d1_c11=1.07e-09 minPiv=1.92e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N234.h5b1                n= 3 N=234 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=25399.149187420524 (claimed=25399.145832177463) d1_c11=1.25e-09 minPiv=1.07e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N235.h5b1                n= 3 N=235 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=25620.938268123977 (claimed=25620.934767306004) d1_c11=1.52e-09 minPiv=1.70e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N236.h5b1                n= 3 N=236 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=25843.699055961373 (claimed=25843.695486245120) d1_c11=7.60e-10 minPiv=2.89e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N237.h5b1                n= 3 N=237 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=26067.456112598818 (claimed=26067.452508599097) d1_c11=1.46e-09 minPiv=5.60e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N238.h5b1                n= 3 N=238 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=26292.184028336156 (claimed=26292.180041227668) d1_c11=1.32e-09 minPiv=9.60e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N239.h5b1                n= 3 N=239 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=26517.879203585795 (claimed=26517.875332896099) d1_c11=1.48e-09 minPiv=8.58e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N240.h5b1                n= 3 N=240 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=26744.543822580577 (claimed=26744.539848725584) d1_c11=1.43e-09 minPiv=2.74e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N241.h5b1                n= 3 N=241 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=26972.176871074975 (claimed=26972.172674113677) d1_c11=1.36e-09 minPiv=1.05e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N242.h5b1                n= 3 N=242 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=27200.779110267627 (claimed=27200.774789369694) d1_c11=1.35e-09 minPiv=3.90e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N243.h5b1                n= 3 N=243 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=27430.349582207360 (claimed=27430.345138360950) d1_c11=1.27e-09 minPiv=1.20e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N244.h5b1                n= 3 N=244 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=27660.889118488267 (claimed=27660.884556795423) d1_c11=1.24e-09 minPiv=1.44e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N245.h5b1                n= 3 N=245 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=27892.428772955183 (claimed=27892.424514581886) d1_c11=1.58e-09 minPiv=5.22e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N246.h5b1                n= 3 N=246 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=28124.943445296773 (claimed=28124.938784739192) d1_c11=1.63e-09 minPiv=1.19e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N247.h5b1                n= 3 N=247 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=28358.430168898689 (claimed=28358.425666805815) d1_c11=1.67e-09 minPiv=6.67e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N248.h5b1                n= 3 N=248 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=28592.886355658120 (claimed=28592.881401028844) d1_c11=1.74e-09 minPiv=4.51e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N249.h5b1                n= 3 N=249 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=28828.311281229653 (claimed=28828.306509086146) d1_c11=1.73e-09 minPiv=1.44e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N25.h5b1                 n= 3 N= 25 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=243.729369132710 (claimed=243.729369132710) d1_c11=0.00e+00 minPiv=3.04e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N250.h5b1                n= 3 N=250 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=29064.705485498391 (claimed=29064.700254120835) d1_c11=1.82e-09 minPiv=3.86e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N251.h5b1                n= 3 N=251 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=29302.069003200868 (claimed=29302.063978572452) d1_c11=1.69e-09 minPiv=1.54e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N253.h5b1                n= 3 N=253 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=29779.703826587498 (claimed=29779.698419139255) d1_c11=1.65e-09 minPiv=1.14e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N254.h5b1                n= 3 N=254 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=30019.975795058832 (claimed=30019.970155549901) d1_c11=1.93e-09 minPiv=7.98e-18
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N255.h5b1                n= 3 N=255 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=30261.217618709888 (claimed=30261.211847712446) d1_c11=1.89e-09 minPiv=5.42e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N256.h5b1                n= 3 N=256 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=30503.428636469715 (claimed=30503.422627876567) d1_c11=1.85e-09 minPiv=4.73e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N26.h5b1                 n= 3 N= 26 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=265.041967179432 (claimed=265.041967179431) d1_c11=0.00e+00 minPiv=1.95e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N27.h5b1                 n= 3 N= 27 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=287.267578796604 (claimed=287.267578796604) d1_c11=0.00e+00 minPiv=1.32e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N28.h5b1                 n= 3 N= 28 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=310.437357435090 (claimed=310.437357435090) d1_c11=0.00e+00 minPiv=1.20e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N29.h5b1                 n= 3 N= 29 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=334.530562419043 (claimed=334.530562419043) d1_c11=0.00e+00 minPiv=7.02e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N30.h5b1                 n= 3 N= 30 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=359.522933249586 (claimed=359.522933249586) d1_c11=0.00e+00 minPiv=8.24e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N31.h5b1                 n= 3 N= 31 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=385.423524798415 (claimed=385.423524798413) d1_c11=0.00e+00 minPiv=2.26e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N33.h5b1                 n= 3 N= 33 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=440.055056353379 (claimed=440.055056353378) d1_c11=0.00e+00 minPiv=2.10e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N34.h5b1                 n= 3 N= 34 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=468.760903085750 (claimed=468.760903085749) d1_c11=0.00e+00 minPiv=1.58e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N35.h5b1                 n= 3 N= 35 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=498.384851540008 (claimed=498.384851540007) d1_c11=0.00e+00 minPiv=7.51e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N36.h5b1                 n= 3 N= 36 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=528.938010251310 (claimed=528.938010251310) d1_c11=0.00e+00 minPiv=5.08e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N37.h5b1                 n= 3 N= 37 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=560.421773490707 (claimed=560.421773490707) d1_c11=0.00e+00 minPiv=6.05e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N38.h5b1                 n= 3 N= 38 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=592.834747061841 (claimed=592.834747061841) d1_c11=0.00e+00 minPiv=1.96e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N39.h5b1                 n= 3 N= 39 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=626.181766742404 (claimed=626.181766742404) d1_c11=0.00e+00 minPiv=3.39e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N40.h5b1                 n= 3 N= 40 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=660.476390165446 (claimed=660.476389360192) d1_c11=0.00e+00 minPiv=7.25e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N41.h5b1                 n= 3 N= 41 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=695.704883108982 (claimed=695.704883108981) d1_c11=5.54e-16 minPiv=5.41e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N42.h5b1                 n= 3 N= 42 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=731.850384065210 (claimed=731.850382416605) d1_c11=3.08e-16 minPiv=1.12e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N43.h5b1                 n= 3 N= 43 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=768.922408008115 (claimed=768.922408008089) d1_c11=0.00e+00 minPiv=2.40e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N44.h5b1                 n= 3 N= 44 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=806.938740712282 (claimed=806.938739653848) d1_c11=0.00e+00 minPiv=4.99e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N45.h5b1                 n= 3 N= 45 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=845.910046862463 (claimed=845.910045016527) d1_c11=0.00e+00 minPiv=7.20e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N46.h5b1                 n= 3 N= 46 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=885.830709782562 (claimed=885.830708431277) d1_c11=0.00e+00 minPiv=1.25e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N48.h5b1                 n= 3 N= 48 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=968.461213657896 (claimed=968.461212127322) d1_c11=0.00e+00 minPiv=8.28e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N49.h5b1                 n= 3 N= 49 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=1011.182469818971 (claimed=1011.182469818970) d1_c11=0.00e+00 minPiv=2.18e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N50.h5b1                 n= 3 N= 50 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=1054.851728766761 (claimed=1054.851728766761) d1_c11=0.00e+00 minPiv=5.75e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N51.h5b1                 n= 3 N= 51 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=1099.454236258737 (claimed=1099.454236258735) d1_c11=0.00e+00 minPiv=4.13e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N52.h5b1                 n= 3 N= 52 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1144.989086251219 (claimed=1144.989086251217) d1_c11=0.00e+00 minPiv=5.88e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N53.h5b1                 n= 3 N= 53 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1191.483975880753 (claimed=1191.483975880716) d1_c11=2.89e-16 minPiv=1.77e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N54.h5b1                 n= 3 N= 54 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1238.929554399744 (claimed=1238.929554399742) d1_c11=0.00e+00 minPiv=1.81e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N55.h5b1                 n= 3 N= 55 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1287.309833265145 (claimed=1287.309833265143) d1_c11=0.00e+00 minPiv=1.51e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N58.h5b1                 n= 3 N= 58 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1438.056726777101 (claimed=1438.056726777100) d1_c11=0.00e+00 minPiv=1.22e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N59.h5b1                 n= 3 N= 59 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1490.223859826093 (claimed=1490.223859826022) d1_c11=0.00e+00 minPiv=3.09e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N60.h5b1                 n= 3 N= 60 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1543.350831145988 (claimed=1543.350831145987) d1_c11=0.00e+00 minPiv=1.12e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N61.h5b1                 n= 3 N= 61 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1597.417424692212 (claimed=1597.417424692211) d1_c11=0.00e+00 minPiv=1.30e-11
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N62.h5b1                 n= 3 N= 62 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=1652.424415068144 (claimed=1652.424415067421) d1_c11=7.26e-16 minPiv=1.27e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N63.h5b1                 n= 3 N= 63 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1708.370253197051 (claimed=1708.370253197049) d1_c11=0.00e+00 minPiv=2.78e-11
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N64.h5b1                 n= 3 N= 64 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1765.255476002586 (claimed=1765.255476002585) d1_c11=0.00e+00 minPiv=1.69e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N65.h5b1                 n= 3 N= 65 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=1823.102836264907 (claimed=1823.102836261280) d1_c11=0.00e+00 minPiv=3.68e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N66.h5b1                 n= 3 N= 66 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1881.896329452968 (claimed=1881.896329452966) d1_c11=0.00e+00 minPiv=1.41e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N67.h5b1                 n= 3 N= 67 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=1941.631494884563 (claimed=1941.631494884561) d1_c11=0.00e+00 minPiv=2.69e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N68.h5b1                 n= 3 N= 68 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=2002.306981660921 (claimed=2002.306981660919) d1_c11=0.00e+00 minPiv=5.07e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N69.h5b1                 n= 3 N= 69 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2063.940236314050 (claimed=2063.940236314049) d1_c11=0.00e+00 minPiv=1.31e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N70.h5b1                 n= 3 N= 70 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2126.538784171034 (claimed=2126.538784171033) d1_c11=0.00e+00 minPiv=1.46e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N71.h5b1                 n= 3 N= 71 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2190.081497263399 (claimed=2190.081497263398) d1_c11=0.00e+00 minPiv=1.74e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N72.h5b1                 n= 3 N= 72 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2254.567004844677 (claimed=2254.567004844676) d1_c11=0.00e+00 minPiv=7.78e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N73.h5b1                 n= 3 N= 73 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=2319.995236504119 (claimed=2319.995236442872) d1_c11=4.84e-16 minPiv=3.71e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N74.h5b1                 n= 3 N= 74 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2386.365901849284 (claimed=2386.365901849283) d1_c11=0.00e+00 minPiv=1.01e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N75.h5b1                 n= 3 N= 75 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2453.679751754246 (claimed=2453.679751754244) d1_c11=0.00e+00 minPiv=1.18e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N76.h5b1                 n= 3 N= 76 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2521.976730549663 (claimed=2521.976730549662) d1_c11=0.00e+00 minPiv=3.38e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N77.h5b1                 n= 3 N= 77 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=2591.248481134736 (claimed=2591.248480975960) d1_c11=0.00e+00 minPiv=4.55e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N78.h5b1                 n= 3 N= 78 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2661.467399543122 (claimed=2661.467399176758) d1_c11=0.00e+00 minPiv=5.55e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N79.h5b1                 n= 3 N= 79 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2732.632469661924 (claimed=2732.632469661762) d1_c11=0.00e+00 minPiv=7.69e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N80.h5b1                 n= 3 N= 80 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2804.744258691574 (claimed=2804.744258691572) d1_c11=0.00e+00 minPiv=2.19e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N81.h5b1                 n= 3 N= 81 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=2877.802070947516 (claimed=2877.802070945907) d1_c11=5.76e-16 minPiv=1.32e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N82.h5b1                 n= 3 N= 82 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=2951.808684477133 (claimed=2951.808684477028) d1_c11=0.00e+00 minPiv=4.11e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N83.h5b1                 n= 3 N= 83 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=3026.785881339869 (claimed=3026.785881339866) d1_c11=0.00e+00 minPiv=6.10e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N84.h5b1                 n= 3 N= 84 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=3102.712327549180 (claimed=3102.712327549177) d1_c11=0.00e+00 minPiv=1.24e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N85.h5b1                 n= 3 N= 85 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=3179.586364868279 (claimed=3179.586364868169) d1_c11=0.00e+00 minPiv=1.67e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N86.h5b1                 n= 3 N= 86 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=3257.407324977730 (claimed=3257.407324966417) d1_c11=0.00e+00 minPiv=4.05e-17
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N87.h5b1                 n= 3 N= 87 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=3336.177267049117 (claimed=3336.177267049113) d1_c11=0.00e+00 minPiv=1.92e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N88.h5b1                 n= 3 N= 88 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=3415.935516981062 (claimed=3415.935516289730) d1_c11=0.00e+00 minPiv=4.94e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N89.h5b1                 n= 3 N= 89 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=3496.643495123679 (claimed=3496.643494791720) d1_c11=0.00e+00 minPiv=1.71e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N90.h5b1                 n= 3 N= 90 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=3578.300487513249 (claimed=3578.300487513010) d1_c11=1.65e-16 minPiv=4.08e-15
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N91.h5b1                 n= 3 N= 91 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=3660.907101133120 (claimed=3660.907101058921) d1_c11=0.00e+00 minPiv=2.24e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N92.h5b1                 n= 3 N= 92 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=3744.463086540239 (claimed=3744.463086540094) d1_c11=0.00e+00 minPiv=4.16e-14
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N93.h5b1                 n= 3 N= 93 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=3828.968063066568 (claimed=3828.968063066382) d1_c11=0.00e+00 minPiv=1.34e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N94.h5b1                 n= 3 N= 94 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=3914.422563212135 (claimed=3914.422561114002) d1_c11=6.63e-16 minPiv=4.61e-16
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N95.h5b1                 n= 3 N= 95 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=4000.845890134366 (claimed=4000.845890134362) d1_c11=0.00e+00 minPiv=1.79e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N96.h5b1                 n= 3 N= 96 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=4088.266372443098 (claimed=4088.266372443093) d1_c11=0.00e+00 minPiv=1.55e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N97.h5b1                 n= 3 N= 97 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=4176.641374928782 (claimed=4176.641374928779) d1_c11=0.00e+00 minPiv=5.80e-13
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N98.h5b1                 n= 3 N= 98 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=4265.968325433339 (claimed=4265.968324324196) d1_c11=0.00e+00 minPiv=1.16e-12
+[VERIFIED-C11-H5B1] /rt/cfs1/w19_n3_N99.h5b1                 n= 3 N= 99 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=4356.248366621969 (claimed=4356.248343662167) d1_c11=8.85e-11 minPiv=2.57e-16
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N42.hlb1                n=10 N= 42 dBV=12 del=14 qd=0 blks=159 PROVED_LO=79.698931080292 (claimed=79.698930588898) d1_c11=8.00e-13 minPiv=1.26e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N43.hlb1                n=10 N= 43 dBV=12 del=14 qd=0 blks=159 PROVED_LO=84.608321659347 (claimed=84.608321081404) d1_c11=7.54e-13 minPiv=2.19e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N44.hlb1                n=10 N= 44 dBV=12 del=14 qd=0 blks=159 PROVED_LO=89.637683054191 (claimed=89.637682443048) d1_c11=3.71e-13 minPiv=3.76e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N46.hlb1                n=10 N= 46 dBV=12 del=14 qd=0 blks=159 PROVED_LO=100.050122067963 (claimed=100.050121333934) d1_c11=2.03e-14 minPiv=2.87e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N47.hlb1                n=10 N= 47 dBV=12 del=14 qd=0 blks=159 PROVED_LO=105.431834928453 (claimed=105.431834106114) d1_c11=9.93e-16 minPiv=2.70e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N48.hlb1                n=10 N= 48 dBV=12 del=14 qd=0 blks=159 PROVED_LO=110.933886212561 (claimed=110.933885423443) d1_c11=8.46e-16 minPiv=2.03e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N49.hlb1                n=10 N= 49 dBV=12 del=14 qd=0 blks=159 PROVED_LO=116.561460517957 (claimed=116.561459809089) d1_c11=9.96e-16 minPiv=2.09e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N50.hlb1                n=10 N= 50 dBV=12 del=14 qd=0 blks=159 PROVED_LO=122.321344002757 (claimed=122.321343457858) d1_c11=9.96e-16 minPiv=1.90e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N51.hlb1                n=10 N= 51 dBV=12 del=14 qd=0 blks=159 PROVED_LO=128.222965707394 (claimed=128.222965176769) d1_c11=9.92e-16 minPiv=5.76e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N52.hlb1                n=10 N= 52 dBV=12 del=14 qd=0 blks=159 PROVED_LO=134.300843418751 (claimed=134.300843007715) d1_c11=9.99e-16 minPiv=1.70e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N53.hlb1                n=10 N= 53 dBV=12 del=14 qd=0 blks=159 PROVED_LO=140.625925001107 (claimed=140.625924728125) d1_c11=9.93e-16 minPiv=1.05e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N54.hlb1                n=10 N= 54 dBV=12 del=14 qd=0 blks=159 PROVED_LO=147.192317484930 (claimed=147.192317234096) d1_c11=9.98e-16 minPiv=6.00e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N55.hlb1                n=10 N= 55 dBV=12 del=14 qd=0 blks=159 PROVED_LO=153.971365280093 (claimed=153.971365117190) d1_c11=9.93e-16 minPiv=5.38e-14
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N56.hlb1                n=10 N= 56 dBV=12 del=14 qd=0 blks=159 PROVED_LO=160.935178614162 (claimed=160.935178373419) d1_c11=8.52e-16 minPiv=1.33e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N57.hlb1                n=10 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=168.070868669797 (claimed=168.070868426460) d1_c11=3.00e-17 minPiv=3.89e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N58.hlb1                n=10 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=175.371228342495 (claimed=175.371227851564) d1_c11=9.82e-16 minPiv=5.24e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N59.hlb1                n=10 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=182.839622445609 (claimed=182.839621781708) d1_c11=9.84e-16 minPiv=1.87e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N60.hlb1                n=10 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=190.475081103604 (claimed=190.475080062570) d1_c11=9.35e-16 minPiv=2.43e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N61.hlb1                n=10 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=198.279627014582 (claimed=198.279624702570) d1_c11=1.87e-15 minPiv=2.75e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N62.hlb1                n=10 N= 62 dBV=12 del=14 qd=0 blks=159 PROVED_LO=206.259758015367 (claimed=206.259755388433) d1_c11=9.85e-16 minPiv=1.93e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n10_N63.hlb1                n=10 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=214.417973173759 (claimed=214.417969411986) d1_c11=9.98e-16 minPiv=3.88e-15
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N45.hlb1                n=11 N= 45 dBV=12 del=14 qd=0 blks=159 PROVED_LO=65.836585106795 (claimed=65.836584828914) d1_c11=9.40e-16 minPiv=5.27e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N47.hlb1                n=11 N= 47 dBV=12 del=14 qd=0 blks=159 PROVED_LO=73.699426863186 (claimed=73.699426343041) d1_c11=2.36e-13 minPiv=1.63e-14
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N48.hlb1                n=11 N= 48 dBV=12 del=14 qd=0 blks=159 PROVED_LO=77.813313336131 (claimed=77.813312596637) d1_c11=1.09e-12 minPiv=7.26e-15
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N49.hlb1                n=11 N= 49 dBV=12 del=14 qd=0 blks=159 PROVED_LO=82.021576599008 (claimed=82.021575846791) d1_c11=3.64e-13 minPiv=4.78e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N50.hlb1                n=11 N= 50 dBV=12 del=14 qd=0 blks=159 PROVED_LO=86.323293382103 (claimed=86.323292695752) d1_c11=2.56e-13 minPiv=6.49e-14
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N51.hlb1                n=11 N= 51 dBV=12 del=14 qd=0 blks=159 PROVED_LO=90.714496099114 (claimed=90.714495286318) d1_c11=5.77e-14 minPiv=1.82e-14
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N52.hlb1                n=11 N= 52 dBV=12 del=14 qd=0 blks=159 PROVED_LO=95.196402661596 (claimed=95.196401875319) d1_c11=2.58e-14 minPiv=2.14e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N53.hlb1                n=11 N= 53 dBV=12 del=14 qd=0 blks=159 PROVED_LO=99.769051491750 (claimed=99.769050487093) d1_c11=3.36e-14 minPiv=5.74e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N54.hlb1                n=11 N= 54 dBV=12 del=14 qd=0 blks=159 PROVED_LO=104.434050109673 (claimed=104.434048978844) d1_c11=2.15e-14 minPiv=8.90e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N55.hlb1                n=11 N= 55 dBV=12 del=14 qd=0 blks=159 PROVED_LO=109.195119930522 (claimed=109.195118765716) d1_c11=1.29e-14 minPiv=7.28e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N56.hlb1                n=11 N= 56 dBV=12 del=14 qd=0 blks=159 PROVED_LO=114.057333532186 (claimed=114.057332515798) d1_c11=3.17e-14 minPiv=3.28e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N57.hlb1                n=11 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=119.027449436827 (claimed=119.027448482321) d1_c11=2.91e-14 minPiv=3.50e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N58.hlb1                n=11 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=124.115643063156 (claimed=124.115641952377) d1_c11=9.22e-16 minPiv=3.54e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N59.hlb1                n=11 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=129.336688742353 (claimed=129.336688323108) d1_c11=9.56e-16 minPiv=1.19e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N60.hlb1                n=11 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=134.732653923688 (claimed=134.732653497637) d1_c11=9.86e-16 minPiv=2.05e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N63.hlb1                n=11 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=151.975123646151 (claimed=151.975123544658) d1_c11=7.11e-16 minPiv=4.57e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n11_N64.hlb1                n=11 N= 64 dBV=12 del=14 qd=0 blks=159 PROVED_LO=158.010727756754 (claimed=158.010727522935) d1_c11=9.86e-16 minPiv=2.82e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N46.hlb1                n=12 N= 46 dBV=12 del=14 qd=0 blks=159 PROVED_LO=48.559729921184 (claimed=48.559729589254) d1_c11=9.16e-16 minPiv=1.33e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N47.hlb1                n=12 N= 47 dBV=12 del=14 qd=0 blks=159 PROVED_LO=51.217265032049 (claimed=51.217264606182) d1_c11=8.05e-14 minPiv=1.36e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N48.hlb1                n=12 N= 48 dBV=12 del=14 qd=0 blks=159 PROVED_LO=53.993173083785 (claimed=53.993172679532) d1_c11=1.15e-12 minPiv=1.64e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N49.hlb1                n=12 N= 49 dBV=12 del=14 qd=0 blks=159 PROVED_LO=56.864486858636 (claimed=56.864486517319) d1_c11=2.22e-13 minPiv=2.84e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N50.hlb1                n=12 N= 50 dBV=12 del=14 qd=0 blks=159 PROVED_LO=59.881753549363 (claimed=59.881753233955) d1_c11=2.84e-13 minPiv=4.26e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N52.hlb1                n=12 N= 52 dBV=12 del=14 qd=0 blks=159 PROVED_LO=66.347316963868 (claimed=66.347316483251) d1_c11=9.05e-16 minPiv=2.53e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N53.hlb1                n=12 N= 53 dBV=12 del=14 qd=0 blks=159 PROVED_LO=69.740217994106 (claimed=69.740217251609) d1_c11=1.22e-14 minPiv=4.37e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N54.hlb1                n=12 N= 54 dBV=12 del=14 qd=0 blks=159 PROVED_LO=73.207208917659 (claimed=73.207207922318) d1_c11=2.91e-13 minPiv=2.03e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N55.hlb1                n=12 N= 55 dBV=12 del=14 qd=0 blks=159 PROVED_LO=76.744646412738 (claimed=76.744645606931) d1_c11=3.34e-13 minPiv=1.28e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N56.hlb1                n=12 N= 56 dBV=12 del=14 qd=0 blks=159 PROVED_LO=80.352505471263 (claimed=80.352504776200) d1_c11=5.50e-14 minPiv=1.58e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N57.hlb1                n=12 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=84.029538220036 (claimed=84.029537609948) d1_c11=8.95e-16 minPiv=2.79e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N58.hlb1                n=12 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=87.778081406151 (claimed=87.778080682854) d1_c11=9.98e-16 minPiv=6.68e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N59.hlb1                n=12 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=91.598140179098 (claimed=91.598139368298) d1_c11=8.73e-16 minPiv=1.13e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n12_N60.hlb1                n=12 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=95.491939044899 (claimed=95.491938298195) d1_c11=9.96e-16 minPiv=1.62e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N49.hlb1                n=13 N= 49 dBV=12 del=14 qd=0 blks=159 PROVED_LO=39.834630943628 (claimed=39.834630356868) d1_c11=2.71e-12 minPiv=2.20e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N50.hlb1                n=13 N= 50 dBV=12 del=14 qd=0 blks=159 PROVED_LO=41.828434694032 (claimed=41.828434196087) d1_c11=9.15e-16 minPiv=1.85e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N51.hlb1                n=13 N= 51 dBV=12 del=14 qd=0 blks=159 PROVED_LO=43.905421265670 (claimed=43.905420739534) d1_c11=2.25e-13 minPiv=6.56e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N52.hlb1                n=13 N= 52 dBV=12 del=14 qd=0 blks=159 PROVED_LO=46.079047866445 (claimed=46.079047604483) d1_c11=6.20e-16 minPiv=1.27e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N53.hlb1                n=13 N= 53 dBV=12 del=14 qd=0 blks=159 PROVED_LO=48.347210551402 (claimed=48.347210077650) d1_c11=2.18e-13 minPiv=1.13e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N54.hlb1                n=13 N= 54 dBV=12 del=14 qd=0 blks=159 PROVED_LO=50.699582080315 (claimed=50.699582060634) d1_c11=2.81e-17 minPiv=2.02e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N55.hlb1                n=13 N= 55 dBV=12 del=14 qd=0 blks=159 PROVED_LO=53.176628156834 (claimed=53.176627774182) d1_c11=3.09e-13 minPiv=6.39e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N56.hlb1                n=13 N= 56 dBV=12 del=14 qd=0 blks=159 PROVED_LO=55.767347541583 (claimed=55.767347135217) d1_c11=3.37e-13 minPiv=6.15e-14
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N57.hlb1                n=13 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=58.433982796767 (claimed=58.433982268608) d1_c11=1.71e-13 minPiv=2.96e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N58.hlb1                n=13 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=61.187183391971 (claimed=61.187182645503) d1_c11=8.65e-14 minPiv=3.50e-14
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N59.hlb1                n=13 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=64.004613769911 (claimed=64.004612869757) d1_c11=1.14e-14 minPiv=4.46e-14
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N60.hlb1                n=13 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=66.876786089767 (claimed=66.876785110675) d1_c11=1.20e-14 minPiv=1.47e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N61.hlb1                n=13 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=69.802753446565 (claimed=69.802752782863) d1_c11=9.12e-16 minPiv=7.15e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N62.hlb1                n=13 N= 62 dBV=12 del=14 qd=0 blks=159 PROVED_LO=72.782502583029 (claimed=72.782502299340) d1_c11=7.21e-16 minPiv=5.44e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N63.hlb1                n=13 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=75.816259348608 (claimed=75.816259096577) d1_c11=5.41e-16 minPiv=2.08e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n13_N64.hlb1                n=13 N= 64 dBV=12 del=14 qd=0 blks=159 PROVED_LO=78.904012431304 (claimed=78.904012191897) d1_c11=0.00e+00 minPiv=2.17e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N55.hlb1                n=14 N= 55 dBV=12 del=14 qd=0 blks=159 PROVED_LO=37.099174431962 (claimed=37.099174419942) d1_c11=3.82e-11 minPiv=5.24e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N56.hlb1                n=14 N= 56 dBV=12 del=14 qd=0 blks=159 PROVED_LO=38.769053128422 (claimed=38.769053033296) d1_c11=8.64e-14 minPiv=1.18e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N57.hlb1                n=14 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=40.520176111617 (claimed=40.520175764431) d1_c11=9.90e-16 minPiv=5.79e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N58.hlb1                n=14 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=42.349723150610 (claimed=42.349722629561) d1_c11=8.72e-14 minPiv=3.84e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N59.hlb1                n=14 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=44.260882162664 (claimed=44.260882050457) d1_c11=8.88e-16 minPiv=9.24e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N60.hlb1                n=14 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=46.291874192638 (claimed=46.291874015581) d1_c11=1.91e-13 minPiv=2.77e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N61.hlb1                n=14 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=48.404156783800 (claimed=48.404156639293) d1_c11=1.18e-13 minPiv=1.28e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N62.hlb1                n=14 N= 62 dBV=12 del=14 qd=0 blks=159 PROVED_LO=50.558784644583 (claimed=50.558784569211) d1_c11=0.00e+00 minPiv=1.45e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n14_N63.hlb1                n=14 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=52.739874895272 (claimed=52.739874814022) d1_c11=0.00e+00 minPiv=1.95e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n15_N112.hlb1               n=15 N=112 dBV=12 del=14 qd=0 blks=159 PROVED_LO=159.077054229339 (claimed=159.077046469859) d1_c11=9.63e-16 minPiv=2.54e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n15_N59.hlb1                n=15 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=31.034425406621 (claimed=31.034425406590) d1_c11=3.25e-12 minPiv=5.08e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n15_N60.hlb1                n=15 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=32.272167056887 (claimed=32.272167015001) d1_c11=6.58e-16 minPiv=2.27e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n15_N61.hlb1                n=15 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=33.563252712761 (claimed=33.563252698515) d1_c11=1.60e-12 minPiv=3.80e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n15_N62.hlb1                n=15 N= 62 dBV=12 del=14 qd=0 blks=159 PROVED_LO=34.943598037234 (claimed=34.943598037200) d1_c11=0.00e+00 minPiv=2.44e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n15_N63.hlb1                n=15 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=36.403139178542 (claimed=36.403139113072) d1_c11=6.04e-12 minPiv=9.40e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n15_N64.hlb1                n=15 N= 64 dBV=12 del=14 qd=0 blks=159 PROVED_LO=37.968917219217 (claimed=37.968917208233) d1_c11=9.45e-16 minPiv=1.07e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n16_N256.hlb1               n=16 N=256 dBV=12 del=14 qd=0 blks=159 PROVED_LO=858.919739199160 (claimed=858.919500566321) d1_c11=3.68e-13 minPiv=6.15e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n16_N63.hlb1                n=16 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=25.733351281927 (claimed=25.733351174385) d1_c11=3.32e-12 minPiv=7.18e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n16_N64.hlb1                n=16 N= 64 dBV=12 del=14 qd=0 blks=159 PROVED_LO=26.698408858558 (claimed=26.698408837484) d1_c11=2.96e-16 minPiv=2.47e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N100.hlb1                n= 4 N=100 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3670.562332406475 (claimed=3670.562299382734) d1_c11=0.00e+00 minPiv=6.97e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N101.hlb1                n= 4 N=101 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3748.670635397590 (claimed=3748.670604979404) d1_c11=0.00e+00 minPiv=1.40e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N102.hlb1                n= 4 N=102 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3827.623243519743 (claimed=3827.623210330000) d1_c11=4.97e-16 minPiv=8.71e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N103.hlb1                n= 4 N=103 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3907.429451477177 (claimed=3907.429410247066) d1_c11=0.00e+00 minPiv=1.06e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N104.hlb1                n= 4 N=104 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3988.193099653774 (claimed=3988.193058594659) d1_c11=0.00e+00 minPiv=1.93e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N105.hlb1                n= 4 N=105 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4069.852158297244 (claimed=4069.852112741349) d1_c11=0.00e+00 minPiv=1.96e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N106.hlb1                n= 4 N=106 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4152.357252650557 (claimed=4152.357208929750) d1_c11=0.00e+00 minPiv=5.42e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N107.hlb1                n= 4 N=107 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4235.704607630913 (claimed=4235.704557747249) d1_c11=0.00e+00 minPiv=1.81e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N108.hlb1                n= 4 N=108 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4319.891667030947 (claimed=4319.891627542763) d1_c11=0.00e+00 minPiv=4.59e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N109.hlb1                n= 4 N=109 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4404.912546345449 (claimed=4404.912508899686) d1_c11=0.00e+00 minPiv=1.65e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N110.hlb1                n= 4 N=110 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4490.766750775381 (claimed=4490.766723676926) d1_c11=0.00e+00 minPiv=3.86e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N111.hlb1                n= 4 N=111 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4577.454039669785 (claimed=4577.454021871769) d1_c11=0.00e+00 minPiv=4.91e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N112.hlb1                n= 4 N=112 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4664.971741811270 (claimed=4664.971736099739) d1_c11=0.00e+00 minPiv=6.57e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N113.hlb1                n= 4 N=113 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4753.320416528308 (claimed=4753.320407268859) d1_c11=0.00e+00 minPiv=1.02e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N114.hlb1                n= 4 N=114 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4842.497791595934 (claimed=4842.497789397107) d1_c11=0.00e+00 minPiv=7.74e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N115.hlb1                n= 4 N=115 dBV=12 del=14 qd=0 blks=159 PROVED_LO=4932.505100697860 (claimed=4932.505095239267) d1_c11=0.00e+00 minPiv=3.85e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N116.hlb1                n= 4 N=116 dBV=12 del=14 qd=0 blks=159 PROVED_LO=5023.341061407386 (claimed=5023.341060479052) d1_c11=0.00e+00 minPiv=8.73e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N117.hlb1                n= 4 N=117 dBV=12 del=14 qd=0 blks=159 PROVED_LO=5115.005869115467 (claimed=5115.005868693907) d1_c11=0.00e+00 minPiv=6.64e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N118.hlb1                n= 4 N=118 dBV=12 del=14 qd=0 blks=159 PROVED_LO=5207.502078794570 (claimed=5207.502073516805) d1_c11=0.00e+00 minPiv=3.62e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N119.hlb1                n= 4 N=119 dBV=12 del=14 qd=0 blks=159 PROVED_LO=5300.827158761734 (claimed=5300.827157322153) d1_c11=0.00e+00 minPiv=6.04e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N123.hlb1                n= 4 N=123 dBV=12 del=14 qd=0 blks=159 PROVED_LO=5683.884007348843 (claimed=5683.884002296059) d1_c11=0.00e+00 minPiv=6.94e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N124.hlb1                n= 4 N=124 dBV=12 del=14 qd=0 blks=159 PROVED_LO=5781.885880025289 (claimed=5781.885875715157) d1_c11=0.00e+00 minPiv=3.13e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N125.hlb1                n= 4 N=125 dBV=12 del=14 qd=0 blks=159 PROVED_LO=5880.748318947971 (claimed=5880.748271654047) d1_c11=0.00e+00 minPiv=4.77e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N126.hlb1                n= 4 N=126 dBV=12 del=14 qd=0 blks=159 PROVED_LO=5980.458877569591 (claimed=5980.458864050061) d1_c11=0.00e+00 minPiv=1.29e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N127.hlb1                n= 4 N=127 dBV=12 del=14 qd=0 blks=159 PROVED_LO=6081.020671388097 (claimed=6081.020612105188) d1_c11=0.00e+00 minPiv=6.13e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N128.hlb1                n= 4 N=128 dBV=12 del=14 qd=0 blks=159 PROVED_LO=6182.434394712438 (claimed=6182.434290752376) d1_c11=0.00e+00 minPiv=8.21e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N27.hlb1                 n= 4 N= 27 dBV=12 del=14 qd=0 blks=159 PROVED_LO=216.893694396456 (claimed=216.893694356525) d1_c11=9.68e-16 minPiv=5.73e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N28.hlb1                 n= 4 N= 28 dBV=12 del=14 qd=0 blks=159 PROVED_LO=235.060278802005 (claimed=235.060278796385) d1_c11=7.05e-16 minPiv=1.59e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N29.hlb1                 n= 4 N= 29 dBV=12 del=14 qd=0 blks=159 PROVED_LO=254.003108559089 (claimed=254.003108559073) d1_c11=8.30e-16 minPiv=5.99e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N30.hlb1                 n= 4 N= 30 dBV=12 del=14 qd=0 blks=159 PROVED_LO=273.725682483073 (claimed=273.725682483058) d1_c11=0.00e+00 minPiv=2.39e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N31.hlb1                 n= 4 N= 31 dBV=12 del=14 qd=0 blks=159 PROVED_LO=294.205897319905 (claimed=294.205897319885) d1_c11=9.14e-16 minPiv=1.24e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N32.hlb1                 n= 4 N= 32 dBV=12 del=14 qd=0 blks=159 PROVED_LO=315.425655414518 (claimed=315.425655414436) d1_c11=9.15e-16 minPiv=4.75e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N33.hlb1                 n= 4 N= 33 dBV=12 del=14 qd=0 blks=159 PROVED_LO=337.403211249676 (claimed=337.403211249676) d1_c11=0.00e+00 minPiv=1.17e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N35.hlb1                 n= 4 N= 35 dBV=12 del=14 qd=0 blks=159 PROVED_LO=383.990770225097 (claimed=383.990770225097) d1_c11=0.00e+00 minPiv=6.76e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N36.hlb1                 n= 4 N= 36 dBV=12 del=14 qd=0 blks=159 PROVED_LO=408.475097134948 (claimed=408.475097134948) d1_c11=0.00e+00 minPiv=9.94e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N38.hlb1                 n= 4 N= 38 dBV=12 del=14 qd=0 blks=159 PROVED_LO=459.683613759988 (claimed=459.683613759984) d1_c11=0.00e+00 minPiv=2.36e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N39.hlb1                 n= 4 N= 39 dBV=12 del=14 qd=0 blks=159 PROVED_LO=486.419714642666 (claimed=486.419714640617) d1_c11=6.32e-16 minPiv=1.41e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N40.hlb1                 n= 4 N= 40 dBV=12 del=14 qd=0 blks=159 PROVED_LO=513.925414644171 (claimed=513.925414348083) d1_c11=9.07e-16 minPiv=1.99e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N41.hlb1                 n= 4 N= 41 dBV=12 del=14 qd=0 blks=159 PROVED_LO=542.224124393228 (claimed=542.224123530380) d1_c11=9.72e-16 minPiv=1.82e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N42.hlb1                 n= 4 N= 42 dBV=12 del=14 qd=0 blks=159 PROVED_LO=571.346114837663 (claimed=571.346113498607) d1_c11=2.10e-16 minPiv=7.01e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N43.hlb1                 n= 4 N= 43 dBV=12 del=14 qd=0 blks=159 PROVED_LO=601.304410842838 (claimed=601.304410168804) d1_c11=2.15e-16 minPiv=1.44e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N44.hlb1                 n= 4 N= 44 dBV=12 del=14 qd=0 blks=159 PROVED_LO=632.160613924355 (claimed=632.160612784729) d1_c11=0.00e+00 minPiv=2.97e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N45.hlb1                 n= 4 N= 45 dBV=12 del=14 qd=0 blks=159 PROVED_LO=663.906486810171 (claimed=663.906486805354) d1_c11=8.46e-16 minPiv=8.31e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N46.hlb1                 n= 4 N= 46 dBV=12 del=14 qd=0 blks=159 PROVED_LO=696.410209581942 (claimed=696.410209581888) d1_c11=0.00e+00 minPiv=5.72e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N47.hlb1                 n= 4 N= 47 dBV=12 del=14 qd=0 blks=159 PROVED_LO=729.675645428664 (claimed=729.675645428664) d1_c11=0.00e+00 minPiv=1.24e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N48.hlb1                 n= 4 N= 48 dBV=12 del=14 qd=0 blks=159 PROVED_LO=763.710301309046 (claimed=763.710301309045) d1_c11=0.00e+00 minPiv=9.28e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N49.hlb1                 n= 4 N= 49 dBV=12 del=14 qd=0 blks=159 PROVED_LO=798.524621677475 (claimed=798.524621677408) d1_c11=0.00e+00 minPiv=3.33e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N50.hlb1                 n= 4 N= 50 dBV=12 del=14 qd=0 blks=159 PROVED_LO=834.128453150837 (claimed=834.128453150779) d1_c11=0.00e+00 minPiv=2.28e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N51.hlb1                 n= 4 N= 51 dBV=12 del=14 qd=0 blks=159 PROVED_LO=870.525515830220 (claimed=870.525515830210) d1_c11=0.00e+00 minPiv=1.24e-08
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N52.hlb1                 n= 4 N= 52 dBV=12 del=14 qd=0 blks=159 PROVED_LO=907.723164643842 (claimed=907.723161378825) d1_c11=5.65e-16 minPiv=4.16e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N53.hlb1                 n= 4 N= 53 dBV=12 del=14 qd=0 blks=159 PROVED_LO=945.764956949286 (claimed=945.764956949212) d1_c11=0.00e+00 minPiv=8.34e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N54.hlb1                 n= 4 N= 54 dBV=12 del=14 qd=0 blks=159 PROVED_LO=984.674276477048 (claimed=984.674276477048) d1_c11=0.00e+00 minPiv=5.34e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N55.hlb1                 n= 4 N= 55 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1024.406256819056 (claimed=1024.406256819056) d1_c11=0.00e+00 minPiv=1.03e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N56.hlb1                 n= 4 N= 56 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1064.952392925979 (claimed=1064.952392925979) d1_c11=0.00e+00 minPiv=5.51e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N57.hlb1                 n= 4 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1106.278644103539 (claimed=1106.278644103521) d1_c11=0.00e+00 minPiv=1.66e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N58.hlb1                 n= 4 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1148.425339593053 (claimed=1148.425339593053) d1_c11=0.00e+00 minPiv=2.55e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N59.hlb1                 n= 4 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1191.363064410823 (claimed=1191.363064052589) d1_c11=0.00e+00 minPiv=2.42e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N60.hlb1                 n= 4 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1235.106198706341 (claimed=1235.106193547859) d1_c11=0.00e+00 minPiv=7.01e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N61.hlb1                 n= 4 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1279.663526145878 (claimed=1279.663521030035) d1_c11=0.00e+00 minPiv=3.74e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N62.hlb1                 n= 4 N= 62 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1325.071575279161 (claimed=1325.071571255170) d1_c11=0.00e+00 minPiv=2.06e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N63.hlb1                 n= 4 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1371.406419179811 (claimed=1371.406418412049) d1_c11=0.00e+00 minPiv=3.87e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N64.hlb1                 n= 4 N= 64 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1418.618905890312 (claimed=1418.618904653415) d1_c11=0.00e+00 minPiv=1.11e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N65.hlb1                 n= 4 N= 65 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1466.638273937027 (claimed=1466.638273434191) d1_c11=0.00e+00 minPiv=3.13e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N66.hlb1                 n= 4 N= 66 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1515.450341507852 (claimed=1515.450341507851) d1_c11=0.00e+00 minPiv=3.48e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N67.hlb1                 n= 4 N= 67 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1565.055748433235 (claimed=1565.055748231692) d1_c11=0.00e+00 minPiv=1.42e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N68.hlb1                 n= 4 N= 68 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1615.451904112389 (claimed=1615.451903520837) d1_c11=8.74e-16 minPiv=3.34e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N69.hlb1                 n= 4 N= 69 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1666.651841185644 (claimed=1666.651841185549) d1_c11=0.00e+00 minPiv=3.17e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N70.hlb1                 n= 4 N= 70 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1718.653859154150 (claimed=1718.653859154149) d1_c11=0.00e+00 minPiv=1.72e-08
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N71.hlb1                 n= 4 N= 71 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1771.474617170419 (claimed=1771.474617072669) d1_c11=0.00e+00 minPiv=8.55e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N72.hlb1                 n= 4 N= 72 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1825.126843045325 (claimed=1825.126841498358) d1_c11=0.00e+00 minPiv=6.19e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N73.hlb1                 n= 4 N= 73 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1879.612858995647 (claimed=1879.612857146938) d1_c11=0.00e+00 minPiv=6.37e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N74.hlb1                 n= 4 N= 74 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1934.925321556067 (claimed=1934.925321556066) d1_c11=0.00e+00 minPiv=3.15e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N75.hlb1                 n= 4 N= 75 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1991.060667724845 (claimed=1991.060667692770) d1_c11=0.00e+00 minPiv=2.13e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N76.hlb1                 n= 4 N= 76 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2048.042337179168 (claimed=2048.042325541414) d1_c11=0.00e+00 minPiv=1.48e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N77.hlb1                 n= 4 N= 77 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2106.072786175263 (claimed=2106.072786175262) d1_c11=0.00e+00 minPiv=4.41e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N78.hlb1                 n= 4 N= 78 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2164.988701299136 (claimed=2164.988701299134) d1_c11=0.00e+00 minPiv=2.97e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N79.hlb1                 n= 4 N= 79 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2224.703751302219 (claimed=2224.703751302218) d1_c11=0.00e+00 minPiv=4.43e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N80.hlb1                 n= 4 N= 80 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2285.221147899335 (claimed=2285.221147785341) d1_c11=0.00e+00 minPiv=1.77e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N81.hlb1                 n= 4 N= 81 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2346.550087433535 (claimed=2346.550087433534) d1_c11=0.00e+00 minPiv=1.29e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N82.hlb1                 n= 4 N= 82 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2408.687338933834 (claimed=2408.687338550328) d1_c11=0.00e+00 minPiv=9.81e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N83.hlb1                 n= 4 N= 83 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2471.641413791575 (claimed=2471.641413551595) d1_c11=0.00e+00 minPiv=5.97e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N84.hlb1                 n= 4 N= 84 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2535.426246357943 (claimed=2535.426246357660) d1_c11=0.00e+00 minPiv=5.12e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N85.hlb1                 n= 4 N= 85 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2600.047356410567 (claimed=2600.047355220463) d1_c11=0.00e+00 minPiv=2.88e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N86.hlb1                 n= 4 N= 86 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2665.503150285877 (claimed=2665.503149220452) d1_c11=0.00e+00 minPiv=1.51e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N87.hlb1                 n= 4 N= 87 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2731.795141227447 (claimed=2731.795140284811) d1_c11=0.00e+00 minPiv=2.31e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N88.hlb1                 n= 4 N= 88 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2798.928841694333 (claimed=2798.928837736286) d1_c11=0.00e+00 minPiv=8.37e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N89.hlb1                 n= 4 N= 89 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2866.913219496201 (claimed=2866.913216744793) d1_c11=0.00e+00 minPiv=5.43e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N90.hlb1                 n= 4 N= 90 dBV=12 del=14 qd=0 blks=159 PROVED_LO=2935.757067047648 (claimed=2935.757059828222) d1_c11=0.00e+00 minPiv=6.70e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N91.hlb1                 n= 4 N= 91 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3005.461999113430 (claimed=3005.461985102506) d1_c11=0.00e+00 minPiv=5.22e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N92.hlb1                 n= 4 N= 92 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3076.010779972116 (claimed=3076.010770147032) d1_c11=0.00e+00 minPiv=1.55e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N93.hlb1                 n= 4 N= 93 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3147.396236554749 (claimed=3147.396233729705) d1_c11=0.00e+00 minPiv=1.48e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N94.hlb1                 n= 4 N= 94 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3219.621040327655 (claimed=3219.621036694047) d1_c11=0.00e+00 minPiv=1.81e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N95.hlb1                 n= 4 N= 95 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3292.686228467953 (claimed=3292.686206689959) d1_c11=0.00e+00 minPiv=8.01e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N96.hlb1                 n= 4 N= 96 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3366.588934127825 (claimed=3366.588929666684) d1_c11=0.00e+00 minPiv=8.48e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N97.hlb1                 n= 4 N= 97 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3441.327968096683 (claimed=3441.327938354644) d1_c11=0.00e+00 minPiv=9.35e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N98.hlb1                 n= 4 N= 98 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3516.902114252837 (claimed=3516.902089303810) d1_c11=0.00e+00 minPiv=1.74e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n4_N99.hlb1                 n= 4 N= 99 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3593.314504986818 (claimed=3593.314502430388) d1_c11=0.00e+00 minPiv=6.02e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N39.hlb1                 n= 5 N= 39 dBV=12 del=14 qd=0 blks=159 PROVED_LO=363.005977149802 (claimed=363.005976203777) d1_c11=9.74e-16 minPiv=9.92e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N41.hlb1                 n= 5 N= 41 dBV=12 del=14 qd=0 blks=159 PROVED_LO=405.946047804265 (claimed=405.946047542338) d1_c11=4.63e-16 minPiv=1.80e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N42.hlb1                 n= 5 N= 42 dBV=12 del=14 qd=0 blks=159 PROVED_LO=428.375748050922 (claimed=428.375747900648) d1_c11=0.00e+00 minPiv=6.53e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N43.hlb1                 n= 5 N= 43 dBV=12 del=14 qd=0 blks=159 PROVED_LO=451.471440283180 (claimed=451.471439928672) d1_c11=8.52e-16 minPiv=5.02e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N44.hlb1                 n= 5 N= 44 dBV=12 del=14 qd=0 blks=159 PROVED_LO=475.254840010771 (claimed=475.254839618568) d1_c11=7.79e-16 minPiv=1.35e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N45.hlb1                 n= 5 N= 45 dBV=12 del=14 qd=0 blks=159 PROVED_LO=499.725715313385 (claimed=499.725714983571) d1_c11=0.00e+00 minPiv=1.57e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N46.hlb1                 n= 5 N= 46 dBV=12 del=14 qd=0 blks=159 PROVED_LO=524.872777448078 (claimed=524.872776972594) d1_c11=7.05e-16 minPiv=1.45e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N47.hlb1                 n= 5 N= 47 dBV=12 del=14 qd=0 blks=159 PROVED_LO=550.669372730816 (claimed=550.669372194599) d1_c11=8.90e-16 minPiv=6.17e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N48.hlb1                 n= 5 N= 48 dBV=12 del=14 qd=0 blks=159 PROVED_LO=577.099229145781 (claimed=577.099228528588) d1_c11=6.68e-17 minPiv=8.31e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N49.hlb1                 n= 5 N= 49 dBV=12 del=14 qd=0 blks=159 PROVED_LO=604.159931664535 (claimed=604.159930258203) d1_c11=3.00e-16 minPiv=1.36e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N50.hlb1                 n= 5 N= 50 dBV=12 del=14 qd=0 blks=159 PROVED_LO=631.864699389533 (claimed=631.864698624306) d1_c11=8.04e-16 minPiv=1.00e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N51.hlb1                 n= 5 N= 51 dBV=12 del=14 qd=0 blks=159 PROVED_LO=660.223273692862 (claimed=660.223273127546) d1_c11=0.00e+00 minPiv=6.50e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N52.hlb1                 n= 5 N= 52 dBV=12 del=14 qd=0 blks=159 PROVED_LO=689.230580947672 (claimed=689.230580732105) d1_c11=0.00e+00 minPiv=9.99e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N53.hlb1                 n= 5 N= 53 dBV=12 del=14 qd=0 blks=159 PROVED_LO=718.873876604319 (claimed=718.873876243447) d1_c11=3.21e-16 minPiv=4.71e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N54.hlb1                 n= 5 N= 54 dBV=12 del=14 qd=0 blks=159 PROVED_LO=749.158566463054 (claimed=749.158566462946) d1_c11=0.00e+00 minPiv=5.74e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N55.hlb1                 n= 5 N= 55 dBV=12 del=14 qd=0 blks=159 PROVED_LO=780.095737990424 (claimed=780.095737858840) d1_c11=0.00e+00 minPiv=4.62e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N56.hlb1                 n= 5 N= 56 dBV=12 del=14 qd=0 blks=159 PROVED_LO=811.733858116221 (claimed=811.733856968959) d1_c11=5.67e-16 minPiv=6.80e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N57.hlb1                 n= 5 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=844.126356690930 (claimed=844.126352644926) d1_c11=8.58e-16 minPiv=8.22e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N58.hlb1                 n= 5 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=877.329311806285 (claimed=877.329303289049) d1_c11=4.80e-16 minPiv=2.75e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N59.hlb1                 n= 5 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=911.265057325318 (claimed=911.265049797216) d1_c11=0.00e+00 minPiv=2.24e-09
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N61.hlb1                 n= 5 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=981.156022449545 (claimed=981.156013017217) d1_c11=3.86e-16 minPiv=8.37e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N62.hlb1                 n= 5 N= 62 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1017.075295715169 (claimed=1017.075288092310) d1_c11=0.00e+00 minPiv=6.76e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N63.hlb1                 n= 5 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1053.637752903396 (claimed=1053.637748247059) d1_c11=3.86e-16 minPiv=6.07e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n5_N64.hlb1                 n= 5 N= 64 dBV=12 del=14 qd=0 blks=159 PROVED_LO=1090.845809680802 (claimed=1090.845807213254) d1_c11=0.00e+00 minPiv=5.72e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N126.hlb1                n= 6 N=126 dBV=12 del=14 qd=0 blks=159 PROVED_LO=3683.806035269663 (claimed=3683.805992905300) d1_c11=2.83e-16 minPiv=4.77e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N43.hlb1                 n= 6 N= 43 dBV=12 del=14 qd=0 blks=159 PROVED_LO=328.428956294257 (claimed=328.428956294232) d1_c11=0.00e+00 minPiv=2.54e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N55.hlb1                 n= 6 N= 55 dBV=12 del=14 qd=0 blks=159 PROVED_LO=579.773151582078 (claimed=579.773150558021) d1_c11=1.18e-16 minPiv=6.69e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N56.hlb1                 n= 6 N= 56 dBV=12 del=14 qd=0 blks=159 PROVED_LO=603.883375416545 (claimed=603.883374157297) d1_c11=8.09e-16 minPiv=3.69e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N57.hlb1                 n= 6 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=628.496543780046 (claimed=628.496537773030) d1_c11=0.00e+00 minPiv=1.48e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N58.hlb1                 n= 6 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=653.633682905576 (claimed=653.633678819215) d1_c11=9.48e-16 minPiv=4.38e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N59.hlb1                 n= 6 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=679.191011062206 (claimed=679.191010269383) d1_c11=0.00e+00 minPiv=5.63e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N60.hlb1                 n= 6 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=705.528378336418 (claimed=705.528373990545) d1_c11=9.93e-16 minPiv=4.43e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N61.hlb1                 n= 6 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=732.298520231060 (claimed=732.298514694497) d1_c11=9.74e-16 minPiv=2.96e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N62.hlb1                 n= 6 N= 62 dBV=12 del=14 qd=0 blks=159 PROVED_LO=759.620559527000 (claimed=759.620555234046) d1_c11=8.98e-16 minPiv=3.42e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N63.hlb1                 n= 6 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=787.516901768209 (claimed=787.516895902733) d1_c11=7.05e-16 minPiv=1.89e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n6_N64.hlb1                 n= 6 N= 64 dBV=12 del=14 qd=0 blks=159 PROVED_LO=815.992317205604 (claimed=815.992310269763) d1_c11=9.73e-16 minPiv=9.31e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n7_N182.hlb1                n= 7 N=182 dBV=12 del=14 qd=0 blks=159 PROVED_LO=6331.915542132369 (claimed=6331.915305660382) d1_c11=0.00e+00 minPiv=5.03e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n7_N57.hlb1                 n= 7 N= 57 dBV=12 del=14 qd=0 blks=159 PROVED_LO=453.602297393914 (claimed=453.602297055152) d1_c11=3.10e-16 minPiv=7.32e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n7_N58.hlb1                 n= 7 N= 58 dBV=12 del=14 qd=0 blks=159 PROVED_LO=473.216570052012 (claimed=473.216567759589) d1_c11=1.63e-14 minPiv=2.39e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n7_N59.hlb1                 n= 7 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=493.174451453030 (claimed=493.174446724941) d1_c11=9.76e-16 minPiv=5.29e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n7_N60.hlb1                 n= 7 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=513.489088886726 (claimed=513.489082995649) d1_c11=4.17e-16 minPiv=3.69e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n7_N61.hlb1                 n= 7 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=534.187777641671 (claimed=534.187770565678) d1_c11=8.82e-16 minPiv=2.87e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n8_N40.hlb1                 n= 8 N= 40 dBV=12 del=14 qd=0 blks=159 PROVED_LO=142.032254466579 (claimed=142.032254284777) d1_c11=4.94e-16 minPiv=2.58e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n8_N59.hlb1                 n= 8 N= 59 dBV=12 del=14 qd=0 blks=159 PROVED_LO=358.752312500584 (claimed=358.752311080590) d1_c11=2.49e-16 minPiv=2.43e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n8_N61.hlb1                 n= 8 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=387.549545289171 (claimed=387.549544042639) d1_c11=9.96e-16 minPiv=3.38e-15
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n8_N62.hlb1                 n= 8 N= 62 dBV=12 del=14 qd=0 blks=159 PROVED_LO=402.390788423452 (claimed=402.390787181765) d1_c11=9.40e-16 minPiv=5.62e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n8_N63.hlb1                 n= 8 N= 63 dBV=12 del=14 qd=0 blks=159 PROVED_LO=417.485041364108 (claimed=417.485040223339) d1_c11=9.97e-16 minPiv=1.28e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n8_N64.hlb1                 n= 8 N= 64 dBV=12 del=14 qd=0 blks=159 PROVED_LO=432.856601928330 (claimed=432.856601184240) d1_c11=9.89e-16 minPiv=3.42e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n8_N72.hlb1                 n= 8 N= 72 dBV=12 del=14 qd=0 blks=159 PROVED_LO=565.030045394444 (claimed=565.030045394325) d1_c11=0.00e+00 minPiv=3.44e-11
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N40.hlb1                 n= 9 N= 40 dBV=12 del=14 qd=0 blks=159 PROVED_LO=101.058169582944 (claimed=101.058169076748) d1_c11=3.06e-14 minPiv=2.21e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N41.hlb1                 n= 9 N= 41 dBV=12 del=14 qd=0 blks=159 PROVED_LO=107.262654100363 (claimed=107.262653653292) d1_c11=9.96e-16 minPiv=7.61e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N42.hlb1                 n= 9 N= 42 dBV=12 del=14 qd=0 blks=159 PROVED_LO=113.622390624025 (claimed=113.622390144091) d1_c11=9.68e-16 minPiv=1.25e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N43.hlb1                 n= 9 N= 43 dBV=12 del=14 qd=0 blks=159 PROVED_LO=120.143794346573 (claimed=120.143793819909) d1_c11=9.96e-16 minPiv=1.76e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N44.hlb1                 n= 9 N= 44 dBV=12 del=14 qd=0 blks=159 PROVED_LO=126.842806082646 (claimed=126.842805781656) d1_c11=4.90e-16 minPiv=1.25e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N45.hlb1                 n= 9 N= 45 dBV=12 del=14 qd=0 blks=159 PROVED_LO=133.741419976354 (claimed=133.741419853294) d1_c11=6.26e-16 minPiv=1.10e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N46.hlb1                 n= 9 N= 46 dBV=12 del=14 qd=0 blks=159 PROVED_LO=140.869574043733 (claimed=140.869574043678) d1_c11=0.00e+00 minPiv=2.16e-10
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N47.hlb1                 n= 9 N= 47 dBV=12 del=14 qd=0 blks=159 PROVED_LO=148.383094837236 (claimed=148.383094689629) d1_c11=9.84e-16 minPiv=8.49e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N48.hlb1                 n= 9 N= 48 dBV=12 del=14 qd=0 blks=159 PROVED_LO=156.186959805113 (claimed=156.186959624863) d1_c11=9.78e-16 minPiv=7.09e-15
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N49.hlb1                 n= 9 N= 49 dBV=12 del=14 qd=0 blks=159 PROVED_LO=164.221756512299 (claimed=164.221756273285) d1_c11=8.19e-16 minPiv=1.25e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N50.hlb1                 n= 9 N= 50 dBV=12 del=14 qd=0 blks=159 PROVED_LO=172.478992863418 (claimed=172.478992580531) d1_c11=9.48e-16 minPiv=7.75e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N60.hlb1                 n= 9 N= 60 dBV=12 del=14 qd=0 blks=159 PROVED_LO=267.533574260031 (claimed=267.533569666989) d1_c11=1.03e-15 minPiv=2.49e-13
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N61.hlb1                 n= 9 N= 61 dBV=12 del=14 qd=0 blks=159 PROVED_LO=278.282377599261 (claimed=278.282372820668) d1_c11=9.74e-16 minPiv=8.53e-12
+[VERIFIED-C11-HLB1] /rt/cfs1/w19_n9_N96.hlb1                 n= 9 N= 96 dBV=12 del=14 qd=0 blks=159 PROVED_LO=805.659774152329 (claimed=805.659766639674) d1_c11=9.96e-16 minPiv=1.28e-13

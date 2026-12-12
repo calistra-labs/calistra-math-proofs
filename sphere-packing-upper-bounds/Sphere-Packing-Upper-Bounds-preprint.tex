@@ -1,0 +1,92 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.82in,right=0.82in,top=0.72in,bottom=0.76in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,graphicx}
+\usepackage{xurl,hyperref}
+\emergencystretch=2.5em
+\definecolor{ink}{HTML}{20475A}
+\hypersetup{colorlinks=true,urlcolor=ink,linkcolor=ink,citecolor=ink,
+  pdfauthor={Chance Kremer},
+  pdftitle={Independently Certified Three-Point Semidefinite Upper Bounds for Sphere Packing Density in Dimensions 10-48}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.42em}
+\setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.05}
+\newcommand{\sect}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\smallskip}
+
+\begin{document}
+{\small\sffamily\color{ink}DISCRETE GEOMETRY \& SPHERE PACKINGS \hfill PREPRINT v1.0 \quad 12 DECEMBER 2026}\par
+\vspace{0.35em}
+{\LARGE\bfseries Independently Certified Three-Point Semidefinite Upper Bounds for Sphere Packing Density in Dimensions \(10\text{--}48\)\par}
+{\large Chance Kremer\par}
+\medskip
+
+\textbf{Abstract.}
+We provide \(37\) self-contained, lossless 106-bit Double-Double three-point Cohn--de~Laat--Salmon semidefinite programming certificates establishing unconditional upper bounds on the Euclidean sphere-packing density \(\Delta_d\) and center density \(\delta_d\) across dimensions \(d \in \{10\text{--}15,\, 17\text{--}23,\, 25\text{--}48\}\), including a multi-shell \(m_r = 2\) certificate at \(d = 10\), together with exact lattice soundness controls for \(E_8\) (\(d = 8\)) and the Leech lattice \(\Lambda_{24}\) (\(d = 24\)). All \(37\) certificates strictly improved the classical Cohn--de~Laat--Salmon (2022) three-point bounds and were incorporated onto Henry Cohn's MIT table prior to subsequent independent improvements by A.~Kravatskiy in December~2026; we archive the complete verified proof set here for permanent reproducibility and as the exact packing-density inputs consumed by our chained unconditional stealth-radius certificates in dimensions \(11\text{--}15\) and \(17\text{--}22\). Following the December~9, 2026 independent certificate review, both standalone zero-dependency strict ISO~C11 verifiers (\texttt{verify\_sp3.c} and \texttt{verify\_sp3\_v2.c}, sharing \texttt{sp3\_gegenbauer\_c11.inc}) were hardened with exact Knuth \texttt{TwoSum}/\texttt{TwoProd} EFT division, outward rounding of cyclic cosine caps and subnormal exponential scaling, and mandatory startup arithmetic self-tests, verifying \(39/39\) certificates and rejecting \(234/234\) active adversarial mutations (\(6\) per witness) with zero failures.
+
+\sect{1\quad Three-Point Linear and Semidefinite Density Formulation}
+For a sphere packing in \(\mathbb{R}^d\) of packing density \(\Delta_d\) and center density \(\delta_d = \Delta_d / \operatorname{vol}(B_d(1))\) (with \(\operatorname{vol}(B_d(1)) = \pi^{d/2}/\Gamma(d/2 + 1)\)), Cohn and Elkies \cite{cohn_elkies} established two-point linear programming upper bounds via radial Schwartz functions, which Cohn, de~Laat, and Salmon \cite{cohn_delaat_salmon} extended to three-point semidefinite programming by coupling radial Laguerre--Gaussian pair terms \(f(x) = p(2\pi |x|^2) e^{-\pi |x|^2}\) with rotationally invariant three-point kernels supported on pair-distance shells \(r_1, \dots, r_{m_r}\).
+
+Each certificate in \texttt{sphere-packing-upper-bounds} (\texttt{calistra-sp3-cds-v1}) encodes lossless ASCII IEEE-754 hexadecimal Double-Double coefficients for: (i) the radial pair polynomial \(f\), (ii) the positive-semidefinite angular-shell Gram matrices \(Q_k \succ 0\), (iii) the cyclic three-point shell kernel parameters (single-shell \(m_r = 1\) for \(d \ne 10\); two-shell \(m_r = 2\) at \(d = 10\)), and (iv) exact hexadecimal upper endpoints for both \(\Delta_d\) and \(\delta_d\).
+
+\textbf{Historical baseline and live-table status.} All \(37\) certificates strictly lowered the Cohn--de~Laat--Salmon (2022) bounds across \(37\) of the \(39\) open dimensions in \(10 \le d \le 48\) (excluding \(d=16\) and \(d=24\), where \(\Lambda_{24}\) is exact \cite{ckmrv}), and were posted on Henry Cohn's MIT Sphere Packing table \cite{cohn_sp}. Subsequently, in December~2026, independent computations by A.~Kravatskiy \cite{kravatskiy_sp} further lowered the live MIT upper bounds in these dimensions (for example, to \(0.1430215929880760\) in \(d=10\) vs.\ our certified \(0.14324016750753729\)). Every bound in Table~\ref{tab:sp39} remains an unconditional, independently machine-checked mathematical theorem \(\Delta_d \le \overline{\Delta}_d\) and \(\delta_d \le \overline{\delta}_d\), and serves directly as the verified real-space packing anchor for our stealth-radius proofs.
+
+\sect{2\quad All 37 Certified Bounds and 2 Exact Controls}
+Table~\ref{tab:sp39} lists the conservative decimal upper bounds and exact binary64 hexadecimal upper endpoints replayed by \texttt{verify\_sp3\_v2.c} across all \(39\) certificates (matching \texttt{replay\_endpoints.tsv}, including the post-December-9-review endpoint \(0.10655615310453395\) at \(d = 11\)).
+
+\begin{table}[ht]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rlll|rlll@{}}\toprule
+\(d\) & Density Upper \(\overline{\Delta}_d\) & Binary64 Hex & Center \(\overline{\delta}_d\) & \(d\) & Density Upper \(\overline{\Delta}_d\) & Binary64 Hex & Center \(\overline{\delta}_d\)\\\midrule
+ 8* & \(0.25367315621546926\) & \texttt{0x1.03c2e557462f3p-2} & \(0.062500898884746\) & 29 & \(3.30800705202632\mathrm{e}{-4}\) & \texttt{0x1.5adea35d8c78ap-12} & \(6.85060303901464\)\\
+10 & \(0.14324016750753729\) & \texttt{0x1.255b19d758f42p-3} & \(0.056169001392721\) & 30 & \(2.37550555962046\mathrm{e}{-4}\) & \texttt{0x1.f22dfbcee0a4fp-13} & \(10.8394581236180\)\\
+11 & \(0.10655615310453395\) & \texttt{0x1.b474398c583c9p-4} & \(0.056555349346788\) & 31 & \(1.72104334049157\mathrm{e}{-4}\) & \texttt{0x1.68edcf8f49426p-13} & \(17.5847423236782\)\\
+12 & \(0.07933898179990374\) & \texttt{0x1.44f8f3c20e71p-4} & \(0.059418253583122\) & 32 & \(1.22402618491648\mathrm{e}{-4}\) & \texttt{0x1.00b267c9a8507p-13} & \(28.4454192561747\)\\
+13 & \(0.05983232174011396\) & \texttt{0x1.ea257923c2e1bp-5} & \(0.065704406352019\) & 33 & \(8.90111369172105\mathrm{e}{-5}\) & \texttt{0x1.7556fb02b0b15p-14} & \(47.7664121238764\)\\
+14 & \(0.04492099070014718\) & \texttt{0x1.6ffe253ec0f0bp-5} & \(0.074960202885795\) & 34 & \(6.31761789104049\mathrm{e}{-5}\) & \texttt{0x1.08fae7d3de5d5p-14} & \(79.4463655537071\)\\
+15 & \(0.03366570281594973\) & \texttt{0x1.13ca1892ec6a1p-5} & \(0.088258738607967\) & 35 & \(4.37378593625655\mathrm{e}{-5}\) & \texttt{0x1.6ee65678b9ddap-15} & \(130.744663889169\)\\
+17 & \(0.01798348702138734\) & \texttt{0x1.26a43627fe58bp-6} & \(0.127559553295016\) & 36 & \(3.04132999633002\mathrm{e}{-5}\) & \texttt{0x1.fe4020f2dd377p-16} & \(219.132532128069\)\\
+18 & \(0.01291600453606945\) & \texttt{0x1.a73b4c89e8701p-7} & \(0.157232517280052\) & 37 & \(2.08879991188937\mathrm{e}{-5}\) & \texttt{0x1.5e7145e985d5cp-16} & \(367.692816569014\)\\
+19 & \(0.00920400137239919\) & \texttt{0x1.2d98c2718274p-7} & \(0.197419247066592\) & 38 & \(1.45026052015657\mathrm{e}{-5}\) & \texttt{0x1.e6a06e1ab5852p-17} & \(631.965055354807\)\\
+20 & \(0.00660803319986476\) & \texttt{0x1.b110667bfb2cep-8} & \(0.256056922935774\) & 39 & \(1.02113765528088\mathrm{e}{-5}\) & \texttt{0x1.56a30e82c56bep-17} & \(1115.72543821659\)\\
+21 & \(0.00482695474361432\) & \texttt{0x1.3c56dcc35a3b6p-8} & \(0.346039335879027\) & 40 & \(7.30408386909432\mathrm{e}{-6}\) & \texttt{0x1.ea2b3493c8b47p-18} & \(2026.24947034487\)\\
+22 & \(0.00357490803239556\) & \texttt{0x1.d492022bb28e9p-9} & \(0.485033786860757\) & 41 & \(5.12481372677602\mathrm{e}{-6}\) & \texttt{0x1.57eba121901b8p-18} & \(3653.88703551981\)\\
+23 & \(0.00259095568062686\) & \texttt{0x1.539a0bd3cd925p-9} & \(0.679923723788474\) & 42 & \(3.61715205032319\mathrm{e}{-6}\) & \texttt{0x1.e57c65e8fd2d2p-19} & \(6707.54121872977\)\\
+24* & \(0.00192999996026811\) & \texttt{0x1.f9f01ad7b0213p-10} & \(1.00022059314435\) & 43 & \(2.60249760738726\mathrm{e}{-6}\) & \texttt{0x1.5d4d230b6e522p-19} & \(12698.6033535422\)\\
+25 & \(0.00135560560154638\) & \texttt{0x1.635d26e650681p-10} & \(1.41544730399710\) & 44 & \(1.82634114027784\mathrm{e}{-6}\) & \texttt{0x1.ea41351ece83bp-20} & \(23716.5380958359\)\\
+26 & \(9.55011306000648\mathrm{e}{-4}\) & \texttt{0x1.f4b3729cd7909p-11} & \(2.04804966684370\) & 45 & \(1.26020376637178\mathrm{e}{-6}\) & \texttt{0x1.52488b1ca491ep-20} & \(44039.1611269195\)\\
+27 & \(6.69223923224193\mathrm{e}{-4}\) & \texttt{0x1.5eddb6e95df2bp-11} & \(3.00272599842229\) & 46 & \(8.71224676240316\mathrm{e}{-7}\) & \texttt{0x1.d3bc352e8b328p-21} & \(82828.0666323280\)\\
+28 & \(4.67273347693842\mathrm{e}{-4}\) & \texttt{0x1.e9f8bbf23a26ep-12} & \(4.46561363118578\) & 47 & \(5.91529137029874\mathrm{e}{-7}\) & \texttt{0x1.3d932542368b4p-21} & \(154629.515708553\)\\
+ & & & & 48 & \(4.06684993719280\mathrm{e}{-7}\) & \texttt{0x1.b4acb848af6f1p-22} & \(295370.333365187\)\\
+\bottomrule\end{tabular}}
+\caption{All \(37\) certified density and center-density upper bounds plus \(E_8\) (\(d=8^*\)) and Leech (\(d=24^*\)) controls (exact replay endpoints from \texttt{verify\_sp3\_v2.c}; full 17-digit decimals and SHA-256 digests in \texttt{replay\_endpoints.tsv}).}
+\label{tab:sp39}
+\end{table}
+
+\sect{3\quad Post-December-9 Independent Arithmetic Rigor Hardening}
+Following the December~9, 2026 review of the interval-arithmetic primitives in \texttt{verify\_sp3.c} and \texttt{verify\_sp3\_v2.c}, both standalone strict ISO~C11 verifiers were audited and hardened across four critical points:
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \textbf{Exact Knuth EFT division (\texttt{ddi\_div}):} Replaced heuristic denominator bounds with exact Knuth \texttt{TwoSum} / Dekker--Veltkamp \texttt{TwoProd} and an exact EFT lower bound \texttt{ddi\_abs\_lo(b)}, eliminating opposite-sign limb cancellation errors.
+\item \textbf{Outward \texttt{iv\_exp\_pt} and \texttt{iv\_log\_pt} bounds:} Hardened exponential and logarithm enclosures against subnormal scaling underflow (specifically tested against the \texttt{16/39} and \texttt{exp(-720)} boundary counterexamples in startup \texttt{--self-test} and verified against 512-bit FLINT/Arb).
+\item \textbf{Outward cyclic cosine cap rounding:} Enforced conservative outward interval rounding on all cyclic triangle boundary constraints and shared the portable Gegenbauer interval evaluator \texttt{sp3\_gegenbauer\_c11.inc}.
+\item \textbf{Active adversarial mutation testing:} Running \texttt{verify\_sp3\_v2} with \texttt{--tamper-test} passes all \(39/39\) valid certificates and rejects all \(234/234\) altered inputs (\(6\) adversarial mutations per file); the legacy single-shell checker \texttt{verify\_sp3.c} independently passes all \(35/35\) supported single-shell files.
+\end{enumerate}
+
+\sect{Reproducibility and Archival Links}
+Compile and verify all \(37\) bounds, \(2\) lattice controls, startup self-tests, and \(234/234\) tamper mutations offline with zero external dependencies beyond \texttt{libc}+\texttt{libm}:
+{\footnotesize\begin{verbatim}
+"$C11_COMPILER" -std=c11 -O2 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off \
+   verify_sp3_v2.c -lm -o verify_sp3_v2
+for w in certs/*.cert.json controls/*.cert.json; do
+  ./verify_sp3_v2 "$w" --tamper-test || exit 1
+done
+\end{verbatim}}
+All \(39\) certificates, both C11 verifiers, \texttt{sp3\_gegenbauer\_c11.inc}, \texttt{replay\_endpoints.tsv}, and SHA-256 digests are archived at \url{https://github.com/calistra-labs/calistra-math-proofs/tree/main/sphere-packing-upper-bounds} and GitHub Release \texttt{sphere-packing-37ub-v1}.
+
+{\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\bibitem{cohn_elkies} H.~Cohn and N.~Elkies, \emph{New upper bounds on sphere packings I}, Ann.\ of Math.\ (2) \textbf{157} (2003), 689--714.
+\bibitem{cohn_delaat_salmon} H.~Cohn, D.~de~Laat, and A.~Salmon, \emph{Three-point bounds for sphere packing}, preprint, 2022, arXiv:2206.15373.
+\bibitem{ckmrv} H.~Cohn, A.~Kumar, S.~D.~Miller, D.~Radchenko, and M.~Viazovska, \emph{The sphere packing problem in dimension 24}, Ann.\ of Math.\ (2) \textbf{185} (2017), 1017--1033.
+\bibitem{cohn_sp} H.~Cohn, \emph{Table of Sphere Packing Density Bounds}, live online table, MIT, \url{https://cohn.mit.edu/sphere-packing/} (accessed December 2026).
+\bibitem{kravatskiy_sp} A.~Kravatskiy, \emph{Sphere-packing density bounds and constructions}, 2026, \url{https://github.com/alexlegeartis/SpherePackings}.
+\end{thebibliography}}
+\end{document}

@@ -1,0 +1,153 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.88in,right=0.88in,top=0.76in,bottom=0.80in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,graphicx}
+\usepackage{xurl,hyperref}
+\emergencystretch=2.5em
+\definecolor{ink}{HTML}{20475A}
+\hypersetup{colorlinks=true,urlcolor=ink,linkcolor=ink,citecolor=ink,
+  pdfauthor={Chance Kremer},
+  pdftitle={Certified Higher-Point Semidefinite Lower Bounds and Upper-Bound Records for Minimal Harmonic Energy on Spheres (3 <= n <= 32)}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.44em}
+\setlength{\tabcolsep}{5.5pt}\renewcommand{\arraystretch}{1.07}
+\newcommand{\sect}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\smallskip}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+
+\begin{document}
+{\small\sffamily\color{ink}DISCRETE GEOMETRY \& SEMIDEFINITE OPTIMIZATION \hfill PREPRINT v1.0 (WAVE 19) \quad 12 DECEMBER 2026}\par
+\vspace{0.35em}
+{\LARGE\bfseries Certified Higher-Point Semidefinite Lower Bounds and Upper-Bound Records for Minimal Harmonic Energy on Spheres (\(3 \le n \le 32\))\par}
+{\large Chance Kremer\par}
+\medskip
+
+\textbf{Abstract.}
+We establish independently certified higher-point semidefinite programming (SDP) lower bounds strictly improving the classical two-point Delsarte linear programming bound on \textbf{all \(1{,}597\) open rows} (\(3 \le n \le 32\)) of Henry Cohn's MIT table of minimal harmonic energy configurations on \(S^{n-1}\), together with \(20\) certified upper-bound record configurations (already incorporated live on the MIT table). Across all \(1{,}597\) open cases, Wave~19 closes a mean of \(\mathbf{72.63\%}\) and a median of \(\mathbf{85.65\%}\) of the remaining gap between the certified two-point Delsarte bound and the best known upper bound---including \(\mathbf{149}\) near-tight lower bounds closing at least \(99.99\%\) of the gap (\(5\) within \(10^{-12}\), \(67\) within \(10^{-9}\), \(119\) within \(10^{-6}\), all \(149\) within \(10^{-4}\)), \(\mathbf{652}\) closing at least \(90\%\), and \(\mathbf{1{,}244}\) closing at least \(50\%\). A central technical contribution of Wave~19 is the \emph{Standalone Two-Point Delsarte Excess Cap Exclusion Theorem} (\texttt{sub\_mode = 4}), which eliminates circular induction on \((N-1)\)-point lower bounds and shrinks the excluded polar-cap width \(1 - s_0\) by \(3\times\text{--}96\times\). Combined with high-degree (\(D \le 64\)) one-dimensional Delsarte tails and a 212-bit outward quad-double interval (QDI) Gegenbauer table in our standalone zero-dependency strict ISO~C11 verifier, Wave~19 upgrades \(477\) open rows in a single pass---lifting the classical \(n=3\) Thomson problem (\(241\) open rows) from \(4.40\%\) to \(\mathbf{51.07\%}\) mean gap closure (reaching \(94.68\%\) at \(N=256\)). Every certificate passes strict ISO~C11 verification with zero failures, zero unsound bounds (\(\max(L_{\mathrm{C11}} - U_{\mathrm{MIT}}) = 0\)), \(8/8\) self-tests, and \(38/38\) adversarial tamper rejections.
+
+\sect{1\quad Problem Statement and Summary of Results}
+For Euclidean dimension \(n \ge 3\) and cardinality \(N \ge 2\), the \emph{harmonic energy} (Riesz \(s\)-energy at \(s = n - 2\)) of an \(N\)-point configuration \(X = \{x_1,\dots,x_N\} \subset S^{n-1}\) is
+\[
+E_n(X) \;=\; \sum_{1 \le i < j \le N} \|x_i - x_j\|_2^{-(n-2)} \;=\; \sum_{1 \le i < j \le N} f_n(\langle x_i, x_j \rangle),
+\qquad
+f_n(t) \;=\; (2 - 2t)^{-(n-2)/2}.
+\]
+Let \(E_{\min}(n, N) := \inf_{|X|=N} E_n(X)\). Henry Cohn's MIT table \cite{cohn_mit} catalogs the best known upper bounds \(U_{\mathrm{MIT}}(n, N)\) across \(3 \le n \le 32\), leaving \(1{,}597\) open pairs \((n, N)\) where the exact minimum is not certified by classical two-point Delsarte linear programming (universal optimality \cite{cohn_kumar}). Measuring progress relative to the outward-rounded 106-bit two-point Delsarte lower bound \(L_2(n, N)\) via the fraction of the two-point gap closed,
+\[
+\gamma(n, N) \;:=\; \frac{L_{\mathrm{C11}}(n, N) - L_2(n, N)}{U_{\mathrm{MIT}}(n, N) - L_2(n, N)} \in [0, 1],
+\]
+Table~\ref{tab:progression} summarizes the cumulative progression from our initial three-point baseline (v1) through Wave~11 (v2), Wave~18 (v3), and the present Wave~19 (v4), evaluated consistently against the live December~11, 2026 MIT upper bounds.
+
+\begin{table}[ht]\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrl@{}}\toprule
+Metric (all \(1{,}597\) open MIT rows, \(3 \le n \le 32\)) & v1 & Wave~11 & Wave~18 & \textbf{Wave~19} & Wave~19 Gain\\\midrule
+Offline C11-verified open rows & \(1{,}597\) & \(1{,}597\) & \(1{,}597\) & \(\mathbf{1{,}597}\) & \(0\) fail, \(0\) unsound\\
+Mean gap closed over 2-pt Delsarte & \(45.73\%\) & \(50.57\%\) & \(64.34\%\) & \(\mathbf{72.63\%}\) & \(+8.29\) pp (\(+26.90\) vs v1)\\
+Median gap closed over 2-pt Delsarte & \(51.16\%\) & \(53.21\%\) & \(80.48\%\) & \(\mathbf{85.65\%}\) & \(+5.17\) pp (\(+34.49\) vs v1)\\
+Near-tight bounds (\(\gamma \ge 99.99\%\)) & \(1\) & \(62\) & \(149\) & \(\mathbf{149}\) & \(5 \le 10^{-12}\), \(67 \le 10^{-9}\)\\
+Rows with \(\gamma \ge 99\%\) & \(1\) & \(155\) & \(308\) & \(\mathbf{308}\) & \(19.3\%\) of table\\
+Rows with \(\gamma \ge 95\%\) & \(15\) & \(246\) & \(495\) & \(\mathbf{495}\) & \(31.0\%\) of table\\
+Rows with \(\gamma \ge 90\%\) & \(69\) & \(320\) & \(613\) & \(\mathbf{652}\) & \(+39\) rows\\
+Rows with \(\gamma \ge 75\%\) & \(405\) & \(586\) & \(849\) & \(\mathbf{926}\) & \(+77\) rows\\
+Rows with \(\gamma \ge 50\%\) & \(803\) & \(829\) & \(1{,}108\) & \(\mathbf{1{,}244}\) & \(+136\) rows\\
+Rows remaining \(\gamma < 50\%\) & \(794\) & \(768\) & \(489\) & \(\mathbf{353}\) & \(-136\) rows\\
+Active tamper tests rejected in C11 & \(13/13\) & \(18/18\) & \(37/37\) & \(\mathbf{38/38}\) & incl.\ \texttt{sub\_mode=4}\\
+\end{tabular}}
+\caption{Full-table progression across all \(1{,}597\) open rows of the MIT minimal harmonic energy table.}
+\label{tab:progression}
+\end{table}
+
+\textbf{Honest scope note on the \(149\) near-tight rows.} Every entry in our \(1{,}597\)-row lower-bound ledger is reported strictly as a certified numerical lower bound \(L_{\mathrm{C11}}(n, N) \le E_{\min}(n, N)\), not a literal algebraic equality proof \(E_{\min}(n, N) = U_{\mathrm{MIT}}(n, N)\). Among the \(149\) rows with \(\gamma \ge 99.99\%\), the absolute residual \(U_{\mathrm{MIT}} - L_{\mathrm{C11}}\) is at most \(10^{-12}\) on \(5\) rows (\((6,9)\), \((8,10)\), \((10,12)\), \((16,19)\), \((17,20)\)), at most \(10^{-9}\) on \(67\) rows, at most \(10^{-6}\) on \(119\) rows, and at most \(10^{-4}\) on all \(149\) rows.
+
+\sect{2\quad Standalone Two-Point Delsarte Excess Cap Exclusion (\texttt{sub\_mode = 4})}
+Higher-point semidefinite relaxations for singular Riesz kernels \(f_n(t) = (2 - 2t)^{-(n-2)/2}\) require an a priori upper bound \(s_0 < 1\) on the maximum pairwise inner product \(u_{\max}(X) := \max_{i < j} \langle x_i, x_j \rangle\) of any minimizing configuration \(X\), so that polynomial minorants need only hold on the compact interval \([-1, s_0]\). Prior one-point removal (\(E_n(X) \ge f_n(u_{\max}) + (N-2)f_n(-1) + L_{N-1}\)) suffers when \(N\) is large (notably \(n = 3, 4\)), because dropping a single point loses \(N - 2\) pairwise terms evaluated conservatively at the antipodal floor \(f_n(-1)\), yielding loose caps \(s_0 \approx 0.9999\) that force extreme polynomial degrees.
+
+\begin{theorem}[Standalone Two-Point Delsarte Excess Cap Exclusion]\label{thm:sub4}
+Let \(n \ge 3\), \(N \ge 3\), and let \(h(t) = \sum_{k=0}^{D} c_k P_k^{(n)}(t)\) be a polynomial in the normalized Gegenbauer basis (\(P_k^{(n)}(1) = 1\)) satisfying \(c_k \ge 0\) for all \(1 \le k \le D\) and \(h(t) \le f_n(t)\) for all \(t \in [-1, 1)\). Then every \(N\)-point configuration \(X = \{x_1, \dots, x_N\} \subset S^{n-1}\) with \(u_{\max}(X) = \langle x_1, x_2 \rangle\) satisfies
+\begin{equation}\label{eq:sub4}
+E_n(X) \;\ge\; f_n(u_{\max}) \;+\; \left(\frac{N(N - 1)}{2} - 1\right) c_0 \;-\; \left(\frac{N}{2} + 1\right)\sum_{k=1}^{D} c_k.
+\end{equation}
+Consequently, if \(U \ge E_{\min}(n, N)\) is any valid upper bound and \(s_0 \in (-1, 1)\) satisfies
+\[
+f_n(s_0) + \left(\frac{N(N-1)}{2} - 1\right) c_0 - \left(\frac{N}{2} + 1\right)\sum_{k=1}^{D} c_k \;\ge\; U,
+\]
+then every minimizer \(X^*\) of \(E_n\) satisfies \(\langle x_i^*, x_j^* \rangle \le s_0\) for all \(i \ne j\).
+\end{theorem}
+
+\textit{Proof.}
+By Schoenberg's positive-definiteness theorem \cite{schoenberg}, \(\sum_{i,j=1}^N P_k^{(n)}(\langle x_i, x_j \rangle) \ge 0\) for every \(k \ge 1\), while the \(k=0\) sum equals \(N^2\). Summing with weights \(c_k \ge 0\) (\(k \ge 1\)) and separating the \(N\) diagonal terms \(h(1) = c_0 + \sum_{k=1}^D c_k\) gives
+\[
+2\sum_{1 \le i < j \le N} h(\langle x_i, x_j \rangle) \;=\; \sum_{i,j=1}^N h(\langle x_i, x_j \rangle) - N h(1) \;\ge\; N^2 c_0 - N h(1).
+\]
+Splitting off the maximizing pair \(\{x_1, x_2\}\) in \(E_n(X)\) and applying \(f_n(\langle x_i, x_j \rangle) \ge h(\langle x_i, x_j \rangle)\) on all remaining \(\binom{N}{2} - 1\) pairs yields
+\[
+E_n(X) \;=\; f_n(u_{\max}) + \sum_{\{i,j\}\ne\{1,2\}} f_n(\langle x_i, x_j \rangle) \;\ge\; f_n(u_{\max}) + \frac{N^2 c_0 - N h(1)}{2} - h(u_{\max}).
+\]
+Since \(c_k \ge 0\) for \(k \ge 1\) and \(|P_k^{(n)}(t)| \le 1\) on \([-1, 1]\), we have \(h(u_{\max}) \le h(1) = c_0 + \sum_{k=1}^D c_k\). Substituting this bound and collecting coefficients of \(c_0\) and \(\sum_{k=1}^D c_k\) produces~\eqref{eq:sub4}. Because \(f_n\) is strictly increasing on \([-1, 1)\), any \(X\) with \(u_{\max}(X) > s_0\) has \(E_n(X) > U \ge E_{\min}(n, N)\) and cannot be optimal. \(\square\)
+
+\textbf{Algorithmic impact.} Choosing the LP objective \(c_k\) to directly maximize the right-hand side of~\eqref{eq:sub4} (rather than the standard Delsarte energy objective) shrinks \(1 - s_0\) by \(3\times\text{--}96\times\) completely standalone, without referencing any \((N-1)\)-point lower bound. Furthermore, certifying \(h(t) \le f_n(t)\) on \([-1, u_{\mathrm{cut}}]\) for a cutoff \(u_{\mathrm{cut}} \in (0, 1)\) with \(h(1) \le f_n(u_{\mathrm{cut}})\) implies \(h(t) \le h(1) \le f_n(u_{\mathrm{cut}}) \le f_n(t)\) for all \(t \in [u_{\mathrm{cut}}, 1)\), reducing global verification on \([-1, 1)\) to a single compact interval check on \([-1, u_{\mathrm{cut}}]\).
+
+\sect{3\quad Higher-Point SDP Hierarchy and Wave-19 Results}
+Our complete \(1{,}597\)-row proof ledger combines four nested semidefinite relaxations on \([-1, s_0]\):
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{\texttt{H3B1} (\(58\) rows):} Three-point Bachoc--Vallentin + Putinar SOS certificates \cite{bachoc_vallentin}.
+\item \textbf{\texttt{H4B1} (\(234\) rows):} Four-point Lasserre Level-2 SDP certificates (\(d_4 \in \{6, 8\}\), \(117\text{--}142\) PSD blocks) with exact \(S^2\) Gram-determinant ideal \(\det(G_4) \equiv 0\) in \(n = 3\) \cite{de_laat_vallentin}.
+\item \textbf{\texttt{HLB1} (\(411\) rows):} Coupled \(Q_N(4) + \mathrm{BV}_3\) two-pole Luk\'acs certificates (\(\delta \le 14\), \(d_{\mathrm{BV}} \le 12\), up to \(159\) PSD blocks, \(D \le 60\) 1D Delsarte tail \texttt{TAIL\_A}).
+\item \textbf{\texttt{H5B1} (\(894\) rows):} Five-point \(Q_N(5) + \mathrm{BV}_3\) certificates (\(\delta_5 \in \{8, 10\}\), \(d_{\mathrm{BV}} \in \{10, 12\}\), up to \(169\) PSD blocks, exact \(\det(G_5) \equiv 0\) embedding ideal for \(n \in \{3, 4\}\), and \(D \le 64\) 1D Delsarte tail \texttt{TAIL\_A}).
+\end{itemize}
+All Wave-19 sweeps ran on \(8\times\) NVIDIA Blackwell B200 GPUs using pure in-process multi-GPU dynamic-queue scheduling. Wave~19 produced \(477\) strictly improving C11-verified certificates (\(230\) \texttt{H5B1} + \(247\) \texttt{HLB1}; two additional candidates at \((3, 219)\) and \((3, 252)\) failed C11 \texttt{ERR\_CAP\_EXCLUSION} and were strictly excluded in favor of their verified Wave-18 bounds). An accompanying \(1{,}524\)-row GPU upper-bound sweep (\texttt{--only-ref4}) found zero additional upper-bound improvements beyond our \(20\) existing live records.
+
+The single largest impact occurs in the classical three-dimensional Thomson problem (\(n = 3\), \(241\) open rows), where lifting the 1D Delsarte tail from \(D = 20\) to \(D = 60\text{--}64\) together with Theorem~\ref{thm:sub4} raises mean gap closure from \(4.40\%\) to \(\mathbf{51.07\%}\) (\(+46.67\) percentage points, \(226\) rows improved, \(39\) rows \(\ge 90\%\), \(118\) rows \(\ge 50\%\)). Representative single-row jumps include \((3, 256)\): \(0.0355\% \to \mathbf{94.6844\%}\) (\(L_{\mathrm{C11}} = 30503.428636469715\)), \((3, 255)\): \(0.0369\% \to \mathbf{94.6695\%}\), \((3, 254)\): \(0.0363\% \to \mathbf{94.5062\%}\), and \((3, 253)\): \(0.0380\% \to \mathbf{94.4585\%}\). Table~\ref{tab:per_dim} reports the complete per-dimension breakdown across all \(30\) dimensions.
+
+\begin{table}[ht]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrr|rrrrrr@{}}\toprule
+\(n\) & Rows & W19 Imp. & W18 Mean & \textbf{W19 Mean} & \(\ge 99.99 / 90 / 50\) & \(n\) & Rows & W19 Imp. & W18 Mean & \textbf{W19 Mean} & \(\ge 99.99 / 90 / 50\)\\\midrule
+ 3 & 241 & 226 &  4.40\% & \textbf{51.07\%} & 0 / 39 / 118 & 18 & 45 & 0 & 89.60\% & 89.60\% & 6 / 25 / 45\\
+ 4 & 117 &  97 & 23.03\% & \textbf{31.00\%} & 1 /  2 /  21 & 19 & 43 & 0 & 92.01\% & 92.01\% & 6 / 23 / 43\\
+ 5 &  56 &  24 & 52.03\% & \textbf{54.92\%} & 4 /  7 /  32 & 20 & 43 & 0 & 91.28\% & 91.28\% & 6 / 27 / 42\\
+ 6 &  56 &  12 & 60.48\% & \textbf{62.09\%} & 4 /  8 /  46 & 21 & 43 & 0 & 93.85\% & 93.85\% & 5 / 31 / 43\\
+ 7 &  57 &   6 & 65.08\% & \textbf{65.68\%} & 6 /  9 /  52 & 22 & 40 & 0 & 94.57\% & 94.57\% & 4 / 31 / 40\\
+ 8 &  55 &   7 & 63.73\% & \textbf{65.43\%} & 8 / 10 /  55 & 23 & 39 & 1 & 94.90\% & 94.91\% & 3 / 30 / 39\\
+ 9 &  54 &  14 & 64.41\% & \textbf{66.50\%} & 7 / 12 /  44 & 24 & 38 & 1 & 94.94\% & 94.94\% & 3 / 30 / 38\\
+10 &  52 &  21 & 64.34\% & \textbf{67.40\%} & 7 / 13 /  36 & 25 & 38 & 2 & 94.87\% & 94.88\% & 3 / 30 / 38\\
+11 &  51 &  17 & 64.42\% & \textbf{66.56\%} & 7 / 14 /  33 & 26 & 37 & 0 & 94.94\% & 94.94\% & 4 / 28 / 37\\
+12 &  50 &  14 & 67.21\% & \textbf{69.03\%} & 7 / 15 /  33 & 27 & 36 & 0 & 94.50\% & 94.50\% & 4 / 28 / 36\\
+13 &  49 &  16 & 69.37\% & \textbf{71.67\%} & 8 / 17 /  35 & 28 & 35 & 0 & 94.78\% & 94.78\% & 5 / 28 / 35\\
+14 &  48 &   9 & 74.90\% & \textbf{76.02\%} & 6 / 18 /  39 & 29 & 34 & 0 & 94.37\% & 94.37\% & 5 / 30 / 34\\
+15 &  49 &   7 & 76.31\% & \textbf{76.80\%} & 8 / 17 /  42 & 30 & 33 & 0 & 95.16\% & 95.16\% & 3 / 30 / 33\\
+16 &  47 &   3 & 81.94\% & \textbf{82.34\%} & 6 / 17 /  44 & 31 & 33 & 0 & 94.28\% & 94.28\% & 2 / 30 / 33\\
+17 &  45 &   0 & 87.73\% & 87.73\% & 8 / 22 /  45 & 32 & 33 & 0 & 95.31\% & \textbf{95.31\%} & 3 / 31 / 33\\
+\end{tabular}}
+\caption{Per-dimension Wave-19 C11-verified summary across all \(30\) dimensions (\(1{,}597\) open rows; \(477\) Wave-19 upgrades; format mix \(58\) \texttt{H3B1} + \(234\) \texttt{H4B1} + \(894\) \texttt{H5B1} + \(411\) \texttt{HLB1}).}
+\label{tab:per_dim}
+\end{table}
+
+\sect{4\quad Twenty Certified Upper-Bound World-Record Configurations (\texttt{HEV1})}
+In addition to the \(1{,}597\) lower bounds, this archive preserves all \(20\) explicit \(N\)-point upper-bound configurations (\texttt{HEV1} format, polished in 106-bit Double-Double arithmetic to \(\max_i |\|x_i\|_2 - 1| \le 1.10 \times 10^{-31}\) and \(\|\nabla E_n\|_\infty < 10^{-29}\)) across \(n \in \{7, 10, 11, 12, 16, 17, 18, 20, 21, 32\}\): \((7,63)\), \((10,64)\), \((11,40/61/62)\), \((12,61\text{--}64)\), \((16,256)\), \((17,60/61)\), \((18,62\text{--}64)\), \((20,62/120)\), \((21,63/64)\), and \((32,80)\), paired with \(4\) exact analytic controls (tetrahedron, octahedron, cross-polytope, \(E_8\) roots). All \(20\) upper-bound records are live on the MIT table \cite{cohn_mit}, and independent 512-bit FLINT/Arb verification confirmed the Wave-2 additions \((20, 120) \le 35.1472867038\) and \((21, 64) \le 4.6450723547\).
+
+\sect{5\quad Independent ISO C11 Verification, 212-Bit QDI Table, and Scope}
+All certificates are checked by a single standalone zero-dependency strict ISO~C11 program, \texttt{harmonic\_energy\_c11\_verifier.c}, compiling cleanly with \texttt{-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -lm}. At degree \(D = 64\), a naive 106-bit interval recurrence for \(P_k^{(n)}(u(y))\) suffers \((1+\sqrt{2})^{64} \approx 2^{81}\) interval-wrapping amplification. We eliminate this artifact without relaxing any tolerance by implementing exact 4-limb outward quad-double interval arithmetic (\texttt{qdi\_t}, 212-bit precision, where every dropped expansion limb is absorbed conservatively via upward-rounded \texttt{up\_add}/\texttt{up\_mul}/\texttt{up\_div} and rational recurrence factors are self-certified from their residual) inside \texttt{h1d\_build\_gegenbauer\_cheb}, reducing wrapped widths at \(D = 64\) below \(10^{-38}\). Optional standard ISO~C11 \texttt{<threads.h>} parallelism (\texttt{--threads N}) verifies all \(477\) Wave-19 certificates in under \(8.5\) minutes on \(16\) Zen~5 cores.
+
+\textbf{Verification scope.} For \texttt{HEV1} (upper bounds) and \texttt{H3B1} (3-point lower bounds), the standalone C11 program performs 100\% end-to-end replay from raw coordinates or full 3D \(S_3\)-orbit Putinar polynomials. For \texttt{H4B1}, \texttt{H5B1}, and \texttt{HLB1}, the standalone C11 program independently checks in outward 106-bit DDI (+ 212-bit QDI): exact \(s = n - 2\), Theorem~\ref{thm:sub4} or 1-point/Jensen/chained cap exclusion, embedding-ideal dimension guards (\(n=3\) for \texttt{DET4\_IDEAL}, \(n \le 4\) for \texttt{IDEAL\_5PT}), \(a_k \ge 0\), outward Cholesky/Rump PSD on every block, \texttt{R0}/\texttt{R1}+\texttt{TAIL\_A}\(\to\)\texttt{P1D} reconstruction, continuous adaptive 1D minorant certification on \([-1, s_0]\), and outward lower-bound assembly; full 4D/5D multivariate polynomial identity replay is separately performed by the project's C++20 \texttt{StandaloneCertReplay} engine.
+
+\sect{Reproducibility and Archival Links}
+Compile with any conforming ISO~C11 compiler (\texttt{\$C11\_COMPILER}) and verify all built-in self-tests (\(8/8\)), active tamper rejections (\(38/38\)), and certificates via:
+{\footnotesize\begin{verbatim}
+"$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off \
+   harmonic_energy_c11_verifier.c -lm -o harmonic_energy_c11_verify
+./harmonic_energy_c11_verify --self-test --tamper-test
+./harmonic_energy_c11_verify --threads 16 --sub-lb-map c11_verified_sub_lb_map_wave19.txt \
+   h5b1/*.h5b1 hlb1/*.hlb1
+\end{verbatim}}
+Complete Wave-19 archives, SHA-256 manifests (\texttt{RELEASE\_SHA256SUMS.txt}), machine-readable \(1{,}597\)-row ledger (\texttt{mit\_1597\_harmonic\_energy\_lower\_bounds\_wave19.tsv}), and verbatim C11 receipts are hosted at \url{https://github.com/calistra-labs/calistra-math-proofs/tree/main/harmonic-energy} and Release \texttt{harmonic-energy-1597-v4} (\url{https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v4}). External peer review is pending.
+
+{\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\bibitem{cohn_mit} H.~Cohn, \emph{Minimal Harmonic Energy on Spheres}, live online table, MIT, \url{https://cohn.mit.edu/harmonic-energy/} (accessed December 2026).
+\bibitem{cohn_kumar} H.~Cohn and A.~Kumar, \emph{Universally optimal distribution of points on spheres}, J.~Amer.~Math.~Soc.\ \textbf{20} (2007), 99--148.
+\bibitem{bachoc_vallentin} C.~Bachoc and F.~Vallentin, \emph{New upper bounds for kissing numbers from semidefinite programming}, J.~Amer.~Math.~Soc.\ \textbf{21} (2008), 909--924.
+\bibitem{de_laat_vallentin} D.~de~Laat and F.~Vallentin, \emph{A semidefinite programming hierarchy for packing problems in discrete geometry}, Math.~Program.\ \textbf{151} (2015), 529--553.
+\bibitem{schoenberg} I.~J.~Schoenberg, \emph{Positive definite functions on spheres}, Duke Math.~J.\ \textbf{9} (1942), 96--108.
+\end{thebibliography}}
+\end{document}

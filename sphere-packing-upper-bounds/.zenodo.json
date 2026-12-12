@@ -1,0 +1,17 @@
+{
+  "title": "Independently Certified Three-Point Semidefinite Upper Bounds for Sphere Packing Density in Dimensions 10–48",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-12",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [{"name": "Kremer, Chance", "affiliation": "Calistra"}],
+  "keywords": ["sphere packing", "Cohn-Elkies", "three-point bounds", "semidefinite programming", "interval arithmetic", "computer-assisted proof", "combinatorial geometry"],
+  "related_identifiers": [
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/releases/tag/sphere-packing-37ub-v1", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/tree/main/sphere-packing-upper-bounds", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://cohn.mit.edu/sphere-packing/", "relation": "cites", "resource_type": "dataset", "scheme": "url"}
+  ],
+  "description": "<p>Preprint and 39 lossless 106-bit Double-Double three-point Cohn–de Laat–Salmon semidefinite programming certificates establishing unconditional sphere-packing density and center-density upper bounds across 37 open dimensions (d = 10..15, 17..23, 25..48, including a multi-shell m_r = 2 certificate at d = 10) plus exact lattice controls E_8 (d = 8) and Leech (d = 24).</p><p>All 37 certificates improved the classical Cohn–de Laat–Salmon (2022) bounds prior to subsequent independent improvements by A. Kravatskiy (December 2026), and serve as the chained real-space packing inputs for our unconditional stealth-radius bounds in dimensions 11–15 and 17–22. Post-December-9 EFT-hardened strict ISO C11 verifier verify_sp3_v2.c verifies all 39/39 certificates and rejects all 234/234 active adversarial tamper mutations.</p>"
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Certified Upper and Lower Bounds for Kissing Numbers in Dimensions 13–48",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-12",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [{"name": "Kremer, Chance", "affiliation": "Calistra"}],
+  "keywords": ["kissing numbers", "sphere packing", "Bachoc-Vallentin", "semidefinite programming", "Nebe lattice P48m", "computer-assisted proof", "combinatorial geometry"],
+  "related_identifiers": [
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-numbers-29ub-4lb-v1", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/tree/main/kissing-upper-bounds", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/tree/main/kissing-lower-bounds", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://cohn.mit.edu/kissing-numbers/", "relation": "cites", "resource_type": "dataset", "scheme": "url"}
+  ],
+  "description": "<p>Preprint and independently C11-verified certificate archive establishing upper and lower bounds for Euclidean kissing numbers in dimensions 13–48 against Henry Cohn's MIT table.</p><p><strong>Upper bounds (29 of 35 open dimensions, Waves 1–4):</strong> Lossless dyadic 3-point Bachoc–Vallentin SDP certificates across d = 13..23, 25..38, 40..43 (degrees 22–28), including 10 new Wave-4 improvements (d = 13, 16..19, 37, 40..43) lowering the live December 11, 2026 MIT table by 1,965,797 total, all independently verified via exact fraction-free Bareiss LDL^T and 256/384-bit Bernstein positivity (verify_bv3_v3.c, e1 = 0). <strong>Constructive lower bounds (4 witnesses):</strong> Exact integer constructions establishing tau(35) &gt;= 415,374 (+1, antipodal), tau(43) &gt;= 2,921,076 (+2), and tau(45) &gt;= 7,655,896 (+647, P_48m sqrt(3) D_4 section + south-pole unlock)---all three live on MIT---plus archival tau(29) &gt;= 232,298 (since superseded by Takhanov's 232,392), all verified by zero-libm strict ISO C11 checker kissing_lb_c11_verify.c (5/5 controls, 21/21 tamper rejections).</p>"
+}
