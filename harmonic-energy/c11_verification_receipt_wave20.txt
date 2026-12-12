@@ -1,0 +1,123 @@
+=== WAVE 20 STANDALONE STRICT ISO C11 VERIFICATION RECEIPT (2026-12-12) ===
+Verifier: harmonic_energy_c11_verifier.c (-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off -lm)
+
+--- PART 1: SELF-TESTS (8/8) & ACTIVE ADVERSARIAL TAMPER TESTS (44/44) ---
+=== ISO C11 Standalone Soundness Controls (106-bit Outward DDI) ===
+  [PASS] Control 1: Tetrahedron (n=3, N=4)   E_lo=3.674234614174766 E_hi=3.674234614174768 rad=5.01e-31 MIT=3.6742346142 normErr=1.91e-32 grad=9.24e-33
+  [PASS] Control 2: Octahedron  (n=3, N=6)   E_lo=9.985281374238566 E_hi=9.985281374238573 MIT=9.9852813743 normErr=1.11e-306 grad=0.00e+00
+  [PASS] Control 3: CrossPoly   (n=4, N=8)   E_lo=12.999999999999996 E_hi=13.000000000000004 MIT=13 normErr=1.36e-306 grad=0.00e+00
+  [PASS] Control 4: E8 Roots    (n=8, N=240) E_lo=8860.763888888885 E_hi=8860.763888888892 MIT=8860.7638888889 normErr=1.26e-32 grad=8.12e-30
+Self-Test Verdict: PASS (4/4)
+H3B1 Self-Test: PASS (status=OK failBlk=0 verified_lo=1.999994444444 d1=0.00e+00 epsOrb=-6.00e-02)
+Self-Test (synthetic exact H4B1 n=4 N=6): PASS (status=OK verified_lo=5.500000000 d1=1.22e-19 piv=4.69e-01)
+Self-Test (synthetic exact H5B1 n=4 N=6): PASS (status=OK verified_lo=5.500000000 d1=1.22e-19 piv=4.69e-01)
+Self-Test (synthetic exact HLB1 n=4 N=8): PASS (status=OK verified_lo=7.000000000 d1=1.22e-19 piv=4.69e-01)
+=== ISO C11 Active 4/4 Adversarial --tamper-test ===
+  [PASS] Tamper 1 (non-unit norm):     status=ERR_NON_UNIT_NORM (maxNormErr=1.000e-03)
+  [PASS] Tamper 2 (colliding points):  status=ERR_COLLIDING_POINTS
+  [PASS] Tamper 3 (forged energy):     status=ERR_FORGED_ENERGY (true_lo=13.000000 > claimed=12.999999)
+  [PASS] Tamper 4 (perturbed coord):   status=ERR_FORGED_ENERGY (E_hi=13.002660488 > 13.0, grad=1.066e-01)
+Tamper-Test Verdict: PASS (4/4 actively rejected)
+H3B1 Tamper-Test: PASS (5/5 active tamper attacks rejected)
+H4B1 Tamper-Test: PASS (9/9 active tamper attacks rejected)
+H5B1 Tamper-Test: PASS (10/10 active tamper attacks rejected)
+  [PASS] Tamper 1 (indefinite PSD block):  status=ERR_NOT_PSD
+  [PASS] Tamper 2 (1D minorant shift):     status=ERR_BOUND_EXCEEDS_CERT (d1=5.000e-02 vlo=5.600000)
+  [PASS] Tamper 3 (forged cap-exclusion):  status=ERR_CAP_EXCLUSION
+  [PASS] Tamper 4 (inflated lower bound):  status=ERR_BOUND_EXCEEDS_CERT (vlo=7.000000 < 7.001)
+  [PASS] Tamper 5 (e_hi==0 cap bypass):    status=ERR_CAP_EXCLUSION
+  [PASS] Tamper 6 (n_blocks==0 bypass):    status=ERR_PARSE
+  [PASS] Tamper 7 (neg/NaN eps4_hi):       status=ERR_BOUND_EXCEEDS_CERT/ERR_BOUND_EXCEEDS_CERT
+  [PASS] Tamper 8 (wrong s / bad id7_err): status=ERR_PARSE/ERR_BOUND_EXCEEDS_CERT
+  [PASS] Tamper 9 (neg HLB1 SUB_C):        status=ERR_CAP_EXCLUSION
+  [PASS] Tamper 10 (sub_mode=4 excess):    ok=OK forged=ERR_CAP_EXCLUSION neg=ERR_CAP_EXCLUSION
+HLB1 C11 Tamper-Test Verdict: PASS (10/10 actively rejected)
+=== ISO C11 Active 6/6 Exact-Optimality Adversarial --exact-opt-tamper-test ===
+  [PASS] Positive Control (S_5 perp O_1): geodHi=4.10e-05 < rLoc=4.29e-03 (EXACT_GLOBAL_OPT_100_PROVED_C11)
+  [PASS] Exact-Opt Tamper 1 (equatorial saddle): rejected (is_strictly_rigid=0)
+  [PASS] Exact-Opt Tamper 2 (unsound L_c11 > E_hi): ERR_UNSOUND_BOUND
+  [PASS] Exact-Opt Tamper 3 (2 bands instead of 3): ERR_BANDS_NOT_ISOLATED
+  [PASS] Exact-Opt Tamper 4 (wide antipodal band): ERR_GRAPH_NOT_UNIQUE
+  [PASS] Exact-Opt Tamper 5 (wide simplex/zero bands): ERR_GRAPH_NOT_UNIQUE
+  [PASS] Exact-Opt Tamper 6 (outside local basin): ERR_OUTSIDE_BASIN (geodHi=2.04e-02 >= rLoc=4.29e-03)
+Exact-Opt Tamper-Test Verdict: PASS (6/6 active attacks rejected)
+
+--- PART 2: 40/40 LITERAL ZERO-GAP EXACT GLOBAL OPTIMALITY PROOFS (--exact-opt) ---
+[EXACT-OPT-C11] exact_opt_40/h4_n10_N12_d6.h4b1            n=10 N=12 (S_10 perp O_ 1) E_exact=3.099187500000 L_c11=3.099187500000 gap=1.40e-13 geodHi=2.45e-05 rLoc=2.18e-03 rat=0.011
+[EXACT-OPT-C11] exact_opt_40/h4_n11_N13_d6.h4b1            n=11 N=13 (S_11 perp O_ 1) E_exact=2.557150997364 L_c11=2.557150997364 gap=4.04e-13 geodHi=3.82e-05 rLoc=1.97e-03 rat=0.019
+[EXACT-OPT-C11] exact_opt_40/h4_n12_N14_d6.h4b1            n=12 N=14 (S_12 perp O_ 1) E_exact=2.085884000048 L_c11=2.085884000048 gap=2.87e-13 geodHi=3.25e-05 rLoc=1.79e-03 rat=0.018
+[EXACT-OPT-C11] exact_opt_40/h4_n13_N15_d6.h4b1            n=13 N=15 (S_13 perp O_ 1) E_exact=1.684795475141 L_c11=1.684795475141 gap=3.90e-13 geodHi=3.63e-05 rLoc=1.63e-03 rat=0.022
+[EXACT-OPT-C11] exact_opt_40/h4_n14_N16_d6.h4b1            n=14 N=16 (S_14 perp O_ 1) E_exact=1.349237099404 L_c11=1.349237099404 gap=4.72e-13 geodHi=6.50e-05 rLoc=1.49e-03 rat=0.044
+[EXACT-OPT-C11] exact_opt_40/h4_n15_N17_d6.h4b1            n=15 N=17 (S_15 perp O_ 1) E_exact=1.072433645294 L_c11=1.072433645292 gap=1.28e-12 geodHi=5.76e-05 rLoc=1.37e-03 rat=0.042
+[EXACT-OPT-C11] exact_opt_40/h4_n16_N18_d6.h4b1            n=16 N=18 (S_16 perp O_ 1) E_exact=0.846780508989 L_c11=0.846780508989 gap=4.94e-13 geodHi=8.48e-05 rLoc=1.26e-03 rat=0.067
+[EXACT-OPT-C11] exact_opt_40/h4_n17_N19_d6.h4b1            n=17 N=19 (S_17 perp O_ 1) E_exact=0.664667452924 L_c11=0.664667452923 gap=1.28e-12 geodHi=9.58e-05 rLoc=1.17e-03 rat=0.082
+[EXACT-OPT-C11] exact_opt_40/h4_n18_N20_d6.h4b1            n=18 N=20 (S_18 perp O_ 1) E_exact=0.518963303082 L_c11=0.518963303074 gap=7.85e-12 geodHi=3.17e-04 rLoc=1.08e-03 rat=0.293
+[EXACT-OPT-C11] exact_opt_40/h4_n19_N21_d6.h4b1            n=19 N=21 (S_19 perp O_ 1) E_exact=0.403267816312 L_c11=0.403267816311 gap=1.30e-12 geodHi=1.27e-04 rLoc=1.01e-03 rat=0.126
+[EXACT-OPT-C11] exact_opt_40/h4_n20_N22_d6.h4b1            n=20 N=22 (S_20 perp O_ 1) E_exact=0.312010431587 L_c11=0.312010431580 gap=7.13e-12 geodHi=4.42e-04 rLoc=9.36e-04 rat=0.473
+[EXACT-OPT-C11] exact_opt_40/h4_n21_N23_d6.h4b1            n=21 N=23 (S_21 perp O_ 1) E_exact=0.240453453049 L_c11=0.240453453046 gap=3.18e-12 geodHi=2.34e-04 rLoc=8.74e-04 rat=0.268
+[EXACT-OPT-C11] exact_opt_40/h4_n22_N24_d6.h4b1            n=22 N=24 (S_22 perp O_ 1) E_exact=0.184639791250 L_c11=0.184639791238 gap=1.21e-11 geodHi=6.70e-04 rLoc=8.18e-04 rat=0.819
+[EXACT-OPT-C11] exact_opt_40/h4_n23_N25_d8.h4b1            n=23 N=25 (S_23 perp O_ 1) E_exact=0.141312278516 L_c11=0.141312278516 gap=4.75e-13 geodHi=1.21e-04 rLoc=7.66e-04 rat=0.158
+[EXACT-OPT-C11] exact_opt_40/h4_n24_N26_d8_dbv10.h4b1      n=24 N=26 (S_24 perp O_ 1) E_exact=0.107822041338 L_c11=0.107822041328 gap=9.80e-12 geodHi=5.67e-04 rLoc=7.20e-04 rat=0.787
+[EXACT-OPT-C11] exact_opt_40/h4_n25_N27_d8_dbv10.h4b1      n=25 N=27 (S_25 perp O_ 1) E_exact=0.082036687963 L_c11=0.082036687963 gap=3.42e-14 geodHi=9.79e-05 rLoc=6.77e-04 rat=0.145
+[EXACT-OPT-C11] exact_opt_40/h4_n26_N28_d8_dbv8.h4b1       n=26 N=28 (S_26 perp O_ 1) E_exact=0.062254464173 L_c11=0.062254464173 gap=1.17e-14 geodHi=1.08e-04 rLoc=6.38e-04 rat=0.169
+[EXACT-OPT-C11] exact_opt_40/h4_n27_N29_d8_dbv10.h4b1      n=27 N=29 (S_27 perp O_ 1) E_exact=0.047127475633 L_c11=0.047127475633 gap=3.17e-13 geodHi=1.93e-04 rLoc=6.03e-04 rat=0.319
+[EXACT-OPT-C11] exact_opt_40/h4_n28_N30_d8_dbv6.h4b1       n=28 N=30 (S_28 perp O_ 1) E_exact=0.035595124707 L_c11=0.035595124707 gap=3.14e-14 geodHi=1.62e-04 rLoc=5.70e-04 rat=0.284
+[EXACT-OPT-C11] exact_opt_40/h4_n29_N31_d8_dbv6.h4b1       n=29 N=31 (S_29 perp O_ 1) E_exact=0.026827725109 L_c11=0.026827725109 gap=9.04e-14 geodHi=2.26e-04 rLoc=5.40e-04 rat=0.419
+[EXACT-OPT-C11] exact_opt_40/h4_n30_N32_d8_dbv6.h4b1       n=30 N=32 (S_30 perp O_ 1) E_exact=0.020179590535 L_c11=0.020179590535 gap=4.33e-14 geodHi=2.66e-04 rLoc=5.12e-04 rat=0.519
+[EXACT-OPT-C11] exact_opt_40/h4_n31_N33_d8_dbv10.h4b1      n=31 N=33 (S_31 perp O_ 1) E_exact=0.015150565170 L_c11=0.015150565170 gap=2.61e-14 geodHi=1.52e-04 rLoc=4.86e-04 rat=0.312
+[EXACT-OPT-C11] exact_opt_40/h4_n5_N7_d6.h4b1              n= 5 N= 7 (S_ 5 perp O_ 1) E_exact=6.190356034067 L_c11=6.190356034067 gap=7.19e-14 geodHi=1.14e-05 rLoc=4.29e-03 rat=0.003
+[EXACT-OPT-C11] exact_opt_40/h4_n5_N8_d8_dbv10.h4b1        n= 5 N= 8 (S_ 4 perp O_ 2) E_exact=8.698905792181 L_c11=8.698905792181 gap=1.44e-13 geodHi=1.67e-05 rLoc=2.86e-03 rat=0.006
+[EXACT-OPT-C11] exact_opt_40/h4_n5_N9_d8.h4b1              n= 5 N= 9 (S_ 3 perp O_ 3) E_exact=11.558951986988 L_c11=11.558951986988 gap=1.79e-13 geodHi=1.91e-05 rLoc=2.25e-03 rat=0.008
+[EXACT-OPT-C11] exact_opt_40/h4_n6_N8_d6.h4b1              n= 6 N= 8 (S_ 6 perp O_ 1) E_exact=5.666666666667 L_c11=5.666666666667 gap=7.55e-14 geodHi=1.43e-05 rLoc=3.56e-03 rat=0.004
+[EXACT-OPT-C11] exact_opt_40/h4_n6_N9_d8.h4b1              n= 6 N= 9 (S_ 5 perp O_ 2) E_exact=7.725000000000 L_c11=7.725000000000 gap=2.89e-13 geodHi=5.58e-05 rLoc=2.28e-03 rat=0.024
+[EXACT-OPT-C11] exact_opt_40/h4_n7_N9_d6.h4b1              n= 7 N= 9 (S_ 7 perp O_ 1) E_exact=5.031216464027 L_c11=5.031216464026 gap=1.85e-13 geodHi=1.51e-05 rLoc=3.09e-03 rat=0.005
+[EXACT-OPT-C11] exact_opt_40/h4_n8_N10_d6.h4b1             n= 8 N=10 (S_ 8 perp O_ 1) E_exact=4.360351562500 L_c11=4.360351562500 gap=8.88e-14 geodHi=2.01e-05 rLoc=2.72e-03 rat=0.007
+[EXACT-OPT-C11] exact_opt_40/h4_n9_N11_d6.h4b1             n= 9 N=11 (S_ 9 perp O_ 1) E_exact=3.705798642443 L_c11=3.705798642443 gap=1.42e-13 geodHi=1.67e-05 rLoc=2.43e-03 rat=0.007
+[EXACT-OPT-C11] exact_opt_40/h5_n10_N13.h5b1               n=10 N=13 (S_ 9 perp O_ 2) E_exact=3.912476423182 L_c11=3.912476423178 gap=4.83e-12 geodHi=1.09e-04 rLoc=1.51e-03 rat=0.072
+[EXACT-OPT-C11] exact_opt_40/h5_n11_N14.h5b1               n=11 N=14 (S_10 perp O_ 2) E_exact=3.186302192045 L_c11=3.186302192013 gap=3.21e-11 geodHi=2.70e-04 rLoc=1.40e-03 rat=0.193
+[EXACT-OPT-C11] exact_opt_40/h5_n6_N10.h5b1                n= 6 N=10 (S_ 4 perp O_ 3) E_exact=10.031250000000 L_c11=10.031249999992 gap=8.15e-12 geodHi=5.89e-05 rLoc=1.55e-03 rat=0.038
+[EXACT-OPT-C11] exact_opt_40/h5_n6_N11.h5b1                n= 6 N=11 (S_ 3 perp O_ 4) E_exact=12.583333333333 L_c11=12.583333333332 gap=1.52e-12 geodHi=2.60e-05 rLoc=1.19e-03 rat=0.022
+[EXACT-OPT-C11] exact_opt_40/h5_n7_N10.h5b1                n= 7 N=10 (S_ 6 perp O_ 2) E_exact=6.693229823431 L_c11=6.693229823383 gap=4.79e-11 geodHi=1.84e-04 rLoc=1.99e-03 rat=0.093
+[EXACT-OPT-C11] exact_opt_40/h5_n7_N11.h5b1                n= 7 N=11 (S_ 5 perp O_ 3) E_exact=8.530300053713 L_c11=8.530300052671 gap=1.04e-09 geodHi=5.25e-04 rLoc=1.30e-03 rat=0.403
+[EXACT-OPT-C11] exact_opt_40/h5_n8_N11.h5b1                n= 8 N=11 (S_ 7 perp O_ 2) E_exact=5.684311224490 L_c11=5.684311224482 gap=7.40e-12 geodHi=7.60e-05 rLoc=1.79e-03 rat=0.042
+[EXACT-OPT-C11] exact_opt_40/h5_n8_N12.h5b1                n= 8 N=12 (S_ 6 perp O_ 3) E_exact=7.131944444444 L_c11=7.131944444423 gap=2.14e-11 geodHi=1.53e-04 rLoc=1.18e-03 rat=0.129
+[EXACT-OPT-C11] exact_opt_40/h5_n9_N12.h5b1                n= 9 N=12 (S_ 8 perp O_ 2) E_exact=4.748496359545 L_c11=4.748496359542 gap=2.74e-12 geodHi=7.08e-05 rLoc=1.64e-03 rat=0.043
+[EXACT-OPT-C11] exact_opt_40/h5_n9_N13.h5b1                n= 9 N=13 (S_ 7 perp O_ 3) E_exact=5.878590871526 L_c11=5.878590871016 gap=5.11e-10 geodHi=6.27e-04 rLoc=1.11e-03 rat=0.566
+Batch Exact-Optimality Proof Verification (ISO C11): 40/40 VERIFIED
+
+--- PART 3: 34/34 WAVE-20 LOWER-BOUND UPGRADE & SOUND-REPLACEMENT CERTIFICATES ---
+[VERIFIED-C11-H4B1] certs_w20/h4_n23_N25_d8.h4b1              n=23 N= 25 dBV=12 d4= 8 sub=4 blks=144 PROVED_LO=0.141312278516 (claimed=0.141312278516) d1_c11=9.47e-19 minPiv=2.07e-26
+[VERIFIED-C11-H4B1] certs_w20/h4_n24_N26_d8_dbv10.h4b1        n=24 N= 26 dBV=10 d4= 8 sub=4 blks=142 PROVED_LO=0.107822041328 (claimed=0.107822041328) d1_c11=0.00e+00 minPiv=5.93e-21
+[VERIFIED-C11-H4B1] certs_w20/h4_n25_N27_d8_dbv10.h4b1        n=25 N= 27 dBV=10 d4= 8 sub=4 blks=142 PROVED_LO=0.082036687963 (claimed=0.082036687963) d1_c11=0.00e+00 minPiv=9.31e-23
+[VERIFIED-C11-H4B1] certs_w20/h4_n26_N28_d8_dbv8.h4b1         n=26 N= 28 dBV= 8 d4= 8 sub=4 blks=140 PROVED_LO=0.062254464173 (claimed=0.062254464173) d1_c11=0.00e+00 minPiv=2.41e-23
+[VERIFIED-C11-H4B1] certs_w20/h4_n27_N29_d8_dbv10.h4b1        n=27 N= 29 dBV=10 d4= 8 sub=4 blks=142 PROVED_LO=0.047127475633 (claimed=0.047127475633) d1_c11=2.56e-19 minPiv=5.59e-25
+[VERIFIED-C11-H4B1] certs_w20/h4_n28_N30_d8_dbv6.h4b1         n=28 N= 30 dBV= 6 d4= 8 sub=4 blks=148 PROVED_LO=0.035595124707 (claimed=0.035595124707) d1_c11=0.00e+00 minPiv=2.03e-22
+[VERIFIED-C11-H4B1] certs_w20/h4_n29_N31_d8_dbv6.h4b1         n=29 N= 31 dBV= 6 d4= 8 sub=4 blks=148 PROVED_LO=0.026827725109 (claimed=0.026827725109) d1_c11=0.00e+00 minPiv=7.53e-23
+[VERIFIED-C11-H4B1] certs_w20/h4_n30_N32_d8_dbv6.h4b1         n=30 N= 32 dBV= 6 d4= 8 sub=4 blks=148 PROVED_LO=0.020179590535 (claimed=0.020179590535) d1_c11=0.00e+00 minPiv=5.08e-23
+[VERIFIED-C11-H4B1] certs_w20/h4_n31_N33_d8_dbv10.h4b1        n=31 N= 33 dBV=10 d4= 8 sub=4 blks=142 PROVED_LO=0.015150565170 (claimed=0.015150565170) d1_c11=0.00e+00 minPiv=1.44e-23
+[VERIFIED-C11-H4B1] certs_w20/h4_n5_N8_d8_dbv10.h4b1          n= 5 N=  8 dBV=10 d4= 8 sub=4 blks=142 PROVED_LO=8.698905792181 (claimed=8.698905792181) d1_c11=0.00e+00 minPiv=1.37e-21
+[VERIFIED-C11-H5B1] certs_w20/h5_n10_N14_d10_dbv6.h5b1        n=10 N= 14 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=4.787536613161 (claimed=4.787536613161) d1_c11=0.00e+00 minPiv=4.03e-17
+[VERIFIED-C11-H5B1] certs_w20/h5_n11_N15_d10_dbv6.h5b1        n=11 N= 15 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=3.859117456911 (claimed=3.859117456911) d1_c11=0.00e+00 minPiv=1.22e-16
+[VERIFIED-C11-H5B1] certs_w20/h5_n13_N16_d10_dbv6.h5b1        n=13 N= 16 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=2.053761683986 (claimed=2.053761683986) d1_c11=0.00e+00 minPiv=1.62e-15
+[VERIFIED-C11-H5B1] certs_w20/h5_n13_N17_d10_dbv6.h5b1        n=13 N= 17 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=2.444549414136 (claimed=2.444549414136) d1_c11=0.00e+00 minPiv=1.97e-14
+[VERIFIED-C11-H5B1] certs_w20/h5_n14_N17_d10_dbv6.h5b1        n=14 N= 17 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=1.629437258525 (claimed=1.629437258525) d1_c11=0.00e+00 minPiv=6.44e-17
+[VERIFIED-C11-H5B1] certs_w20/h5_n15_N18_d10_dbv6.h5b1        n=15 N= 18 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=1.284234502203 (claimed=1.284234502203) d1_c11=0.00e+00 minPiv=1.76e-15
+[VERIFIED-C11-H5B1] certs_w20/h5_n16_N19_d10_dbv6.h5b1        n=16 N= 19 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=1.006222526221 (claimed=1.006222526221) d1_c11=0.00e+00 minPiv=7.12e-17
+[VERIFIED-C11-H5B1] certs_w20/h5_n17_N20_d10_dbv6.h5b1        n=17 N= 20 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=0.784257371034 (claimed=0.784257371034) d1_c11=0.00e+00 minPiv=1.20e-16
+[VERIFIED-C11-H5B1] certs_w20/h5_n18_N21_d10_dbv6.h5b1        n=18 N= 21 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=0.608370331797 (claimed=0.608370331797) d1_c11=0.00e+00 minPiv=3.44e-15
+[VERIFIED-C11-H5B1] certs_w20/h5_n19_N22_d10_dbv6.h5b1        n=19 N= 22 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=0.469915012151 (claimed=0.469915012151) d1_c11=0.00e+00 minPiv=2.08e-15
+[VERIFIED-C11-H5B1] certs_w20/h5_n20_N23_d10_dbv6.h5b1        n=20 N= 23 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=0.361560922459 (claimed=0.361560922459) d1_c11=0.00e+00 minPiv=3.32e-17
+[VERIFIED-C11-H5B1] certs_w20/h5_n21_N24_d10_dbv6.h5b1        n=21 N= 24 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=0.277205297367 (claimed=0.277205297367) d1_c11=0.00e+00 minPiv=3.24e-17
+[VERIFIED-C11-H5B1] certs_w20/h5_n24_N27_d10_dbv6.h5b1        n=24 N= 27 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=0.122628967419 (claimed=0.122628967419) d1_c11=1.72e-07 minPiv=1.72e-13
+[VERIFIED-C11-H5B1] certs_w20/h5_n7_N13_d10_dbv6.h5b1         n= 7 N= 13 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=12.717855614760 (claimed=12.717855614760) d1_c11=0.00e+00 minPiv=1.43e-13
+[VERIFIED-C11-H5B1] certs_w20/h5_n8_N13_d10_dbv6.h5b1         n= 8 N= 13 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=8.702499998182 (claimed=8.702499998182) d1_c11=0.00e+00 minPiv=6.39e-16
+[VERIFIED-C11-H5B1] certs_w20/h5_n8_N14_d10_dbv6.h5b1         n= 8 N= 14 d5=10 dBV= 6 sub=4 id= 0 blks=173 PROVED_LO=10.389083511995 (claimed=10.389083511995) d1_c11=0.00e+00 minPiv=5.14e-15
+[VERIFIED-C11-H5B1] certs_w20/w20_n3_N219.h5b1                n= 3 N=219 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=22188.885336764979 (claimed=22188.882729257937) d1_c11=0.00e+00 minPiv=1.91e-12
+[VERIFIED-C11-H5B1] certs_w20/w20_n3_N252.h5b1                n= 3 N=252 d5= 8 dBV=10 sub=4 id=95 blks= 86 PROVED_LO=29540.402725361604 (claimed=29540.396969716814) d1_c11=0.00e+00 minPiv=1.67e-14
+[VERIFIED-C11-H5B1] certs_w20/w20_n3_N47.h5b1                 n= 3 N= 47 d5=10 dBV=12 sub=4 id=550 blks=105 PROVED_LO=926.682477738408 (claimed=926.682477738407) d1_c11=0.00e+00 minPiv=1.87e-12
+[VERIFIED-C11-H5B1] certs_w20/w20_n4_N104.h5b1                n= 4 N=104 d5=10 dBV=12 sub=4 id=64 blks=157 PROVED_LO=3988.198536130079 (claimed=3988.198536129824) d1_c11=0.00e+00 minPiv=1.75e-13
+[VERIFIED-C11-H5B1] certs_w20/w20_n4_N121.h5b1                n= 4 N=121 d5=10 dBV=12 sub=4 id=64 blks=157 PROVED_LO=5490.440335729717 (claimed=5490.440334232735) d1_c11=0.00e+00 minPiv=2.01e-13
+[VERIFIED-C11-H5B1] certs_w20/w20_n4_N122.h5b1                n= 4 N=122 d5=10 dBV=12 sub=4 id=64 blks=157 PROVED_LO=5586.736639778866 (claimed=5586.736626885538) d1_c11=0.00e+00 minPiv=3.71e-12
+[VERIFIED-C11-H5B1] certs_w20/w20_n4_N123.h5b1                n= 4 N=123 d5=10 dBV=12 sub=4 id=64 blks=157 PROVED_LO=5683.887689111241 (claimed=5683.887676116237) d1_c11=0.00e+00 minPiv=3.29e-12
+[VERIFIED-C11-H5B1] certs_w20/w20_n4_N124.h5b1                n= 4 N=124 d5=10 dBV=12 sub=4 id=64 blks=157 PROVED_LO=5781.892368755532 (claimed=5781.892350990309) d1_c11=0.00e+00 minPiv=2.03e-11
+Batch Certificate Verification: 34/34 VERIFIED
