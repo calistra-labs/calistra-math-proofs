@@ -1,0 +1,117 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.88in,right=0.88in,top=0.76in,bottom=0.80in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,graphicx}
+\usepackage{xurl,hyperref}
+\emergencystretch=2.5em
+\definecolor{ink}{HTML}{20475A}
+\hypersetup{colorlinks=true,urlcolor=ink,linkcolor=ink,citecolor=ink,
+  pdfauthor={Chance Kremer},
+  pdftitle={Certified Upper and Lower Bounds for Kissing Numbers in Dimensions 13-48}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.44em}
+\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.06}
+\newcommand{\sect}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\smallskip}
+
+\begin{document}
+{\small\sffamily\color{ink}DISCRETE GEOMETRY \& SPHERE PACKINGS \hfill PREPRINT v1.0 (WAVES 1--4) \quad 12 DECEMBER 2026}\par
+\vspace{0.35em}
+{\LARGE\bfseries Certified Upper and Lower Bounds for Kissing Numbers in Dimensions \(13\text{--}48\)\par}
+{\large Chance Kremer\par}
+\medskip
+
+\textbf{Abstract.}
+We present independently verified upper and lower bounds for the Euclidean kissing number \(\tau(d)\) across dimensions \(13 \le d \le 48\). On the upper-bound side, lossless dyadic three-point Bachoc--Vallentin semidefinite programming certificates (Waves~1--4, degrees \(d_{\mathrm{BV}} = 22\text{--}28\)) improve \(\mathbf{29}\) of the \(35\) open dimensions in \(13 \le d \le 48\) on Henry Cohn's MIT table \cite{cohn_kissing}, including \(\mathbf{10}\) new Wave-4 improvements in dimensions \(d \in \{13, 16, 17, 18, 19, 37, 40, 41, 42, 43\}\) lowering the live December~11, 2026 MIT table by a combined \(\mathbf{1{,}965{,}797}\) (notably \(\tau(13) \le 2{,}062\), \(\tau(16) \le 7{,}312\), \(\tau(17) \le 10{,}951\), \(\tau(18) \le 16{,}369\), \(\tau(19) \le 24{,}368\), and \(\tau(42) \le 106{,}919{,}591\)). On the lower-bound side, we supply explicit exact-integer constructive packings establishing \(\tau(35) \ge 415{,}374\) (\(+1\), antipodal), \(\tau(43) \ge 2{,}921{,}076\) (\(+2\)), and \(\tau(45) \ge \mathbf{7{,}655{,}896}\) (\(\mathbf{+647}\), via a new \(\sqrt{3}\,D_4\) affine section of Gabriele Nebe's extremal lattice \(P_{48m}\) with south-pole unlocking)---all three live on the MIT table---alongside an archival \(\tau(29) \ge 232{,}298\) witness (\(+26\) over the December~10 table, since superseded by Takhanov's \(232{,}392\)). Every upper- and lower-bound certificate is verified offline from raw dyadic or integer data by standalone zero-dependency strict ISO~C11 checkers (\texttt{verify\_bv3\_v3.c} with exact fraction-free Bareiss \(LDL^\top\) and 256/384-bit Bernstein positivity, \(e_1 = 0\); and zero-\texttt{-lm} \texttt{kissing\_lb\_c11\_verify.c} with \(21/21\) tamper rejection).
+
+\sect{1\quad Three-Point Semidefinite Upper Bounds across \(29\) Dimensions (Waves 1--4)}
+A kissing configuration in \(\mathbb{R}^d\) is a finite set \(X \subset S^{d-1}\) with \(\langle x, y \rangle \le 1/2\) for all distinct \(x, y \in X\), and \(\tau(d) := \max |X|\). By Theorem~4.2 of Bachoc and Vallentin \cite{bachoc_vallentin}, any choice of scalars \(a_1, \dots, a_{d_{\mathrm{BV}}} \ge 0\), positive-semidefinite matrices \(G_0, \dots, G_{d_{\mathrm{BV}}} \succeq 0\), and a real-valued constant \(b\) yielding a 3-point polynomial \(T(u, v, t) \le 0\) on the triangle domain \(D = \{(u, v, t) \in [-1, \frac{1}{2}]^3 : 1 + 2uvt - u^2 - v^2 - t^2 \ge 0\}\) and a 1-point polynomial \(g(u) + 1 \le 0\) on \([-1, \frac{1}{2}]\) certifies \(\tau(d) \le \lfloor 1 + \sum_{k=1}^{d_{\mathrm{BV}}} a_k + b + \langle G_0, S_0^d(1,1,1)\rangle \rfloor\).
+
+Across Waves~1--4, we obtained \(29\) strict improvements in \(d \in \{13\text{--}23,\, 25\text{--}38,\, 40\text{--}43\}\). Waves~1--3 (\(19\) reigning dimensions: \(d = 14, 15, 20\text{--}23, 25\text{--}36, 38\)) are already incorporated on the live MIT table \cite{cohn_kissing}. Wave~4 adds \(10\) further strict improvements over the live December~11, 2026 MIT table (superseding prior bounds of Hashimoto \cite{hashimoto}, Cai--Jiang--Luo--Yu \cite{cjly}, and Leijenhorst--de~Laat \cite{leijenhorst_delaat}), summarized in Table~\ref{tab:wave4} and combined with Waves~1--3 in Table~\ref{tab:all29}.
+
+\begin{table}[ht]\centering\scriptsize
+\begin{tabular}{@{}rrrlrrr@{}}\toprule
+Dim \(d\) & \(d_{\mathrm{BV}}\) & Live MIT (Dec 11) & Prior Holder & Certified Real Upper & \textbf{Certified Int} & Delta vs.\ MIT\\\midrule
+\textbf{13} & 28 &       2,063 & Hashimoto (2026) & 2062.8790179154 & \textbf{2,062} & \(-1\)\\
+\textbf{16} & 28 &       7,313 & Cai--Jiang--Luo--Yu (2026) & 7312.1752411201 & \textbf{7,312} & \(-1\)\\
+\textbf{17} & 26 &      10,954 & Cai--Jiang--Luo--Yu (2026) & 10951.7621062856 & \textbf{10,951} & \(-3\)\\
+\textbf{18} & 26 &      16,375 & Cai--Jiang--Luo--Yu (2026) & 16369.9875761178 & \textbf{16,369} & \(-6\)\\
+\textbf{19} & 26 &      24,372 & Cai--Jiang--Luo--Yu (2026) & 24368.0350341502 & \textbf{24,368} & \(-4\)\\
+\textbf{37} & 24 &  18,498,316 & Leijenhorst--de Laat (2024) & 18346983.8660990410 & \textbf{18,346,983} & \(-151{,}333\)\\
+\textbf{40} & 24 &  53,589,200 & Leijenhorst--de Laat (2024) & 53564135.4667512551 & \textbf{53,564,135} & \(-25{,}065\)\\
+\textbf{41} & 24 &  76,287,040 & Leijenhorst--de Laat (2024) & 76092464.4032221437 & \textbf{76,092,464} & \(-194{,}576\)\\
+\textbf{42} & 24 & 108,404,055 & Leijenhorst--de Laat (2024) & 106919591.0995575190 & \textbf{106,919,591} & \(-1{,}484{,}464\)\\
+\textbf{43} & 22 & 153,813,582 & Leijenhorst--de Laat (2024) & 153703238.9727782011 & \textbf{153,703,238} & \(-110{,}344\)\\
+\bottomrule\end{tabular}
+\caption{Ten new Wave-4 certified kissing-number upper bounds (combined reduction \(-1{,}965{,}797\) vs.\ live Dec 11 MIT; all \(10/10\) verified by \texttt{verify\_bv3\_v3.c} with \(e_1 = 0\)).}
+\label{tab:wave4}
+\end{table}
+
+\begin{table}[ht]\centering\scriptsize
+\begin{tabular}{@{}rrrrr|rrrrr@{}}\toprule
+\(d\) & Wave & \(d_{\mathrm{BV}}\) & Certified Real Upper & \textbf{Int Upper} & \(d\) & Wave & \(d_{\mathrm{BV}}\) & Certified Real Upper & \textbf{Int Upper}\\\midrule
+13 & W4 & 28 & 2062.879018 & \textbf{2,062} & 29 & W2 & 24 & 1073065.182243 & \textbf{1,073,065}\\
+14 & W1 & 26 & 3172.943025 & \textbf{3,172} & 30 & W2 & 24 & 1535145.550195 & \textbf{1,535,145}\\
+15 & W2 & 26 & 4851.733124 & \textbf{4,851} & 31 & W3 & 24 & 2211182.602436 & \textbf{2,211,182}\\
+16 & W4 & 28 & 7312.175241 & \textbf{7,312} & 32 & W2 & 24 & 3157062.450291 & \textbf{3,157,062}\\
+17 & W4 & 26 & 10951.762106 & \textbf{10,951} & 33 & W2 & 24 & 4488275.680831 & \textbf{4,488,275}\\
+18 & W4 & 26 & 16369.987576 & \textbf{16,369} & 34 & W2 & 24 & 6415039.446535 & \textbf{6,415,039}\\
+19 & W4 & 26 & 24368.035034 & \textbf{24,368} & 35 & W2 & 24 & 9129495.857813 & \textbf{9,129,495}\\
+20 & W1 & 24 & 36128.800317 & \textbf{36,128} & 36 & W2 & 24 & 12987549.207658 & \textbf{12,987,549}\\
+21 & W1 & 24 & 53423.487879 & \textbf{53,423} & 37 & W4 & 24 & 18346983.866099 & \textbf{18,346,983}\\
+22 & W1 & 24 & 80638.116741 & \textbf{80,638} & 38 & W3 & 24 & 26346940.055225 & \textbf{26,346,940}\\
+23 & W1 & 24 & 122092.010624 & \textbf{122,092} & 40 & W4 & 24 & 53564135.466751 & \textbf{53,564,135}\\
+25 & W1 & 24 & 264296.506972 & \textbf{264,296} & 41 & W4 & 24 & 76092464.403222 & \textbf{76,092,464}\\
+26 & W1 & 24 & 366121.474259 & \textbf{366,121} & 42 & W4 & 24 & 106919591.099558 & \textbf{106,919,591}\\
+27 & W2 & 24 & 519809.210544 & \textbf{519,809} & 43 & W4 & 22 & 153703238.972778 & \textbf{153,703,238}\\
+28 & W3 & 24 & 749409.613589 & \textbf{749,409} & \multicolumn{5}{r}{\textit{Archival Wave-1 control: \(d=12\) (\(1{,}354\))}}\\
+\bottomrule\end{tabular}
+\caption{Complete \(29\)-dimension upper-bound summary across Waves~1--4 (all C11-verified via \texttt{verify\_bv3.c} / \texttt{verify\_bv3\_v2.c} / \texttt{verify\_bv3\_v3.c}).}
+\label{tab:all29}
+\end{table}
+
+\textbf{Strict exclusion of unverified four-point candidates.} Internal C++20 four-point L2-SOS runs also produced tentative upper bounds in low dimensions (\(d = 6 \le 75\), \(d = 7 \le 130\), \(d = 9 \le 361\), \(d = 11 \le 866\)). Because no standalone zero-dependency ISO~C11 verifier yet exists for the four-point \texttt{.cl2c} format, those bounds are strictly excluded from this paper and archival release.
+
+\sect{2\quad Constructive Kissing-Number Lower Bounds (\(d = 29, 35, 43, 45\))}
+Table~\ref{tab:klb} summarizes four explicit integer/algebraic kissing constructions verified in exact integer arithmetic (zero floating-point rounding, zero \texttt{-lm}) by \texttt{kissing\_lb\_c11\_verify.c}.
+
+\begin{table}[ht]\centering\scriptsize
+\begin{tabular}{@{}rrrrlll@{}}\toprule
+Dim \(d\) & Dec 10 MIT & \textbf{Certified LB} & Gain & \texttt{CKLB1} Mode & C11 Time & Live MIT Status (Dec 11)\\\midrule
+\textbf{29} &   232,272 &   \textbf{232,298} &  \(+26\) & \texttt{LEECH\_INT128\_FULL} & 6.69 s & Superseded by Takhanov (\(232{,}392\))\\
+\textbf{35} &   415,373 &   \textbf{415,374} &   \(+1\) & \texttt{AFFINE\_INT\_ERS} & 0.98 s & \textbf{Live on MIT}\\
+\textbf{43} & 2,921,074 & \textbf{2,921,076} &   \(+2\) & \texttt{P48P\_AFFINE\_D43} & 0.39 s & \textbf{Live on MIT}\\
+\textbf{45} & 7,655,249 & \textbf{7,655,896} & \(\mathbf{+647}\) & \texttt{P48M\_D4\_HEADS} & 0.18 s & \textbf{Live on MIT}\\
+\bottomrule\end{tabular}
+\caption{Four constructive kissing-number lower-bound certificates verified by zero-\texttt{-lm} \texttt{kissing\_lb\_c11\_verify.c} (\(5/5\) controls, \(21/21\) tamper rejections).}
+\label{tab:klb}
+\end{table}
+
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \textbf{Dimension \(45\) (\(\tau(45) \ge 7{,}655{,}896\), \(+647\)):} Decomposing Gabriele Nebe's extremal \(48\)-dimensional even unimodular lattice \(P_{48m}\) \cite{nebe} over \(M_{40} = (\sqrt{3}\,E_8)^\perp\) across all \(\mathrm{Aut}(P_{48m})\) orbits (\(|\mathrm{Aut}| = 1{,}200\)) and sweeping \(144\) two-anchor slices (\(564{,}852\) orthogonal \(D_4\) completions) yields a \(\sqrt{3}\,D_4\) embedding with calibration counts \([0, 20, 20, 148]\) whose \(53\)-family affine base alone reaches \(7{,}655{,}573\). Adding south-pole unlocking (\(\mathrm{poles} = (0, 1)\), \(56\) families at scale \(S = 24\)) adds \(+323\) spheres to attain \(7{,}655{,}896\) (also surpassing our archival \(P_{48n}\) record \(7{,}655{,}602\)). The C11 verifier checks exact Gram unimodularity \(G G^{-1} = I_{48}\), fraction-free \(LDL^\top\) positive definiteness (\(\det G = +1\)), all \(1{,}656\) unique section vectors (\(x^\top G x = 6\)), full \(11^4\) enumeration of the \(324\)-class \(\sqrt{3}\,D_4\) discriminant table, and all \(1{,}540\) multi-limb integer cross-family separation inequalities in \(183\,\mathrm{ms}\).
+\item \textbf{Dimension \(43\) (\(\tau(43) \ge 2{,}921{,}076\), \(+2\)):} Starting from A.~Kravatskiy's MIT-licensed \(P_{48p}\) affine section \cite{kravatskiy}, an exact \(256\)-bit mod-\(18\) head-nudge shifts \(7\) full affine families and \(40\) tiny-head groups while preserving exact family cutoff dominance, unlocking \(6\) pure heads (\(119\) full families summing to \(2{,}917{,}905\), \(3{,}165\) tiny-head points in \(210\) groups, \(6\) pure heads; \(\max\cos = 0.49911950 < 1/2\)). The C11 verifier checks all \(119\) family dominances and all \(5{,}007{,}030\) tiny-tiny pairs in \(256\)-bit integer arithmetic.
+\item \textbf{Dimension \(35\) (\(\tau(35) \ge 415{,}374\), \(+1\), antipodal):} Starting from P.~Carder's MIT-licensed \(415{,}368\)-point base \cite{carder}, retiring two norm-\(51\) head quartets (\(-8\)) and inserting \(7\) antipodal \(1\)-for-\(2\) dense splits (\(+14\), six with primitive norm-\(41\) partners) across free axes \(0\) and \(18\) with zero deleted stars (\(326/326\)) or roots (\(2{,}102/2{,}102\)) yields an antipodal \(415{,}374\)-point integer code verified via exact \(128/256\)-bit inequalities \(4(x_i \cdot x_j)^2 \le \|x_i\|^2 \|x_j\|^2\).
+\item \textbf{Dimension \(29\) (\(\tau(29) \ge 232{,}298\), \(+26\) over Dec 10 MIT):} Built from Kravatskiy's \(232{,}272\) base via sparse-tail all-shell Leech \(\Lambda_{24}\) candidate generation and Max-Gain SAT packing (\(164{,}358\) equatorial + \(67{,}940\) tail points in \(\mathbb{Z}^{29}\) with \(\|x\|^2 = 128\), \(\langle x, y \rangle \le 64\)), checked exhaustively across all \(13{,}474{,}370{,}350\) pairs in exact integer arithmetic. We note that R.~Takhanov subsequently raised the live MIT lower bound to \(232{,}392\).
+\end{enumerate}
+
+\sect{Reproducibility and Archival Links}
+All upper-bound certificates verify offline via \texttt{sh verify\_all.sh}, \texttt{sh verify\_wave2\_and\_sp3.sh}, \texttt{sh verify\_wave3.sh}, and \texttt{sh verify\_wave4.sh} (using exact fraction-free Bareiss \(LDL^\top\) PD and 256/384-bit fixed-point 3D Bernstein positivity). All lower-bound witnesses verify via:
+{\footnotesize\begin{verbatim}
+"$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror \
+   kissing_lb_c11_verify.c -o klb_verify
+for w in certs/klb_d*.cklb1.txt; do
+  ./klb_verify --soundness-test --tamper-test --require-beat-mit "$w"
+done
+\end{verbatim}}
+All certificates, verifiers, verbatim receipts, and SHA-256 manifests are archived at \url{https://github.com/calistra-labs/calistra-math-proofs} (\texttt{kissing-upper-bounds/} and \texttt{kissing-lower-bounds/}) and GitHub Release \texttt{kissing-numbers-29ub-4lb-v1}. External peer review is pending.
+
+{\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\bibitem{cohn_kissing} H.~Cohn, \emph{Table of Kissing Numbers}, live online table, MIT, \url{https://cohn.mit.edu/kissing-numbers/} (accessed December 2026).
+\bibitem{bachoc_vallentin} C.~Bachoc and F.~Vallentin, \emph{New upper bounds for kissing numbers from semidefinite programming}, J.~Amer.~Math.~Soc.\ \textbf{21} (2008), 909--924.
+\bibitem{leijenhorst_delaat} N.~Leijenhorst and D.~de~Laat, \emph{Solving clustered low-rank semidefinite programs arising from polynomial optimization}, Math.~Program.~Comput.\ \textbf{16} (2024), 503--534.
+\bibitem{cjly} J.-F.~Cai, Y.~Jiang, J.~Luo, and W.-H.~Yu, \emph{GPU-accelerated high-precision semidefinite programming for kissing-number bounds}, preprint, 2026.
+\bibitem{hashimoto} K.~Hashimoto, \emph{Algebraic positivity, Arnoldi--Fekete conditioning, and denominator-bounded rational semidefinite certificates for spherical codes and kissing numbers}, 2026, doi:\href{https://doi.org/10.5281/zenodo.24815979}{10.5281/zenodo.24815979}.
+\bibitem{nebe} G.~Nebe, \emph{A fourth extremal even unimodular lattice of dimension 48}, Discrete Math.\ \textbf{331} (2014), 133--136.
+\bibitem{kravatskiy} A.~Kravatskiy, \emph{KissingNumbers}, MIT-licensed repository, 2026, \url{https://github.com/alexlegeartis/KissingNumbers}.
+\bibitem{carder} P.~Carder, \emph{35D kissing-number lower bound construction}, 2026, doi:\href{https://doi.org/10.5281/zenodo.24707886}{10.5281/zenodo.24707886}.
+\end{thebibliography}}
+\end{document}

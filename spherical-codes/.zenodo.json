@@ -1,0 +1,17 @@
+{
+  "title": "Certified Improvements to Spherical Codes in Dimensions 3–32 (Up to 1,024 Points)",
+  "upload_type": "dataset",
+  "publication_date": "2026-12-12",
+  "version": "2.0.0",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [{"name": "Kremer, Chance", "affiliation": "Calistra"}],
+  "keywords": ["spherical codes", "Tammes problem", "sphere packing", "interval arithmetic", "combinatorial geometry", "semidefinite programming"],
+  "related_identifiers": [
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-6474-v3", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://github.com/calistra-labs/calistra-math-proofs/tree/main/spherical-codes", "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"},
+    {"identifier": "https://dspace.mit.edu/handle/1721.1/153543", "relation": "cites", "resource_type": "dataset", "scheme": "url"},
+    {"identifier": "https://spherical-codes.org/", "relation": "cites", "resource_type": "dataset", "scheme": "url"}
+  ],
+  "description": "<p><strong>Version 2.0.0 (Wave 8, 12 December 2026 — updating v1.0.0 doi:10.5281/zenodo.25018945):</strong> Adds the preprint PDF and <strong>6,474 brand-new rigorously certified spherical codes</strong> strictly improving the live public table at https://spherical-codes.org/ (snapshot fetched 2026-12-11 UTC) across all 30 dimensions n = 3..32 and point counts N &lt;= 1,024, following the prior v1.0.0 release of 3,673 codes.</p><p>Every Wave-8 record strictly beats the standing non-Kremer live table baseline by at least 1e-11 (&gt;= 10x the 12-decimal rounding quantum), including 3 improvements &gt;= 1e-2 (peak -1.147e-02 at n=13, N=395), 154 &gt;= 1e-3, 1,437 &gt;= 1e-4, 4,135 &gt;= 1e-6, and 5,022 &gt;= 1e-9, with active contact graphs up to 147,755 edges at (25, 981). All 6,474 codes pass independent offline 106-bit EFT-DDI verification (spherical_code_c11_verifier.c; zero libm/strtod/fesetround, 3/3 controls, 6/6 active tamper rejections, 0 failures). Companion 106-bit hex-float .csc1 archives and coordinate CSVs are mirrored in GitHub Release spherical-codes-6474-v3.</p>"
+}

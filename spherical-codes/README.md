@@ -1,5 +1,8 @@
 # Calistra Spherical Codes Proof Pack — Wave 8 (`6,474` Strict Improvements Over Live `spherical-codes.org`)
 
+- **Preprint PDF:** [`Spherical-Codes-6474-preprint.pdf`](Spherical-Codes-6474-preprint.pdf) ([LaTeX source](Spherical-Codes-6474-preprint.tex))
+- **GitHub Release:** [`spherical-codes-6474-v3`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-6474-v3) · **Zenodo Concept DOI:** [`10.5281/zenodo.25018944`](https://doi.org/10.5281/zenodo.25018944) *(v1.0.0: `10.5281/zenodo.25018945`, updated to v2.0.0 with Wave 8 and the preprint; note that some live rows on `spherical-codes.org` display a typographical DOI `10.5281/zenodo.19500559`)*
+
 Zero-trust, 106-bit Double-Double Interval (`DDI`) certified strict improvements over live public records at [spherical-codes.org](https://spherical-codes.org) (maintained by Henry Cohn et al., fetched live **2026-12-11 UTC** — after existing Kremer `999` rows and Borisov `10,804` rows).
 
 ## Summary

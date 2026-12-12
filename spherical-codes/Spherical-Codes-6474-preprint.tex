@@ -1,0 +1,128 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=0.88in,right=0.88in,top=0.76in,bottom=0.80in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype,xcolor,graphicx}
+\usepackage{xurl,hyperref}
+\emergencystretch=2.5em
+\definecolor{ink}{HTML}{20475A}
+\hypersetup{colorlinks=true,urlcolor=ink,linkcolor=ink,citecolor=ink,
+  pdfauthor={Chance Kremer},
+  pdftitle={Certified Improvements to Spherical Codes in Dimensions 3-32 (Up to 1,024 Points)}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.44em}
+\setlength{\tabcolsep}{5.5pt}\renewcommand{\arraystretch}{1.07}
+\newcommand{\sect}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\smallskip}
+\newtheorem{proposition}{Proposition}
+
+\begin{document}
+{\small\sffamily\color{ink}DISCRETE GEOMETRY \& SPHERICAL PACKINGS \hfill PREPRINT v2.0 (WAVE 8) \quad 12 DECEMBER 2026}\par
+\vspace{0.35em}
+{\LARGE\bfseries Certified Improvements to Spherical Codes in Dimensions \(3\text{--}32\) (Up to \(1{,}024\) Points)\par}
+{\large Chance Kremer\par}
+\medskip
+
+\textbf{Abstract.}
+We present Wave~8 (v2.0.0, updating Zenodo concept \href{https://doi.org/10.5281/zenodo.25018944}{10.5281/zenodo.25018944}), supplying \(\mathbf{6{,}474}\) brand-new rigorously certified spherical codes strictly improving the live public table at \url{https://spherical-codes.org/} (snapshot fetched December~11, 2026 UTC, following the prior v1.0.0 deposit of \(3{,}673\) codes on December~9, 2026) across all \(30\) Euclidean dimensions \(3 \le n \le 32\) and cardinalities \(N \le 1{,}024\). Every Wave-8 code strictly improves the standing non-Kremer table entry by \(\Delta = s_{\mathrm{cert}} - s_{\mathrm{live}} \le -10^{-11}\) (at least \(10\times\) the \(12\)-decimal table rounding quantum), including \(3\) reductions exceeding \(10^{-2}\) (peak \(\Delta = -1.147 \times 10^{-2}\) at \(n=13, N=395\)), \(154\) at \(|\Delta| \ge 10^{-3}\), \(1{,}437\) at \(|\Delta| \ge 10^{-4}\), \(4{,}135\) at \(|\Delta| \ge 10^{-6}\), and \(5{,}022\) at \(|\Delta| \ge 10^{-9}\), with active contact graphs up to \(147{,}755\) edges at \((25, 981)\). All \(6{,}474\) codes are independently verified offline with zero failures by a hardened zero-dependency strict ISO~C11 verifier using outward-rounded 106-bit Error-Free Transformation Double-Double Interval (EFT-DDI) arithmetic with zero reliance on \texttt{libm}, \texttt{strtod}, or floating-point rounding modes (\(3/3\) exact soundness controls and \(6/6\) active tamper rejections).
+
+\sect{1\quad Problem Statement and Version History}
+An \((n, N, s)\)-spherical code is a finite set \(X = \{x_1, \dots, x_N\} \subset S^{n-1} \subset \mathbb{R}^n\) whose maximum distinct pairwise inner product satisfies \(s(X) := \max_{1 \le i < j \le N} \langle x_i, x_j \rangle \le s\). The generalized Tammes problem asks for the minimum achievable \(s(n, N)\) for each \((n, N)\). The public community repository \url{https://spherical-codes.org/} \cite{cohn_sc} (MIT DSpace \texttt{1721.1/153543}) tracks the sharpest known constructions across \(3 \le n \le 32\) and \(N \le 1{,}024\).
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \textbf{Version 1.0.0 (9 December 2026, \href{https://doi.org/10.5281/zenodo.25018945}{doi:10.5281/zenodo.25018945}):} Certified \(3{,}673\) strict improvements across \(n = 3\text{--}32\) (\(116\) at \(|\Delta| \ge 10^{-3}\), \(601\) at \(\ge 10^{-4}\), \(908\) at \(\ge 10^{-6}\); peak \(-4.233 \times 10^{-3}\) at \(n=13, N=318\)), accompanied by certified 3-point Bachoc--Vallentin upper bounds on \(M(n, \theta)\).
+\item \textbf{Version 2.0.0 / Wave~8 (11--12 Dec 2026, Release \texttt{spherical-codes-6474-v3}):} Following live table updates (including \(999\) incorporated Kremer rows and \(10{,}804\) Borisov rows), we conducted a full-table GPU minimax / active-set SQP / top-down \(N{+}1 \to N\) cascade sweep and strictly filtered against the live December~11, 2026 snapshot (\(15{,}957\) rows), excluding \(518\) non-beating bank candidates to retain \(\mathbf{6{,}474}\) brand-new strict improvements (\(\Delta \le -10^{-11}\)) across all \(30\) dimensions.
+\end{itemize}
+\textit{Citation housekeeping note:} Some rows on live \url{https://spherical-codes.org/} currently display a typographical DOI (\texttt{10.5281/zenodo.19500559}, an unrelated deposit); the canonical concept DOI for all versions of this spherical-codes dataset is \href{https://doi.org/10.5281/zenodo.25018944}{10.5281/zenodo.25018944}.
+
+\sect{2\quad Wave-8 Tiers, Top-20 Highlights, and Per-Dimension Census}
+Table~\ref{tab:sc_tiers} summarizes the improvement tiers of all \(6{,}474\) Wave-8 codes, Table~\ref{tab:sc_top20} lists the \(20\) largest reductions (all included inline as lossless 106-bit hex-float \texttt{.csc1} certificates in the companion GitHub repository), and Table~\ref{tab:sc_perdim} gives the complete \(30\)-dimension census.
+
+\begin{table}[ht]\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrl@{}}\toprule
+Strict Improvement Threshold \(|\Delta|\) & Records & Archival Export Bundle\\\midrule
+\(|\Delta| \ge 10^{-2}\) & \(\mathbf{3}\) & \((13,395){:}-1.147{\times}10^{-2}\), \((13,394){:}-1.067{\times}10^{-2}\), \((13,393){:}-1.017{\times}10^{-2}\)\\
+\(|\Delta| \ge 10^{-3}\) & \(\mathbf{154}\) & Major new geometric basins across \(n = 7\text{--}32\)\\
+\(|\Delta| \ge 5 \times 10^{-4}\) & \(\mathbf{386}\) & Deep multi-point cascade transitions\\
+\(|\Delta| \ge 10^{-4}\) & \(\mathbf{1{,}437}\) & \texttt{spherical\_codes\_1437\_ge1e-4\_csv.tar.gz} (\(139\,\mathrm{MiB}\))\\
+\(|\Delta| \ge 10^{-5}\) & \(\mathbf{3{,}078}\) & Structural contact-graph improvements\\
+\(|\Delta| \ge 10^{-6}\) & \(\mathbf{4{,}135}\) & \texttt{spherical\_codes\_4135\_ge1e-6\_csv.tar.gz} (\(446\,\mathrm{MiB}\))\\
+\(|\Delta| \ge 10^{-7}\) & \(\mathbf{4{,}593}\) & High-dimensional active-set polish\\
+\(|\Delta| \ge 10^{-9}\) & \(\mathbf{5{,}022}\) & Multi-digit improvements well beyond table rounding\\
+\(|\Delta| \ge 10^{-11}\) (Total Wave~8) & \(\mathbf{6{,}474}\) & \texttt{spherical\_codes\_6474\_all\_csv.tar.gz} (\(602\,\mathrm{MiB}\)) + 2 \texttt{.csc1} archives\\
+\end{tabular}}
+\caption{Wave-8 improvement magnitude tiers across \(6{,}474\) certified codes vs.\ live \url{spherical-codes.org} (11 Dec 2026).}
+\label{tab:sc_tiers}
+\end{table}
+
+\begin{table}[ht]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrr|rrrrrr@{}}\toprule
+Rank & \((n, N)\) & Certified \(s_{\mathrm{hi}}\) & Live Table & \(\Delta\) & Edges & Rank & \((n, N)\) & Certified \(s_{\mathrm{hi}}\) & Live Table & \(\Delta\) & Edges\\\midrule
+ 1 & (13, 395) & 0.415380527402 & 0.426853463886 & \(-1.147\mathrm{e}{-2}\) &   631 & 11 & (12, 495) & 0.466373054206 & 0.471375592613 & \(-5.003\mathrm{e}{-3}\) &  3,255\\
+ 2 & (13, 394) & 0.415380229268 & 0.426048358687 & \(-1.067\mathrm{e}{-2}\) & 2,125 & 12 & (19, 381) & 0.265015355510 & 0.269391688229 & \(-4.376\mathrm{e}{-3}\) &    690\\
+ 3 & (13, 393) & 0.415373082847 & 0.425544824234 & \(-1.017\mathrm{e}{-2}\) &     2 & 13 & (10, 618) & 0.559320181000 & 0.563644807329 & \(-4.325\mathrm{e}{-3}\) &    541\\
+ 4 & (19, 382) & 0.264432676720 & 0.271675868009 & \(-7.243\mathrm{e}{-3}\) &    11 & 14 & (17, 130) & 0.193388677304 & 0.197510829950 & \(-4.122\mathrm{e}{-3}\) &      1\\
+ 5 & (28, 190) & 0.135972052607 & 0.142154389156 & \(-6.182\mathrm{e}{-3}\) &   785 & 15 & (19, 376) & 0.264966419176 & 0.268767296170 & \(-3.801\mathrm{e}{-3}\) &      7\\
+ 6 & (19, 383) & 0.265960373698 & 0.271868855316 & \(-5.908\mathrm{e}{-3}\) & 4,790 & 16 & (19, 654) & 0.308439430381 & 0.312240307040 & \(-3.801\mathrm{e}{-3}\) &    742\\
+ 7 & (28, 192) & 0.136605269555 & 0.142230254232 & \(-5.625\mathrm{e}{-3}\) &   694 & 17 & (13, 137) & 0.286920880303 & 0.290652401042 & \(-3.732\mathrm{e}{-3}\) &  3,510\\
+ 8 & (28, 193) & 0.136820940918 & 0.142338762524 & \(-5.518\mathrm{e}{-3}\) & 1,470 & 18 & ( 8, 286) & 0.573692435772 & 0.577194949313 & \(-3.503\mathrm{e}{-3}\) &    165\\
+ 9 & (28, 194) & 0.136950604801 & 0.142380115707 & \(-5.430\mathrm{e}{-3}\) &     5 & 19 & (27, 623) & 0.229980363201 & 0.233303465068 & \(-3.323\mathrm{e}{-3}\) & 10,743\\
+10 & (30, 833) & 0.240740031048 & 0.245908466359 & \(-5.168\mathrm{e}{-3}\) &   196 & 20 & (12,1007) & 0.543635959770 & 0.546877480576 & \(-3.242\mathrm{e}{-3}\) &  4,152\\
+\end{tabular}}
+\caption{Top \(20\) Wave-8 improvements over live \url{spherical-codes.org} (all \(20\) inline in \texttt{spherical-codes/certs/}).}
+\label{tab:sc_top20}
+\end{table}
+
+\begin{table}[ht]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrr|rrrrrr@{}}\toprule
+\(n\) & Total & \(\ge 10^{-3}\) & \(\ge 10^{-4}\) & \(\ge 10^{-6}\) & Peak \(|\Delta|\) (\(N\)) & \(n\) & Total & \(\ge 10^{-3}\) & \(\ge 10^{-4}\) & \(\ge 10^{-6}\) & Peak \(|\Delta|\) (\(N\))\\\midrule
+ 3 &  64 &  0 &   0 &  34 & \(1.30\mathrm{e}{-5}\) (817) & 18 & 155 &  8 & 40 &  77 & \(2.67\mathrm{e}{-3}\) (541)\\
+ 4 &  35 &  0 &   0 &   8 & \(8.73\mathrm{e}{-5}\) (489) & 19 & 242 & 13 & 74 & 178 & \(7.24\mathrm{e}{-3}\) (382)\\
+ 5 & 119 &  0 &   4 &  29 & \(2.71\mathrm{e}{-4}\) (501) & 20 &  54 &  5 & 21 &  40 & \(3.23\mathrm{e}{-3}\) (416)\\
+ 6 & 242 &  0 &  14 &  69 & \(7.94\mathrm{e}{-4}\) (185) & 21 &  96 &  2 & 28 &  65 & \(1.88\mathrm{e}{-3}\) (400)\\
+ 7 & 215 &  1 &  59 & 136 & \(1.09\mathrm{e}{-3}\) (709) & 22 &  25 &  0 & 13 &  17 & \(9.59\mathrm{e}{-4}\) (580)\\
+ 8 & 474 &  9 &  56 & 182 & \(3.50\mathrm{e}{-3}\) (286) & 23 &  80 &  0 & 25 &  55 & \(7.96\mathrm{e}{-4}\) (126)\\
+ 9 & 299 &  0 &  40 & 148 & \(8.69\mathrm{e}{-4}\) (965) & 24 & 108 &  5 & 39 &  68 & \(1.68\mathrm{e}{-3}\) (927)\\
+10 & 225 &  2 &  42 & 134 & \(4.33\mathrm{e}{-3}\) (618) & 25 & 150 &  2 & 35 & 114 & \(1.20\mathrm{e}{-3}\) (1004)\\
+11 & 318 &  3 &  82 & 186 & \(1.77\mathrm{e}{-3}\) (289) & 26 & 140 &  3 & 54 &  96 & \(1.74\mathrm{e}{-3}\) (205)\\
+12 & 364 & 11 &  85 & 213 & \(5.00\mathrm{e}{-3}\) (495) & 27 & 213 & 14 & 79 & 162 & \(3.32\mathrm{e}{-3}\) (623)\\
+13 & 273 & 18 & 109 & 219 & \(1.15\mathrm{e}{-2}\) (395) & 28 & 356 &  4 & 61 & 290 & \(6.18\mathrm{e}{-3}\) (190)\\
+14 & 251 & 12 &  82 & 174 & \(2.03\mathrm{e}{-3}\) (538) & 29 & 379 &  2 & 78 & 315 & \(1.81\mathrm{e}{-3}\) (191)\\
+15 & 213 &  0 &  24 & 110 & \(6.57\mathrm{e}{-4}\) (752) & 30 & 374 & 11 & 75 & 290 & \(5.17\mathrm{e}{-3}\) (833)\\
+16 & 257 & 11 &  73 & 204 & \(2.51\mathrm{e}{-3}\) (718) & 31 & 302 &  7 & 65 & 216 & \(2.19\mathrm{e}{-3}\) (154)\\
+17 & 120 &  5 &  25 &  62 & \(4.12\mathrm{e}{-3}\) (130) & 32 & 331 &  6 & 55 & 244 & \(2.52\mathrm{e}{-3}\) (299)\\
+\end{tabular}}
+\caption{Per-dimension breakdown of all \(6{,}474\) Wave-8 certified spherical codes across \(n = 3\text{--}32\).}
+\label{tab:sc_perdim}
+\end{table}
+
+\sect{3\quad Optimization Pipeline and Zero-Trust 106-Bit EFT-DDI Verification}
+Candidate packings were generated via batched multi-start GPU minimax / shifted-softmax continuation and Lubachevsky--Stillinger sphere inflation, cascaded top-down (\(N{+}1 \to N\)) across all cardinalities \(N \le 1{,}024\), and polished via dual-simplex tangent active-set minimax SQP with Maratos second-order correction followed by 106-bit Double-Double iterative refinement.
+
+\begin{proposition}[Zero-Trust Exact Projection Enclosure]
+Given raw finite Double-Double coordinate vectors \(\tilde{x}_1, \dots, \tilde{x}_N \in \mathbb{R}^n \setminus \{0\}\), define exact unit vectors \(x_i := \tilde{x}_i / \|\tilde{x}_i\|_2 \in S^{n-1}\). For every pair \(1 \le i < j \le N\), if outward-rounded 106-bit EFT-DDI enclosures yield \(\langle \tilde{x}_i, \tilde{x}_j \rangle \in [d_{ij}^-, d_{ij}^+]\) and \(\|\tilde{x}_i\|_2^2 \in [n_i^-, n_i^+] \subset (0, \infty)\), then
+\[
+\langle x_i, x_j \rangle \;=\; \frac{\langle \tilde{x}_i, \tilde{x}_j \rangle}{\sqrt{\|\tilde{x}_i\|_2^2 \|\tilde{x}_j\|_2^2}} \;\le\; \overline{s}_{ij},
+\]
+where \(\overline{s}_{ij}\) is computed directly from the outward interval quotient (dividing by \(\sqrt{n_i^- n_j^-}\) when \(d_{ij}^+ \ge 0\) and by \(\sqrt{n_i^+ n_j^+}\) when \(d_{ij}^+ < 0\)). Thus \(X = \{x_1,\dots,x_N\} \subset S^{n-1}\) is guaranteed to exist as an exact spherical code with \(s(X) \le \max_{i<j} \overline{s}_{ij}\), with no rounding-to-sphere gap.
+\end{proposition}
+
+Our standalone strict ISO~C11 checker \texttt{spherical\_code\_c11\_verifier.c} implements this exact proposition using Dekker--Veltkamp \texttt{TwoProd} and Knuth \texttt{TwoSum} behind \texttt{volatile} anti-contraction barriers, with \texttt{lo\_lim = 2\string^-450} subnormal guards, zero \texttt{libm} calls, zero \texttt{strtod}, and zero \texttt{fesetround}. All \(6{,}474\) Wave-8 \texttt{.csc1} certificates pass (\texttt{6,474/6,474 PASS}, \(0\) failures) alongside \(3/3\) soundness controls (icosahedron in \(\mathbb{R}^3\), \(240\) \(E_8\) roots in \(\mathbb{R}^8\), \(6\) projective lines in \(\mathbb{R}^3\)) and \(6/6\) adversarial tamper-rejection tests. Plain \(17\)-digit IEEE-754 decimal CSV exports (\texttt{<n>/<N>.csv}, matching \url{spherical-codes.org/coordinates/<n>/<N>}) are additionally round-trip verified after decimal serialization.
+
+\sect{Reproducibility and Archival Links}
+{\footnotesize\begin{verbatim}
+"$C11_COMPILER" -O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror \
+   -fno-fast-math -ffp-contract=off spherical_code_c11_verifier.c -lm -o verify_sc
+./verify_sc --soundness-test --tamper-test
+./verify_sc --require-beat certs/spherical_code_n13_N395.csc1
+\end{verbatim}}
+Full coordinate CSV archives (\(1{,}437\), \(4{,}135\), and all \(6{,}474\) codes), complete 106-bit \texttt{.csc1} archives, verbatim C11 receipt (\texttt{c11\_verification\_receipt.txt}), and SHA-256 digests are hosted at \url{https://github.com/calistra-labs/calistra-math-proofs/tree/main/spherical-codes}, GitHub Release \texttt{spherical-codes-6474-v3} (\url{https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-6474-v3}), and Zenodo concept DOI \href{https://doi.org/10.5281/zenodo.25018944}{10.5281/zenodo.25018944}.
+
+{\small\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\bibitem{cohn_sc} H.~Cohn et~al., \emph{Table of Spherical Codes}, \url{https://spherical-codes.org/} and MIT DSpace \url{https://dspace.mit.edu/handle/1721.1/153543} (accessed December 2026).
+\bibitem{conway_sloane} J.~H.~Conway and N.~J.~A.~Sloane, \emph{Sphere Packings, Lattices and Groups}, 3rd ed., Springer, 1999.
+\bibitem{bachoc_vallentin} C.~Bachoc and F.~Vallentin, \emph{New upper bounds for kissing numbers from semidefinite programming}, J.~Amer.~Math.~Soc.\ \textbf{21} (2008), 909--924.
+\bibitem{kremer_v1} C.~Kremer, \emph{Certified Improvements to Spherical Codes in Dimensions 3--32 (Up to 1,024 Points)}, v1.0.0, Zenodo, 9 December 2026, doi:\href{https://doi.org/10.5281/zenodo.25018945}{10.5281/zenodo.25018945}.
+\end{thebibliography}}
+\end{document}
