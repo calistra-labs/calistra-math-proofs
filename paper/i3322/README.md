@@ -2,17 +2,24 @@
 
 **Chance Kremer** · Calistra Labs · 12 December 2026 · Version 1.0
 
-[Read the paper (PDF)](I3322-interval-and-NPA-separation.pdf) · [LaTeX source](main.tex) · [Zenodo DOI 10.5281/zenodo.25138207](https://doi.org/10.5281/zenodo.25138207)
+**[Read the paper (PDF)](I3322-interval-and-NPA-separation.pdf)** &nbsp; · &nbsp; [LaTeX](main.tex) &nbsp; · &nbsp; [Zenodo](https://doi.org/10.5281/zenodo.25138207)
 
+---
+
+**Quantum limit**<br>
 The paper gives the first 1,000 decimal places of the quantum limit for the I3322 Bell inequality with classical bound zero. The finite-dimensional, spatial and commuting-operator values all lie in the same interval of width 10⁻¹⁰⁰⁰.
 
+**NPA hierarchy**<br>
 Adding 24 rows to the level-five moment matrix proves that the level-six NPA bound is tighter by at least **2.4693800475 × 10⁻³⁸**. The argument uses the fact that every feasible level-six matrix restricts to the smaller extension.
 
 ## Quick replay
 
-[Download the proof archive](https://github.com/calistra-labs/calistra-math-proofs/releases/download/i3322-npa-v1/i3322-npa-v1.tar.gz) · [Release files](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/i3322-npa-v1) · [Expected output](https://github.com/calistra-labs/calistra-math-proofs/releases/download/i3322-npa-v1/REPLAY.txt)
+**[Download the proof archive](https://github.com/calistra-labs/calistra-math-proofs/releases/download/i3322-npa-v1/i3322-npa-v1.tar.gz)** · [Expected output](https://github.com/calistra-labs/calistra-math-proofs/releases/download/i3322-npa-v1/REPLAY.txt) · [Release files](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/i3322-npa-v1)
 
 The archive contains the same paper as `main.pdf`, its LaTeX source, the witnesses, the certificates and the C11 checkers. The checks run offline on little-endian x86-64 Linux with a C11 compiler. They require no GPU, Calistra installation or external solver.
+
+<details>
+<summary>Run the C11 checks</summary>
 
 Run these commands from the directory containing the downloaded archive.
 
@@ -32,13 +39,21 @@ cc -O2 -std=c11 -fno-fast-math -ffp-contract=off i3322_model_c11.c -o model -lm
 
 The final line should read `PASS NPA5 - NPA6 >= 24693800475 / 10^48`. The model program includes the CSDP1 verifier and the integer arithmetic it needs. Compile each program separately. The two SDP tools expect IEEE binary64, round-to-nearest arithmetic, gradual underflow and a POSIX monotonic clock for timing. Keep floating-point contraction disabled. The integer checker uses only ISO C11 headers, exact-width integer types and checked fixed-capacity arithmetic.
 
-## What the checks establish
+</details>
+
+<details>
+<summary>What the checks establish</summary>
 
 * **The quantum value.** The first integer in `chain1000.txt` is M. The next 801 integers specify edge labels on a grid with denominator 2^3712. The finite, spatial and commuting suprema lie strictly between M/10^1000 and (M+1)/10^1000. The checker verifies a real strategy of local dimension 32,001, the estimates for its shorter prefixes, and a scalar inequality on the full square. It prints both endpoints to standard output only on success. The argument on pages 2–5 shows why these finite checks imply an operator bound and absolute error below 10^(-k) in local dimension 32k+1 for 1 ≤ k ≤ 1,000.
+
 * **The hierarchy.** `lo5.csdp1` certifies feasible moments in the order-five relaxation. This score may exceed all physical scores. `hiTight.csdp1` gives an upper bound for order five extended by 24 sixth-order words. Every full order-six point restricts to the extension. The numerical separation therefore holds for full orders five and six, even though the order-six optimum was never computed.
+
 * **Model binding.** The checker enumerates reduced reflection words and signed orbits. It sums all pairs of terms in the projected columns, rebuilds the Bell objective and both sets of matrix constraints, and checks dimensions, traces, zero shifts, offsets into sparse rows, indices and coefficients. It rejects a changed objective with a recomputed checksum. It then verifies positive semidefiniteness and the residual claims on those same bytes. It translates the archived binary64 limbs to exact dyadic integers and checks the outward decimal roundings. This checker is specific to these two claims and their archive layout.
 
-## Additional checks
+</details>
+
+<details>
+<summary>Additional checks</summary>
 
 ```sh
 cc -O2 -std=c11 -fno-fast-math -ffp-contract=off csdp1_c11_verifier.c -o csdp1 -lm
@@ -58,6 +73,8 @@ done
 ```
 
 The generic CSDP1 tests deliberately print failure diagnostics for corrupted subcases. Require both test passes and exit code zero on each intact file. The generic program alone cannot identify a Bell model. Its historical output label includes 2RDM. The independent model comparison is essential. The expected receipt excerpts are in `REPLAY.txt`.
+
+</details>
 
 ## Scope and citation
 

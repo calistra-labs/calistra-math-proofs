@@ -1,50 +1,162 @@
-# Calistra Labs — Independently Verified Mathematical Proof Certificates
+# Calistra Labs · Mathematical proofs
 
-**[Quantum nonlocality to 1,000 decimal places](paper/i3322/)** · [I3322 paper (PDF)](paper/i3322/I3322-interval-and-NPA-separation.pdf) · [Zenodo](https://doi.org/10.5281/zenodo.25138207) · [Proof archive](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/i3322-npa-v1)
+### I3322 · Quantum nonlocality to 1,000 decimal places
 
-Standalone, zero-dependency strict ISO C11 (`-std=c11 -pedantic-errors -Wall -Wextra -Werror`) proof certificates, papers, and verification receipts across **all six Henry Cohn MIT / `spherical-codes.org` geometry tables** — **Minimal Harmonic Energy** (**Wave 20: 40 brand-new literal zero-gap exact global optimality proofs** $E_{\min}(n, N) = E_n(S_{k+1} \perp O_r)$ [27 consecutive dims $n=5\text{--}31$ of $N=n+2$, 7 consecutive $n=5\text{--}11$ of $N=n+3$, 5 consecutive $n=5\text{--}9$ of $N=n+4$, plus $(6,11)$] + **1,597/1,597 (100.00%)** open MIT rows strictly beating 2-point Delsarte across all 30 dims $n=3\text{--}32$: mean **`72.75%`** / median **`85.71%`** gap closure, $n=3$ Thomson **`51.84%`** [rescuing $(3,219)$ `90.54%` & $(3,252)$ `94.50%`], `150` $\ge 99.99\%$, `654` $\ge 90\%$, `1,246` $\ge 50\%$, `0/1,597` overshoots + 20 UB world records live on MIT; Release `harmonic-energy-1597-v5`), **Spherical Codes** (**6,474** brand-new Wave-8 certified strict improvements over live `spherical-codes.org` across all 30 dims $n=3\text{--}32$; Release `spherical-codes-6474-v3`, Zenodo concept DOI `10.5281/zenodo.25018944`), **Kissing Numbers** (**41 of 42** open upper-bound dims in $d=5\text{--}48$ — **100% of $d=6\text{--}48$** — across Waves 1–4b completing `35/35` in $d=13\text{--}48$ [all 35 live on MIT as of Dec 12] + **Wave 5** whole-domain 4-point L2-SOS proofs across $d=6, 7, 9, 10, 11, 12$, **`-10`** vs. live Dec 12 MIT; Releases `kissing-numbers-41ub-4lb-v2` & `kissing-wave5-l2sos-v1` + 4 archival constructive lower-bound witnesses in $d=29, 35, 43, 45$), **Sphere Packing Density** (37 of 39 open dims + $E_8$/Leech controls improving Cohn–de Laat–Salmon 2022; Release `sphere-packing-37ub-v1`), **Grassmannian Codes** (1,322 submitted entries incl. 17 lower-bound records, 4 exact simplex closures, 13 dual-rank closures, 411 listed upper-bound improvements, and 881/881 blank-bound certifications; Release `grassmannian-codes-1322-v1`), and **Stealth Radii** (20 unconditional Matérn-II + Turán certificates across 19 of 20 non-exact dims below Leech $\Lambda_{24}$ — all 19 live on MIT — plus 44 restricted-scope positive-bispectrum/lattice bounds; Release `stealth-radii-19dims-v1`) — alongside **44 certified Brouwer constant-weight code upper bounds** (`-1,139` codewords across $d = 6\text{--}14$, `constant-weight-codes/`, Release `constant-weight-codes-44-v2`, Zenodo DOI `10.5281/zenodo.25034254`), **22 classical Ramsey constructive lower bounds** (`ramsey-lower-bounds/`, Release `ramsey-lower-bounds-22-v1.1`, Zenodo DOI `10.5281/zenodo.25099774`), and an inviscid 1D gCLM study (`inviscid-gclm-blowup/`).
+**Chance Kremer** · The quantum limit of the I3322 Bell inequality and a strict separation between levels five and six of the NPA hierarchy.
 
-External peer review is pending. Every verifier checks its certificates from raw mathematical coefficients or coordinates without relying on any external solver, multiprecision library, or internal codebase.
+**[Read the paper (PDF)](paper/i3322/I3322-interval-and-NPA-separation.pdf)** &nbsp; · &nbsp; [Proofs and code](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/i3322-npa-v1) &nbsp; · &nbsp; [Zenodo](https://doi.org/10.5281/zenodo.25138207)
 
-[December 9 certificate review, corrected table values, and replay instructions](certificate-review/README.md) · [December 12 Forensic Inclusion & Exclusion Ledger](AUDIT_SUMMARY.md)
+## Geometry and energy
 
-## At-a-Glance Index (All Certified Proof Packs, Papers & Releases)
+- **[Harmonic energy](harmonic-energy/)** · 1,597 lower bounds and 40 exact minima
+- **[Spherical codes](spherical-codes/)** · 6,474 configurations in dimensions 3–32
+- **[Kissing numbers](paper/Kissing-Numbers-Bounds-preprint.pdf)** · [Upper bounds](kissing-upper-bounds/) and [lower bounds](kissing-lower-bounds/)
+- **[Sphere packing](sphere-packing-upper-bounds/Sphere-Packing-Upper-Bounds-preprint.pdf)** · [Density bounds in 37 dimensions](sphere-packing-upper-bounds/)
+- **[Grassmannian codes](grassmannian-codes/)** · 1,322 entries for subspace packings
+- **[Stealth radii](stealth-radii/)** · Unconditional upper bounds in 19 dimensions
 
-| Proof Pack | Target Table | Certified Headline | Paper PDF & GitHub Release | Standalone C11 Verifier |
-|---|---|---|---|---|
-| [`harmonic-energy/`](harmonic-energy/) | [MIT Harmonic Energy](https://cohn.mit.edu/harmonic-energy/) | **Wave 20: 40 literal exact `*` global optimality proofs** ($S_{k+1}\perp O_r$: $n=5\text{--}31$ for $N=n+2$, $n=5\text{--}11$ for $N=n+3$, $n=5\text{--}9$ for $N=n+4$, $(6,11)$) + **1,597/1,597 (100%)** open MIT lower bounds: mean **`72.75%`** / median **`85.71%`** closed, $n=3$ Thomson **`51.84%`**, `150` $\ge 99.99\%$, `654` $\ge 90\%$, `1,246` $\ge 50\%$, `0` overshoots + **20** UB world records live on MIT | [`Harmonic-Energy-1597-preprint.pdf`](harmonic-energy/Harmonic-Energy-1597-preprint.pdf) · [`harmonic-energy-1597-v5`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v5) | `harmonic_energy_c11_verifier.c` (`--exact-opt` 40/40, unified `HEV1`+`H3B1`+`H4B1`+`H5B1`+`HLB1`, 212-bit QDI, `8/8` self-tests, **`44/44`** tamper) |
-| [`spherical-codes/`](spherical-codes/) | [`spherical-codes.org`](https://spherical-codes.org/) | **6,474** brand-new Wave-8 strict improvements over live `spherical-codes.org` (2026-12-11) across all 30 dims $n=3\text{--}32$, $N \le 1024$ (`154` $\ge 10^{-3}$, `1,437` $\ge 10^{-4}$, `4,135` $\ge 10^{-6}$) | [`Spherical-Codes-6474-preprint.pdf`](spherical-codes/Spherical-Codes-6474-preprint.pdf) · [`spherical-codes-6474-v3`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-6474-v3) · Zenodo [`10.5281/zenodo.25018944`](https://doi.org/10.5281/zenodo.25018944) | `spherical_code_c11_verifier.c` (`6,474/6,474`, `3/3` controls, `6/6` tamper) |
-| [`kissing-upper-bounds/`](kissing-upper-bounds/) & [`kissing-lower-bounds/`](kissing-lower-bounds/) | [MIT Kissing Numbers](https://cohn.mit.edu/kissing-numbers/) (UB + LB) | **41/42** open UB dims improved (**100% of $d=6\text{--}48$**): **Waves 1–4b** `35/35` in $d=13\text{--}48$ (**all 35 live on MIT**, incl. Wave 4b `d=39, 44..48`, `-57,001,950`; [`wave4b/`](kissing-upper-bounds/wave4b/)) + **Wave 5** `6/6` in $d=6, 7, 9, 10, 11, 12$ (**`-10`** vs. live Dec 12 MIT; [`wave5/`](kissing-upper-bounds/wave5/)) + **4** archival constructive LB witnesses (`d=29, 35, 43, 45`) | [`Kissing-Numbers-Bounds-preprint.pdf`](paper/Kissing-Numbers-Bounds-preprint.pdf) · [`kissing-numbers-41ub-4lb-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-numbers-41ub-4lb-v2) · [`kissing-wave5-l2sos-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-wave5-l2sos-v1) | `verify_bv3.c`, `verify_bv3_v2.c`, `verify_bv3_v3.c`, `wave5/verify_l2sos_c11.c` (`7/7` soundness, `12/12` tamper), `kissing_lb_c11_verify.c` (`21/21` tamper) |
-| [`sphere-packing-upper-bounds/`](sphere-packing-upper-bounds/) | [MIT Sphere Packing](https://cohn.mit.edu/sphere-packing/) (UB) | **37/39** open dims ($d=10\text{--}15, 17\text{--}23, 25\text{--}48$, incl. $d=10$ $m_r=2$) + $E_8$/Leech controls improving Cohn–de Laat–Salmon (2022) *(subsequently improved further on MIT by A. Kravatskiy, Dec 2026; retained as `--sp3-cert` stealth anchors)* | [`Sphere-Packing-Upper-Bounds-preprint.pdf`](sphere-packing-upper-bounds/Sphere-Packing-Upper-Bounds-preprint.pdf) · [`sphere-packing-37ub-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/sphere-packing-37ub-v1) | `verify_sp3.c`, `verify_sp3_v2.c` (`39/39`, `6/6` tamper) |
-| [`grassmannian-codes/`](grassmannian-codes/) | [MIT Grassmannian Codes](https://cohn.mit.edu/grassmannian/) | **1,322** submitted entries: **17** LB records (**4** exact simplex closures), **13** dual-rank closures, **411** listed UB beats, **881/881** blank bounds (**33** 11-block 3-pt SDP beats on $\mathrm{Gr}(2,4)$) — live on MIT | [`Grassmannian-Codes-1322-preprint.pdf`](grassmannian-codes/Grassmannian-Codes-1322-preprint.pdf) · [`grassmannian-codes-1322-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/grassmannian-codes-1322-v1) | `verify_grassmannian.c` + `verify_grassmannian_kant.c` |
-| [`stealth-radii/`](stealth-radii/) | [MIT Stealth Radii](https://cohn.mit.edu/stealth/) | **20** unconditional Matérn-II + Turán bounds across **19/20** non-exact dims below $\Lambda_{24}$ ($d=3\text{--}7, 9\text{--}22$, all **19** live on MIT) + **44** restricted-scope positive-bispectrum/lattice bounds ($d=3\text{--}48$) | [`Stealth-Radii-Bounds-preprint.pdf`](stealth-radii/Stealth-Radii-Bounds-preprint.pdf) · [`stealth-radii-19dims-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/stealth-radii-19dims-v1) | `stealth_c11_verifier.c` (`verify_stealth.sh`, `77/77`, `6/6` tamper) |
-| [`constant-weight-codes/`](constant-weight-codes/) | [Brouwer `Andw.html`](https://aeb.win.tue.nl/codes/Andw.html) | **44** strict world records across $d = 6\text{--}14$ (**-1,139** codewords; 39 direct 212-bit QDI SDP + 5 chained Johnson) | [`constant-weight-codes-44-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/constant-weight-codes-44-v2) · Zenodo [`10.5281/zenodo.25034254`](https://doi.org/10.5281/zenodo.25034254) | `classical_codes_c11_verifier.c` (`verify_cw44.sh`, `4/4` + `3/3` tamper) + `verify_cw.c` |
-| [`ramsey-lower-bounds/`](ramsey-lower-bounds/) | Classical Ramsey numbers | **22 constructive lower bounds**, including $R(4,4,6) \ge 207$ and $R(6,15) \ge 403$. Independent record-priority review is pending. | [`ramsey-lower-bounds-22-v1.1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/ramsey-lower-bounds-22-v1.1) · Zenodo [`10.5281/zenodo.25099774`](https://doi.org/10.5281/zenodo.25099774) | [Standalone C11 verifier](ramsey-lower-bounds/supplement/verification/verify_ramsey_standalone.c) |
-| [I3322](paper/i3322/) | I3322 Bell inequality | **1,000 decimal places** for the quantum limit. Adding 24 rows certifies a gap of at least **2.4693800475 × 10⁻³⁸** between NPA levels five and six. | [Paper (PDF)](paper/i3322/I3322-interval-and-NPA-separation.pdf) · [Zenodo](https://doi.org/10.5281/zenodo.25138207) · [i3322-npa-v1](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/i3322-npa-v1) | [C11 verification instructions](paper/i3322/#quick-replay) |
-| [`inviscid-gclm-blowup/`](inviscid-gclm-blowup/) | Inviscid 1D gCLM PDE | 12-digit enclosure $a_c \in (0.689066533700, 0.689066533702)$ + 492-patch continuous branch | [`calistra-inviscid-gclm-ac.tex`](paper/calistra-inviscid-gclm-ac.tex) | `verify_cblw1.c` |
+## Combinatorics and analysis
 
----
+- **[Ramsey numbers](ramsey-lower-bounds/)** · 22 constructive lower bounds
+- **[Constant-weight codes](constant-weight-codes/)** · 44 upper bounds for binary codes
+- **[Inviscid gCLM](inviscid-gclm-blowup/)** · A conditional enclosure and 492 verified patches
 
-## One-Command Offline Verification (Zero External Dependencies)
+## Verification and notes
 
-Every certificate and tamper-rejection test is verified offline with strict ISO C11 flags (`-O2 -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off`):
+[All releases](https://github.com/calistra-labs/calistra-math-proofs/releases) · [Certificate review](certificate-review/README.md) · [Audit summary](AUDIT_SUMMARY.md)
+
+<details>
+<summary>Verification commands</summary>
+
+[I3322 verification guide](paper/i3322/#quick-replay) · [LaTeX source](paper/i3322/main.tex)
+
+Run the following commands from the repository root. Some checks use certificates from the corresponding releases.
 
 ```sh
-sh verify_all.sh                          # Wave 1 Kissing (16 dims) + gCLM (492 patches) + A(25,12,10)
-sh verify_wave2_and_sp3.sh                # Wave 2 Kissing (9 dims) + SP3-CDS Controls (E_8, Leech) + Sphere Packing (33 dims)
-sh verify_wave3.sh                        # Wave 3 Kissing (d = 28, 31, 38) + SP3-CDS Controls + Sphere Packing (d = 10, 45, 47, 48)
-sh verify_wave4.sh                        # Wave 4 Kissing (10 new dims: d = 13, 16..19, 37, 40..43; -1,965,797 vs. live MIT)
-sh verify_wave4b.sh                       # Wave 4b Kissing (6 dims: d = 39, 44..48; -57,001,950; completes 35/35 of d = 13..48)
-sh verify_wave5.sh                        # Wave 5 Kissing (6 dims: d = 6, 7, 9..12; 4-pt L2-SOS; 7/7 soundness + 12/12 tamper)
-sh stealth-radii/verify_stealth.sh        # 77 Stealth Radii certificates (10 controls + 23 unconditional Matern-II + 44 CDS3)
-sh constant-weight-codes/verify_cw44.sh   # 51 .csdp1 (39 WR + 12 anchors) + 5 Johnson .cjhn1
+sh verify_all.sh
+sh verify_wave2_and_sp3.sh
+sh verify_wave3.sh
+sh verify_wave4.sh
+sh verify_wave4b.sh
+sh verify_wave5.sh
+sh stealth-radii/verify_stealth.sh
+sh constant-weight-codes/verify_cw44.sh
 sha256sum -c SHA256SUMS
 ```
+
 *(See `harmonic-energy/README.md`, `spherical-codes/README.md`, `kissing-upper-bounds/wave4/README.md`, `kissing-upper-bounds/wave4b/README.md`, `kissing-upper-bounds/wave5/README.md`, `kissing-lower-bounds/README.md`, `grassmannian-codes/README.md`, and `ramsey-lower-bounds/` for their self-contained C11 verification scripts and per-directory `SHA256SUMS` manifests.)*
 
----
+</details>
 
-## 1a. Kissing-Number Upper Bounds — Wave 1 (`kissing-upper-bounds/`)
+<details>
+<summary>Papers, certificates and comparison tables</summary>
+
+#### Harmonic energy
+
+[MIT Harmonic Energy](https://cohn.mit.edu/harmonic-energy/) · [`harmonic-energy/`](harmonic-energy/)
+
+**Wave 20: 40 literal exact `*` global optimality proofs** ($S_{k+1}\perp O_r$: $n=5\text{--}31$ for $N=n+2$, $n=5\text{--}11$ for $N=n+3$, $n=5\text{--}9$ for $N=n+4$, $(6,11)$) + **1,597/1,597 (100%)** open MIT lower bounds: mean **`72.75%`** / median **`85.71%`** closed, $n=3$ Thomson **`51.84%`**, `150` $\ge 99.99\%$, `654` $\ge 90\%$, `1,246` $\ge 50\%$, `0` overshoots + **20** UB world records live on MIT
+
+[`Harmonic-Energy-1597-preprint.pdf`](harmonic-energy/Harmonic-Energy-1597-preprint.pdf) · [`harmonic-energy-1597-v5`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v5)
+
+`harmonic_energy_c11_verifier.c` (`--exact-opt` 40/40, unified `HEV1`+`H3B1`+`H4B1`+`H5B1`+`HLB1`, 212-bit QDI, `8/8` self-tests, **`44/44`** tamper)
+
+#### Spherical codes
+
+[`spherical-codes.org`](https://spherical-codes.org/) · [`spherical-codes/`](spherical-codes/)
+
+**6,474** brand-new Wave-8 strict improvements over live `spherical-codes.org` (2026-12-11) across all 30 dims $n=3\text{--}32$, $N \le 1024$ (`154` $\ge 10^{-3}$, `1,437` $\ge 10^{-4}$, `4,135` $\ge 10^{-6}$)
+
+[`Spherical-Codes-6474-preprint.pdf`](spherical-codes/Spherical-Codes-6474-preprint.pdf) · [`spherical-codes-6474-v3`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-6474-v3) · Zenodo [`10.5281/zenodo.25018944`](https://doi.org/10.5281/zenodo.25018944)
+
+`spherical_code_c11_verifier.c` (`6,474/6,474`, `3/3` controls, `6/6` tamper)
+
+#### Kissing numbers
+
+[MIT Kissing Numbers](https://cohn.mit.edu/kissing-numbers/) (UB + LB) · [`kissing-upper-bounds/`](kissing-upper-bounds/) & [`kissing-lower-bounds/`](kissing-lower-bounds/)
+
+**41/42** open UB dims improved (**100% of $d=6\text{--}48$**): **Waves 1–4b** `35/35` in $d=13\text{--}48$ (**all 35 live on MIT**, incl. Wave 4b `d=39, 44..48`, `-57,001,950`; [`wave4b/`](kissing-upper-bounds/wave4b/)) + **Wave 5** `6/6` in $d=6, 7, 9, 10, 11, 12$ (**`-10`** vs. live Dec 12 MIT; [`wave5/`](kissing-upper-bounds/wave5/)) + **4** archival constructive LB witnesses (`d=29, 35, 43, 45`)
+
+[`Kissing-Numbers-Bounds-preprint.pdf`](paper/Kissing-Numbers-Bounds-preprint.pdf) · [`kissing-numbers-41ub-4lb-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-numbers-41ub-4lb-v2) · [`kissing-wave5-l2sos-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-wave5-l2sos-v1)
+
+`verify_bv3.c`, `verify_bv3_v2.c`, `verify_bv3_v3.c`, `wave5/verify_l2sos_c11.c` (`7/7` soundness, `12/12` tamper), `kissing_lb_c11_verify.c` (`21/21` tamper)
+
+#### Sphere packing
+
+[MIT Sphere Packing](https://cohn.mit.edu/sphere-packing/) (UB) · [`sphere-packing-upper-bounds/`](sphere-packing-upper-bounds/)
+
+**37/39** open dims ($d=10\text{--}15, 17\text{--}23, 25\text{--}48$, incl. $d=10$ $m_r=2$) + $E_8$/Leech controls improving Cohn–de Laat–Salmon (2022) *(subsequently improved further on MIT by A. Kravatskiy, Dec 2026; retained as `--sp3-cert` stealth anchors)*
+
+[`Sphere-Packing-Upper-Bounds-preprint.pdf`](sphere-packing-upper-bounds/Sphere-Packing-Upper-Bounds-preprint.pdf) · [`sphere-packing-37ub-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/sphere-packing-37ub-v1)
+
+`verify_sp3.c`, `verify_sp3_v2.c` (`39/39`, `6/6` tamper)
+
+#### Grassmannian codes
+
+[MIT Grassmannian Codes](https://cohn.mit.edu/grassmannian/) · [`grassmannian-codes/`](grassmannian-codes/)
+
+**1,322** submitted entries: **17** LB records (**4** exact simplex closures), **13** dual-rank closures, **411** listed UB beats, **881/881** blank bounds (**33** 11-block 3-pt SDP beats on $\mathrm{Gr}(2,4)$) — live on MIT
+
+[`Grassmannian-Codes-1322-preprint.pdf`](grassmannian-codes/Grassmannian-Codes-1322-preprint.pdf) · [`grassmannian-codes-1322-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/grassmannian-codes-1322-v1)
+
+`verify_grassmannian.c` + `verify_grassmannian_kant.c`
+
+#### Stealth radii
+
+[MIT Stealth Radii](https://cohn.mit.edu/stealth/) · [`stealth-radii/`](stealth-radii/)
+
+**20** unconditional Matérn-II + Turán bounds across **19/20** non-exact dims below $\Lambda_{24}$ ($d=3\text{--}7, 9\text{--}22$, all **19** live on MIT) + **44** restricted-scope positive-bispectrum/lattice bounds ($d=3\text{--}48$)
+
+[`Stealth-Radii-Bounds-preprint.pdf`](stealth-radii/Stealth-Radii-Bounds-preprint.pdf) · [`stealth-radii-19dims-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/stealth-radii-19dims-v1)
+
+`stealth_c11_verifier.c` (`verify_stealth.sh`, `77/77`, `6/6` tamper)
+
+#### Constant-weight codes
+
+[Brouwer `Andw.html`](https://aeb.win.tue.nl/codes/Andw.html) · [`constant-weight-codes/`](constant-weight-codes/)
+
+**44** strict world records across $d = 6\text{--}14$ (**-1,139** codewords; 39 direct 212-bit QDI SDP + 5 chained Johnson)
+
+[`constant-weight-codes-44-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/constant-weight-codes-44-v2) · Zenodo [`10.5281/zenodo.25034254`](https://doi.org/10.5281/zenodo.25034254)
+
+`classical_codes_c11_verifier.c` (`verify_cw44.sh`, `4/4` + `3/3` tamper) + `verify_cw.c`
+
+#### Ramsey numbers
+
+Classical Ramsey numbers · [`ramsey-lower-bounds/`](ramsey-lower-bounds/)
+
+**22 constructive lower bounds**, including $R(4,4,6) \ge 207$ and $R(6,15) \ge 403$. Independent record-priority review is pending.
+
+[`ramsey-lower-bounds-22-v1.1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/ramsey-lower-bounds-22-v1.1) · Zenodo [`10.5281/zenodo.25099774`](https://doi.org/10.5281/zenodo.25099774)
+
+[Standalone C11 verifier](ramsey-lower-bounds/supplement/verification/verify_ramsey_standalone.c)
+
+#### I3322
+
+I3322 Bell inequality · [I3322](paper/i3322/)
+
+**1,000 decimal places** for the quantum limit. Adding 24 rows certifies a gap of at least **2.4693800475 × 10⁻³⁸** between NPA levels five and six.
+
+[Paper (PDF)](paper/i3322/I3322-interval-and-NPA-separation.pdf) · [Zenodo](https://doi.org/10.5281/zenodo.25138207) · [i3322-npa-v1](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/i3322-npa-v1)
+
+[C11 verification instructions](paper/i3322/#quick-replay)
+
+#### Inviscid gCLM
+
+Inviscid 1D gCLM PDE · [`inviscid-gclm-blowup/`](inviscid-gclm-blowup/)
+
+12-digit enclosure $a_c \in (0.689066533700, 0.689066533702)$ + 492-patch continuous branch
+
+[`calistra-inviscid-gclm-ac.tex`](paper/calistra-inviscid-gclm-ac.tex)
+
+`verify_cblw1.c`
+
+</details>
+
+<details>
+<summary>Kissing numbers by dimension</summary>
+
+#### Kissing-Number Upper Bounds — Wave 1
 Comparison against Henry Cohn's public table of kissing-number bounds (`https://cohn.mit.edu/kissing-numbers/`, live snapshot verified December 8, 2026). Lower bounds shown for context match the December 8, 2026 MIT table.
 
 | Dim $d$ | Degree $d_{\mathrm{BV}}$ | Known Lower | MIT Upper (2026-12-08) | Certified Upper (Real) | **Certified Int Upper** | Delta vs MIT | Certificate File |
@@ -68,7 +180,7 @@ Comparison against Henry Cohn's public table of kissing-number bounds (`https://
 
 ---
 
-## 1b. Kissing-Number Upper Bounds — Wave 2 & Wave 3 (`kissing-upper-bounds/wave2/`, `wave3/`)
+#### Kissing-Number Upper Bounds — Wave 2 & Wave 3
 
 All 9 Wave-2 certificates (`d=15, 27, 29, 30, 32..36`, combined `-87,199`) and all 3 Wave-3 certificates (`d=28, 31, 38`, combined `-154,932`) are live on Henry Cohn's MIT table (`[12]`/`[13]`) and pass `verify_bv3_v2.c` and `verify_bv3_v3.c`.
 
@@ -89,7 +201,7 @@ All 9 Wave-2 certificates (`d=15, 27, 29, 30, 32..36`, combined `-87,199`) and a
 
 ---
 
-## 1b-2. Kissing-Number Upper Bounds — Wave 4 (`kissing-upper-bounds/wave4/`, 2026-12-11)
+#### Kissing-Number Upper Bounds — Wave 4
 
 Ten new lossless dyadic Bachoc–Vallentin 3-point SDP certificates strictly improving Henry Cohn's live December 11, 2026 MIT table (`https://cohn.mit.edu/kissing-numbers/`) across $d = 13, 16, 17, 18, 19, 37, 40, 41, 42, 43$ (**-1,965,797** combined reduction). Every certificate independently passes `kissing-upper-bounds/wave3/verify_bv3_v3.c` (`sh verify_wave4.sh`, `10/10 PASS`, `e1 = 0`, exact fraction-free Bareiss $L D L^\top$ PD, `0` failures). See [`kissing-upper-bounds/wave4/README.md`](kissing-upper-bounds/wave4/README.md) and preprint [`paper/Kissing-Numbers-Bounds-preprint.pdf`](paper/Kissing-Numbers-Bounds-preprint.pdf) (Release [`kissing-numbers-29ub-4lb-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-numbers-29ub-4lb-v1)).
 
@@ -108,7 +220,7 @@ Ten new lossless dyadic Bachoc–Vallentin 3-point SDP certificates strictly imp
 
 ---
 
-## 1b-3. Kissing-Number Upper Bounds — Wave 4b (`kissing-upper-bounds/wave4b/`, 2026-12-12)
+#### Kissing-Number Upper Bounds — Wave 4b
 
 Six lossless dyadic Bachoc–Vallentin 3-point SDP certificates completing **35 / 35 (100%)** of all open dimensions in $d = 13\text{--}48$ (excluding exact $\Lambda_{24}$ at $d = 24$), strictly lowering live December 12, 2026 MIT bounds across $d = 39, 44, 45, 46, 47, 48$ (**-57,001,950** combined reduction). All 6 independently pass `kissing-upper-bounds/wave3/verify_bv3_v3.c` (`sh verify_wave4b.sh`, `6/6 PASS`, `e1 = 0`, `0` failures). See [`kissing-upper-bounds/wave4b/README.md`](kissing-upper-bounds/wave4b/README.md).
 
@@ -123,7 +235,7 @@ Six lossless dyadic Bachoc–Vallentin 3-point SDP certificates completing **35 
 
 ---
 
-## 1b-4. Kissing-Number Upper Bounds — Wave 5 (`kissing-upper-bounds/wave5/`, 2026-12-12)
+#### Kissing-Number Upper Bounds — Wave 5
 
 Six unrestricted whole-domain 4-point Lasserre Level-2 + exact 2-pole $O(d-2)$ sum-of-squares proofs (`.cl2c`, hosted on Release [`kissing-wave5-l2sos-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-wave5-l2sos-v1)) strictly lowering live December 12, 2026 MIT bounds across all six open low dimensions $d = 6, 7, 9, 10, 11, 12$ (**-10** vs. live Dec 12 MIT), verified end-to-end by the new standalone zero-dependency strict ISO C11 verifier `kissing-upper-bounds/wave5/verify_l2sos_c11.c` (`sh verify_wave5.sh`, `7/7` soundness PASS, `6/6` certs PASS with zero-bump strict PD, `12/12` tamper rejection PASS). Together with Waves 1–4b, Calistra holds standalone C11-verified improvements on **41 / 42 open dimensions in $d = 5\text{--}48$ (100% of $d = 6\text{--}48$)**. See [`kissing-upper-bounds/wave5/README.md`](kissing-upper-bounds/wave5/README.md).
 
@@ -136,54 +248,7 @@ Six unrestricted whole-domain 4-point Lasserre Level-2 + exact 2-pole $O(d-2)$ s
 | **11** | `(16, 20, 20)` | 867 | Nyam-Osor (2026) | `866.208403571153` (`0x1.b11aacf7dd3c9p+9`) | **866** | **-1** | `kissing_d11.cl2c` |
 | **12** | `(16, 22, 22)` | 1,354 | Cai–Jiang–Luo–Yu (2026) | `1352.545118997911` (`0x1.5222e33acb1d3p+10`) | **1,352** | **-2** | `kissing_d12.cl2c` |
 
----
-
-## 1c. Sphere Packing Density Upper Bounds (`sphere-packing-upper-bounds/`)
-
-**37 exact 106-bit Double-Double Cohn–de Laat–Salmon 3-point SDP certificates** (`calistra-sp3-cds-v1`) across $d = 10\text{--}15,\, 17\text{--}23,\, 25\text{--}48$ (including the first multi-shell $m_r = 2$ certificate at $d = 10$) plus exact lattice soundness controls **$E_8$ ($d = 8$)** and **Leech ($\Lambda_{24}$, $d = 24$)**. All **37** certificates improved Cohn–de Laat–Salmon (2022) and were incorporated on Henry Cohn's MIT Sphere Packing table ([`https://cohn.mit.edu/sphere-packing/`](https://cohn.mit.edu/sphere-packing/)) prior to subsequent independent improvements by A. Kravatskiy (December 2026); all **39/39** certificates pass post-Dec 9 review `verify_sp3_v2.c` (`234/234` tamper rejections) and serve as the chained `--sp3-cert` packing anchors for our unconditional Stealth Radii bounds in $d=11\text{--}15, 17\text{--}22$. See [`Sphere-Packing-Upper-Bounds-preprint.pdf`](sphere-packing-upper-bounds/Sphere-Packing-Upper-Bounds-preprint.pdf), Release [`sphere-packing-37ub-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/sphere-packing-37ub-v1), [Replay endpoints](sphere-packing-upper-bounds/replay_endpoints.tsv), and [December 9 certificate review](certificate-review/README.md).
-
----
-
-## 2. Pure-Inviscid 1D gCLM Self-Similar PDE Blowup (`inviscid-gclm-blowup/`)
-
-Outward-rounded weighted-$H^1$ radii-polynomial proof bundles (`.cblw1`) for the pure inviscid ($\nu = 0$) generalized Constantin–Lax–Majda equation $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, $u(0,t) = 0$: conditional on local well-posedness in the weighted space, `inviscid_ac_lo.cblw1`, `inviscid_ac_hi.cblw1`, and `inviscid_ac_bridge.cblw1` enclose at least one zero $a_c \in (0.689066533700,\,0.689066533702)$, accompanied by `492/492` glued patches on $[0.58, 0.70]$ (`verify_cblw1.c`). The Lean export `inviscid_ac_bridge.lean4export.jsonl` encodes only the final scalar contraction inequalities.
-
----
-
-## 3. Constant-Weight Code Upper Bounds (`constant-weight-codes/`)
-
-**44 strictly improved open `A(n, d, w)` upper bounds** (**-1,139 codewords** across $d \in \{6, 8, 10, 12, 14\}$) against Prof. Andries E. Brouwer’s live constant-weight table ([`Andw.html`](https://aeb.win.tue.nl/codes/Andw.html)), verified offline in 212-bit QDI by `constant-weight-codes/classical_codes_c11_verifier.c` (`sh constant-weight-codes/verify_cw44.sh`, Release [`constant-weight-codes-44-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/constant-weight-codes-44-v2), Zenodo DOI [`10.5281/zenodo.25034254`](https://doi.org/10.5281/zenodo.25034254)). See [`constant-weight-codes/README.md`](constant-weight-codes/README.md).
-
----
-
-## 4. Papers & Forensic Audit Documentation
-
-- **Quantum nonlocality.** Chance Kremer, [*A thousand-place interval for I3322 and a strict step in the NPA hierarchy*](paper/i3322/I3322-interval-and-NPA-separation.pdf). [LaTeX](paper/i3322/main.tex) · [DOI 10.5281/zenodo.25138207](https://doi.org/10.5281/zenodo.25138207)
-- `AUDIT_SUMMARY.md` — Complete forensic inclusion & exclusion ledger updated **2026-12-12 UTC** across all six Henry Cohn tables, constant-weight codes, classical Ramsey lower bounds, and inviscid 1D gCLM.
-- `certificate-review/README.md` — December 9 certificate review, corrected table values, FLINT/Arb checks, and replay instructions.
-- **Six standalone compiled PDF preprints** (with `.tex` sources and `.zenodo.json` metadata):
-  1. [`harmonic-energy/Harmonic-Energy-1597-preprint.pdf`](harmonic-energy/Harmonic-Energy-1597-preprint.pdf)
-  2. [`spherical-codes/Spherical-Codes-6474-preprint.pdf`](spherical-codes/Spherical-Codes-6474-preprint.pdf)
-  3. [`paper/Kissing-Numbers-Bounds-preprint.pdf`](paper/Kissing-Numbers-Bounds-preprint.pdf)
-  4. [`sphere-packing-upper-bounds/Sphere-Packing-Upper-Bounds-preprint.pdf`](sphere-packing-upper-bounds/Sphere-Packing-Upper-Bounds-preprint.pdf)
-  5. [`grassmannian-codes/Grassmannian-Codes-1322-preprint.pdf`](grassmannian-codes/Grassmannian-Codes-1322-preprint.pdf)
-  6. [`stealth-radii/Stealth-Radii-Bounds-preprint.pdf`](stealth-radii/Stealth-Radii-Bounds-preprint.pdf)
-
----
-
-## 5. Minimal Harmonic Energy World Records & Wave-19 Complete 1,597-Row Lower Bounds (`harmonic-energy/`)
-
-- **Wave-19 Complete `1,597 / 1,597` Certified Lower Bounds (Release [`harmonic-energy-1597-v4`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v4), preprint [`Harmonic-Energy-1597-preprint.pdf`](harmonic-energy/Harmonic-Energy-1597-preprint.pdf), superseding Wave-18 `harmonic-energy-1597-v3`):** Rigorous offline C11-verified higher-point semidefinite lower bounds strictly beating 106-bit DDI two-point Delsarte across **100% (`1,597 / 1,597`)** of open rows in $n = 3\text{--}32$ of Henry Cohn's live MIT table (`https://cohn.mit.edu/harmonic-energy/`):
-  - **Mean gap closed:** `50.57%` (Wave 11) $\to$ `64.34%` (Wave 18) $\to$ **`72.63%`** (Wave 19, **`+8.29%`**) | **Median gap closed:** `53.21%` $\to$ `80.48%` $\to$ **`85.65%`** (**`+5.17%`**)
-  - **Classical $n = 3$ Thomson problem (`241` rows):** `4.40%` $\to$ **`51.07%`** (**`+46.67%`**, `226` rows improved, `39` $\ge 90\%$, `118` $\ge 50\%$, peak `(3, 256)` jumping from `0.04%` to **`94.68%`**!)
-  - **Near-tight lower bounds ($\ge 99.99\%$ of 2-point gap closed):** **`149`** (`5` within `1e-12`, `67` within `1e-9`, `119` within `1e-6`, `149` within `1e-4`; reported strictly as verified lower bounds $L_{\mathrm{C11}} \le E_{\min}(n, N)$)
-  - **Distribution:** `308` $\ge 99\%$, `380` $\ge 98\%$, `495` $\ge 95\%$, `652` $\ge 90\%$, `926` $\ge 75\%$, `1,244` $\ge 50\%$ (`< 50%` slashed to `353`).
-  - Backed by **`58` `H3B1` + `234` `H4B1` + `894` `H5B1` + `411` `HLB1` = `1,597`** certificates, introducing the standalone Two-Point Delsarte Excess Cap Exclusion Theorem (`sub_mode = 4`) and 212-bit outward quad-double interval (QDI) Gegenbauer tables (`deg1D <= 64`) in `harmonic-energy/harmonic_energy_c11_verifier.c` (`477/477` Wave-19 upgrades PASS, `8/8` self-tests, `38/38` tamper rejections, `0` unsound, `sh harmonic-energy/verify_mit_1597_wave19.sh`).
-- **20 Upper-Bound World-Record Configurations (`HEV1`, `certificates/*.hev1.txt`):** All 20 records across $n \in \{7, 10, 11, 12, 16, 17, 18, 20, 21, 32\}$ are already incorporated live on Henry Cohn's MIT table (`[28]`/`[29]`). See [`harmonic-energy/README.md`](harmonic-energy/README.md).
-
----
-
-## 6. Constructive Kissing-Number Lower Bounds (`kissing-lower-bounds/`)
+#### Constructive Kissing-Number Lower Bounds
 
 Four constructive kissing-number lower-bound witnesses independently verified from exact integer/hex-float files by `kissing-lower-bounds/kissing_lb_c11_verify.c` (`D4`, `E8`, `Leech24` controls + `21/21` active `--tamper-test` rejection; see [`kissing-lower-bounds/README.md`](kissing-lower-bounds/README.md)):
 
@@ -194,45 +259,86 @@ Four constructive kissing-number lower-bound witnesses independently verified fr
 | **43** | `2,921,074` | **`2,921,076`** | **`+2`** | Superseded on MIT by Kravatskiy (`2,921,383`, `[9]`) | `kissing-lower-bounds/certs/klb_d43_2921076.cklb1.txt` |
 | **45** | `7,655,249` | **`7,655,896`** *(P_48m $\sqrt{3} D_4$)* | **`+647`** | Superseded on MIT by Kravatskiy (`7,655,929`, `[9]`) | `kissing-lower-bounds/certs/klb_d45_7655896.cklb1.txt` |
 
----
+</details>
 
-## 7. Spherical Codes (`spherical-codes/`)
+<details>
+<summary>Geometry and energy results</summary>
+
+#### Sphere Packing Density Upper Bounds
+
+**37 exact 106-bit Double-Double Cohn–de Laat–Salmon 3-point SDP certificates** (`calistra-sp3-cds-v1`) across $d = 10\text{--}15,\, 17\text{--}23,\, 25\text{--}48$ (including the first multi-shell $m_r = 2$ certificate at $d = 10$) plus exact lattice soundness controls **$E_8$ ($d = 8$)** and **Leech ($\Lambda_{24}$, $d = 24$)**. All **37** certificates improved Cohn–de Laat–Salmon (2022) and were incorporated on Henry Cohn's MIT Sphere Packing table ([`https://cohn.mit.edu/sphere-packing/`](https://cohn.mit.edu/sphere-packing/)) prior to subsequent independent improvements by A. Kravatskiy (December 2026); all **39/39** certificates pass post-Dec 9 review `verify_sp3_v2.c` (`234/234` tamper rejections) and serve as the chained `--sp3-cert` packing anchors for our unconditional Stealth Radii bounds in $d=11\text{--}15, 17\text{--}22$. See [`Sphere-Packing-Upper-Bounds-preprint.pdf`](sphere-packing-upper-bounds/Sphere-Packing-Upper-Bounds-preprint.pdf), Release [`sphere-packing-37ub-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/sphere-packing-37ub-v1), [Replay endpoints](sphere-packing-upper-bounds/replay_endpoints.tsv), and [December 9 certificate review](certificate-review/README.md).
+
+#### Minimal Harmonic Energy World Records & Wave-19 Complete 1,597-Row Lower Bounds
+
+- **Wave-19 Complete `1,597 / 1,597` Certified Lower Bounds (Release [`harmonic-energy-1597-v4`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/harmonic-energy-1597-v4), preprint [`Harmonic-Energy-1597-preprint.pdf`](harmonic-energy/Harmonic-Energy-1597-preprint.pdf), superseding Wave-18 `harmonic-energy-1597-v3`):** Rigorous offline C11-verified higher-point semidefinite lower bounds strictly beating 106-bit DDI two-point Delsarte across **100% (`1,597 / 1,597`)** of open rows in $n = 3\text{--}32$ of Henry Cohn's live MIT table (`https://cohn.mit.edu/harmonic-energy/`):
+  - **Mean gap closed:** `50.57%` (Wave 11) $\to$ `64.34%` (Wave 18) $\to$ **`72.63%`** (Wave 19, **`+8.29%`**) | **Median gap closed:** `53.21%` $\to$ `80.48%` $\to$ **`85.65%`** (**`+5.17%`**)
+  - **Classical $n = 3$ Thomson problem (`241` rows):** `4.40%` $\to$ **`51.07%`** (**`+46.67%`**, `226` rows improved, `39` $\ge 90\%$, `118` $\ge 50\%$, peak `(3, 256)` jumping from `0.04%` to **`94.68%`**!)
+  - **Near-tight lower bounds ($\ge 99.99\%$ of 2-point gap closed):** **`149`** (`5` within `1e-12`, `67` within `1e-9`, `119` within `1e-6`, `149` within `1e-4`; reported strictly as verified lower bounds $L_{\mathrm{C11}} \le E_{\min}(n, N)$)
+  - **Distribution:** `308` $\ge 99\%$, `380` $\ge 98\%$, `495` $\ge 95\%$, `652` $\ge 90\%$, `926` $\ge 75\%$, `1,244` $\ge 50\%$ (`< 50%` slashed to `353`).
+  - Backed by **`58` `H3B1` + `234` `H4B1` + `894` `H5B1` + `411` `HLB1` = `1,597`** certificates, introducing the standalone Two-Point Delsarte Excess Cap Exclusion Theorem (`sub_mode = 4`) and 212-bit outward quad-double interval (QDI) Gegenbauer tables (`deg1D <= 64`) in `harmonic-energy/harmonic_energy_c11_verifier.c` (`477/477` Wave-19 upgrades PASS, `8/8` self-tests, `38/38` tamper rejections, `0` unsound, `sh harmonic-energy/verify_mit_1597_wave19.sh`).
+- **20 Upper-Bound World-Record Configurations (`HEV1`, `certificates/*.hev1.txt`):** All 20 records across $n \in \{7, 10, 11, 12, 16, 17, 18, 20, 21, 32\}$ are already incorporated live on Henry Cohn's MIT table (`[28]`/`[29]`). See [`harmonic-energy/README.md`](harmonic-energy/README.md).
+
+#### Spherical Codes
 
 **Wave 8: 6,474 brand-new certified strict improvements** over live [`spherical-codes.org`](https://spherical-codes.org/) (fetched **2026-12-11 UTC**, strictly beating live non-Kremer rows by $\Delta \le -10^{-11}$) across **all 30 dimensions ($n = 3\text{--}32$, $N \le 1024$)**, including `3` records at $|\Delta| \ge 10^{-2}$ (peak `-1.147e-02` at `n=13, N=395`), `154` at $|\Delta| \ge 10^{-3}$, `1,437` at $|\Delta| \ge 10^{-4}$, `4,135` at $|\Delta| \ge 10^{-6}$, and `5,022` at $|\Delta| \ge 10^{-9}$, all independently verified `6,474/6,474 PASS` by hardened `spherical-codes/spherical_code_c11_verifier.c` (`3/3` controls, `6/6` active tamper rejections). Preprint [`Spherical-Codes-6474-preprint.pdf`](spherical-codes/Spherical-Codes-6474-preprint.pdf), ready-to-ingest plain `<n>/<N>.csv` archives (`1,437`, `4,135`, and all `6,474`), and full 106-bit DD `.csc1` archives are attached to Release [`spherical-codes-6474-v3`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-6474-v3) (Zenodo concept DOI [`10.5281/zenodo.25018944`](https://doi.org/10.5281/zenodo.25018944)). See [`spherical-codes/README.md`](spherical-codes/README.md).
 
 ---
 
-## 8. Grassmannian Codes (`grassmannian-codes/`)
+#### Grassmannian Codes
 
 **1,322 entries submitted for comparison** with Henry Cohn's MIT Grassmannian Codes table ([`https://cohn.mit.edu/grassmannian/`](https://cohn.mit.edu/grassmannian/), live refs `[32]`/`[33]`): **17** strict lower-bound packings (`verify_grassmannian.c`), **4** exact simplex attainment proofs ($\mathrm{Gr}(3,6)\,N{=}17$, $\mathrm{Gr}(3,7)\,N{=}23$, $\mathrm{Gr}(2,10)\,N{=}28$, $\mathrm{Gr}(2,16)\,N{=}49$, `verify_grassmannian_kant.c`), **13** exact dual-rank closures (`PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md`), **411** strict improvements over listed upper bounds ($n = 1\text{--}4$), and **881/881** blank-bound certifications (incl. **33** $\mathrm{Gr}(2,4)$ 3-point SDP sharpenings). Preprint [`Grassmannian-Codes-1322-preprint.pdf`](grassmannian-codes/Grassmannian-Codes-1322-preprint.pdf), Release [`grassmannian-codes-1322-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/grassmannian-codes-1322-v1). See [`grassmannian-codes/README.md`](grassmannian-codes/README.md).
 
 ---
 
-## 9. Stealth Radii Upper Bounds (`stealth-radii/`)
+#### Stealth Radii Upper Bounds
 
 Standalone 106-bit DD and 212-bit QD certified upper bounds compared against Henry Cohn's live MIT Stealth Radii table ([`https://cohn.mit.edu/stealth/`](https://cohn.mit.edu/stealth/), live ref `[13]`): **20** unconditional Matérn-II + Turán certificates across **19/20** non-exact dims below Leech $\Lambda_{24}$ ($d = 3\text{--}7,\, 9\text{--}22$, all **19** live on MIT) + **3** controls ($d=1, 2, 8$), alongside **44/44** explicitly scoped restricted-scope (`lattices_and_positive_bispectrum`) bounds + **10** controls (`stealth_c11_verifier.c`, `sh stealth-radii/verify_stealth.sh`, `77/77 PASS`, `462/462` tamper). Preprint [`Stealth-Radii-Bounds-preprint.pdf`](stealth-radii/Stealth-Radii-Bounds-preprint.pdf), Release [`stealth-radii-19dims-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/stealth-radii-19dims-v1). See [`stealth-radii/README.md`](stealth-radii/README.md).
 
+</details>
+
+<details>
+<summary>Constant-weight codes and inviscid gCLM</summary>
+
+#### Pure-Inviscid 1D gCLM Self-Similar PDE Blowup
+
+Outward-rounded weighted-$H^1$ radii-polynomial proof bundles (`.cblw1`) for the pure inviscid ($\nu = 0$) generalized Constantin–Lax–Majda equation $\omega_t + a u \omega_x = \omega u_x$, $u_x = \mathcal{H}(\omega)$, $u(0,t) = 0$: conditional on local well-posedness in the weighted space, `inviscid_ac_lo.cblw1`, `inviscid_ac_hi.cblw1`, and `inviscid_ac_bridge.cblw1` enclose at least one zero $a_c \in (0.689066533700,\,0.689066533702)$, accompanied by `492/492` glued patches on $[0.58, 0.70]$ (`verify_cblw1.c`). The Lean export `inviscid_ac_bridge.lean4export.jsonl` encodes only the final scalar contraction inequalities.
+
 ---
 
-## 2026-12-12 Kissing-Number Upper Bounds Update (Waves 4b & 5 — 41/42 Open Dims $d = 6\text{--}48$ C11 Verified)
+#### Constant-Weight Code Upper Bounds
+
+**44 strictly improved open `A(n, d, w)` upper bounds** (**-1,139 codewords** across $d \in \{6, 8, 10, 12, 14\}$) against Prof. Andries E. Brouwer’s live constant-weight table ([`Andw.html`](https://aeb.win.tue.nl/codes/Andw.html)), verified offline in 212-bit QDI by `constant-weight-codes/classical_codes_c11_verifier.c` (`sh constant-weight-codes/verify_cw44.sh`, Release [`constant-weight-codes-44-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/constant-weight-codes-44-v2), Zenodo DOI [`10.5281/zenodo.25034254`](https://doi.org/10.5281/zenodo.25034254)). See [`constant-weight-codes/README.md`](constant-weight-codes/README.md).
+
+</details>
+
+<details>
+<summary>Release history and corrections</summary>
+
+#### 2026-12-12 Kissing-Number Upper Bounds Update (Waves 4b & 5 — 41/42 Open Dims $d = 6\text{--}48$ C11 Verified)
 
 1. **Kissing-Number Upper Bounds Wave 4b (`kissing-upper-bounds/wave4b/`, `verify_wave4b.sh`):** Added the final 6 standalone C11-verified BV3 certificates in $d = 13\text{--}48$ (`d = 39 <= 37,486,355`, `44 <= 219,273,067`, `45 <= 313,338,129`, `46 <= 432,000,814`, `47 <= 600,426,299`, `48 <= 847,279,348`, combined **`-57,001,950`** vs. live Dec 12 MIT), all `6/6 PASS` (`e1 = 0`) with `verify_bv3_v3.c`, completing **35 / 35 (100%)** of all open dimensions in $d = 13\text{--}48$.
 2. **Kissing-Number Upper Bounds Wave 5 (`kissing-upper-bounds/wave5/`, `verify_wave5.sh`, Release `kissing-wave5-l2sos-v1`):** Published standalone zero-dependency strict ISO C11 whole-domain 4-point L2-SOS verifier `verify_l2sos_c11.c` (`7/7` soundness PASS, `12/12` tamper PASS) and verified all 6 low-dimensional whole-domain proofs (`d = 6 <= 75`, `7 <= 130`, `9 <= 361`, `10 <= 550`, `11 <= 866`, `12 <= 1,352`, combined **`-10`** vs. live Dec 12 MIT, zero-bump strict PD), bringing total standalone C11-verified kissing-number upper-bound coverage to **41 / 42 open dimensions (100% of $d = 6\text{--}48$)**.
 
-## 2026-12-12 Harmonic Energy Wave 19 & Complete 6-Area Preprint / Release Pack
+#### 2026-12-12 Harmonic Energy Wave 19 & Complete 6-Area Preprint / Release Pack
 
 1. **Minimal Harmonic Energy Wave 19 (`harmonic-energy/`, Release `harmonic-energy-1597-v4`):** Upgraded `harmonic_energy_c11_verifier.c` with 212-bit outward quad-double interval (QDI) Gegenbauer table construction (`deg1D <= 64`), standalone Delsarte-excess cap exclusion (`sub_mode = 4`), optional ISO C11 `<threads.h>` parallel verification, and `38/38` active tamper checks. Verified all `477/477` Wave-19 upgrade certificates (`230 H5B1 + 247 HLB1`), raising 1,597-row mean gap closure `64.34% -> 72.63%`, median `80.48% -> 85.65%`, and the classical $n=3$ Thomson problem `4.40% -> 51.07%` (peaking at `94.68%` for $N=256$). Two marginal `.h5b1` candidates (`w19_n3_N219`, `w19_n3_N252`) failed `ERR_CAP_EXCLUSION` and were strictly excluded.
 2. **Six Publication-Grade Preprints & Tagged GitHub Releases:** Added compiled PDF preprints, LaTeX sources, and `.zenodo.json` descriptors across all six Henry Cohn geometry areas, linked to tagged GitHub Releases `harmonic-energy-1597-v4`, `spherical-codes-6474-v3`, `kissing-numbers-29ub-4lb-v1`, `sphere-packing-37ub-v1`, `grassmannian-codes-1322-v1`, and `stealth-radii-19dims-v1`.
 3. **Live Table Disclosure Updates:** Updated Sphere Packing notes to record A. Kravatskiy's subsequent December 2026 improvements on `cohn.mit.edu/sphere-packing/` and noted the canonical Spherical Codes Zenodo concept DOI `10.5281/zenodo.25018944`.
 
-## 2026-12-11 Henry Cohn Tables Update (Kissing Wave 4, Harmonic Wave 18, Spherical Codes Wave 8)
+#### 2026-12-11 Henry Cohn Tables Update (Kissing Wave 4, Harmonic Wave 18, Spherical Codes Wave 8)
 
 1. **Kissing-Number Upper Bounds Wave 4 (`kissing-upper-bounds/wave4/`, `verify_wave4.sh`):** Added 10 new C11-verified BV3 certificates (`d = 13, 16, 17, 18, 19, 37, 40, 41, 42, 43`, `-1,965,797` vs. live Dec 11 MIT table), all verified `10/10 PASS` (`e1 = 0`) with `verify_bv3_v3.c`.
 2. **Minimal Harmonic Energy Wave 18 (`harmonic-energy/`, Release `harmonic-energy-1597-v3`):** Unified-verified all `1,597 / 1,597` open MIT lower bounds (median `53.21% -> 80.48%`, mean `50.57% -> 64.34%`, `149` rows `>= 99.99%` gap closed).
 3. **Spherical Codes Wave 8 (`spherical-codes/`, Release `spherical-codes-6474-v3`):** Hardened `spherical_code_c11_verifier.c` (`volatile` EFT barriers, `lo_lim = 2^-450`, `6/6` tamper rejections) and certified `6,474 / 6,474` brand-new spherical codes strictly beating live `spherical-codes.org` (2026-12-11 UTC) across all 30 dimensions.
 
-## 2026-12-09 Arithmetic Rigor & Proof-Documentation Update (Following Henry Cohn's Review)
+#### 2026-12-09 Arithmetic Rigor & Proof-Documentation Update (Following Henry Cohn's Review)
 
 1. **Sphere-packing verifiers (`sphere-packing-upper-bounds/verify_sp3.c` and `verify_sp3_v2.c`):** Fixed `ddi_div` with exact Knuth `TwoSum` + EFT `ddi_abs_lo(b)` and strict outward bounds in `iv_exp_pt`/`iv_log_pt`, plus startup `--self-test` (`39/39 PASS` on `verify_sp3_v2.c`, `35/35 PASS` on `verify_sp3.c`, `6/6` tamper).
 2. **Stealth-radius verifier (`stealth-radii/stealth_c11_verifier.c`):** Fixed `qdi_lo_qd` with exact `nextafter`/EFT lower-endpoint loop, upgraded `ddi_add`/`ddi_mul`/`ddi_div` to exact Knuth EFT + `ddi_abs_lo`, hardened `qdi_exp_neg` and 4-limb positivity checks, plus startup `--self-test` (`77/77 PASS`, `6/6` tamper).
 3. **Grassmannian exact closures & simplex attainment proofs (`grassmannian-codes/PROOFS_13_EXACT_DUAL_RANK_AND_4_SIMPLEX.md`):** Complete self-contained proofs for all 13 exact dual-rank closures and all 4 exact simplex-bound attainment cases (`4/4 PASS` by `verify_grassmannian_kant.c`).
+
+</details>
+
+---
+
+External peer review is pending. Every verifier checks its certificates from raw mathematical coefficients or coordinates without relying on any external solver, multiprecision library, or internal codebase.
