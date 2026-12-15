@@ -1,5 +1,11 @@
 # Calistra Labs · Mathematical proofs
 
+### I3322 · Quantum nonlocality to 1,000 decimal places
+
+**Chance Kremer** · The quantum limit of the I3322 Bell inequality and a strict separation between levels five and six of the NPA hierarchy.
+
+**[Read the paper (PDF)](paper/i3322/I3322-interval-and-NPA-separation.pdf)** &nbsp; · &nbsp; [Proofs and code](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/i3322-npa-v1) &nbsp; · &nbsp; [Zenodo](https://doi.org/10.5281/zenodo.25138207)
+
 ## Geometry and energy
 
 - **[Harmonic energy](harmonic-energy/)** · 1,597 lower bounds and 40 exact minima
@@ -21,6 +27,8 @@
 
 <details>
 <summary>Verification commands</summary>
+
+[I3322 verification guide](paper/i3322/#quick-replay) · [LaTeX source](paper/i3322/main.tex)
 
 Run the following commands from the repository root. Some checks use certificates from the corresponding releases.
 
@@ -122,6 +130,16 @@ Classical Ramsey numbers · [`ramsey-lower-bounds/`](ramsey-lower-bounds/)
 [`ramsey-lower-bounds-22-v1.1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/ramsey-lower-bounds-22-v1.1) · Zenodo [`10.5281/zenodo.25099774`](https://doi.org/10.5281/zenodo.25099774)
 
 [Standalone C11 verifier](ramsey-lower-bounds/supplement/verification/verify_ramsey_standalone.c)
+
+#### I3322
+
+I3322 Bell inequality · [I3322](paper/i3322/)
+
+**1,000 decimal places** for the quantum limit. Adding 24 rows certifies a gap of at least **2.4693800475 × 10⁻³⁸** between NPA levels five and six.
+
+[Paper (PDF)](paper/i3322/I3322-interval-and-NPA-separation.pdf) · [Zenodo](https://doi.org/10.5281/zenodo.25138207) · [i3322-npa-v1](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/i3322-npa-v1)
+
+[C11 verification instructions](paper/i3322/#quick-replay)
 
 #### Inviscid gCLM
 
