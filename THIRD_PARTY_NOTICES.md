@@ -31,3 +31,9 @@ baselines cited in `README.md`, `AUDIT_SUMMARY.md`, and `paper/`.
    - T. Huang, Z. Qin, Y. Wang, and D. Wei, *Self-similar blowup for the generalized
      Constantin–Lax–Majda equation* (2024), establishing non-constructive existence
      of interiorly smooth self-similar profiles for $a \le 1$.
+
+## Kissing numbers · 17 December 2026
+
+The six-pair coefficient data incorporate a modified version of certificate A from Uchral Nyam-Osor, [A kissing configuration in dimension five with at least 43 points has at most five antipodal pairs, v3.5](https://doi.org/10.5281/zenodo.24298324). The embedded integer adaptation remains under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [changes and rounding](kissing-upper-bounds/low-dimensions/notes/D5SixPairs.md).
+
+The [December 17 lower bounds](kissing-lower-bounds/december-17/) use parent data from [Alexey Kravatskiy](https://github.com/alexlegeartis/KissingNumbers) under the [included MIT license](kissing-lower-bounds/december-17/LICENSE-Kravatskiy.txt). Other mathematical sources are cited in the construction notes. Comparison figures come from [Henry Cohn’s table](https://cohn.mit.edu/kissing-numbers/) and [Qiyuan Gu](https://doi.org/10.5281/zenodo.25225801).

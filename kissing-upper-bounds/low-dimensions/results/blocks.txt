@@ -1,0 +1,210 @@
+ARC degree=4 star=115500 nodes=13491
+ARC degree=5 star=131500 nodes=21001
+ARC budget=2118412 star2=101100 nodes=79 star3=102020 nodes=7231
+ARC k=5 shape=5 orbits=3 nodes=115 leaves=59 input=16 lrat=6
+PARITY supports=1 partial=0
+VERIFIED clipped k=5 order=5 target=296200/100000 shapes=1 mask=0 words=3113
+ARC degree=4 star=115500 nodes=13491
+ARC degree=5 star=131500 nodes=21001
+ARC budget=2118412 star2=101100 nodes=79 star3=102020 nodes=7231
+ARC k=5 shape=2 orbits=20 nodes=834 leaves=427 input=45 lrat=18
+ARC k=5 shape=3 orbits=16 nodes=136 leaves=76 input=58 lrat=26
+ARC k=5 shape=4 orbits=13 nodes=119 leaves=66 input=45 lrat=21
+ARC k=5 shape=5 orbits=24 nodes=298 leaves=161 input=58 lrat=23
+ARC k=5 shape=7 orbits=12 nodes=70 leaves=41 input=72 lrat=349
+PARITY supports=20 partial=2
+VERIFIED clipped k=5 order=7 target=394000/100000 shapes=5 mask=1 words=77010
+ARC degree=4 star=115500 nodes=13491
+ARC degree=5 star=131500 nodes=21001
+ARC budget=2118412 star2=101100 nodes=79 star3=102020 nodes=7231
+ARC k=7 shape=7 orbits=5 nodes=4145 leaves=2075 input=36 lrat=17
+PARITY supports=1 partial=0
+VERIFIED clipped k=7 order=7 target=391000/100000 shapes=1 mask=0 words=160627
+ARC degree=4 star=115500 nodes=13491
+ARC degree=5 star=131500 nodes=21001
+ARC budget=2118412 star2=101100 nodes=79 star3=102020 nodes=7231
+ARC k=5 shape=9 orbits=49 nodes=237 leaves=143 input=102 lrat=529
+ARC k=5 shape=9 orbits=57 nodes=313 leaves=185 input=119 lrat=677
+ARC k=5 shape=9 orbits=12 nodes=16 leaves=14 input=334 lrat=3066
+ARC k=5 shape=9 orbits=44 nodes=72 leaves=58 input=302 lrat=2802
+ARC k=5 shape=9 orbits=66 nodes=160 leaves=113 input=254 lrat=2204
+ARC k=5 shape=9 orbits=119 nodes=301 leaves=210 input=257 lrat=2312
+ARC k=5 shape=9 orbits=108 nodes=962 leaves=535 input=231 lrat=1945
+ARC k=5 shape=9 orbits=74 nodes=90 leaves=82 input=290 lrat=2762
+ARC k=5 shape=9 orbits=13 nodes=13 leaves=13 input=352 lrat=2969
+ARC k=5 shape=9 orbits=32 nodes=46 leaves=39 input=294 lrat=2887
+ARC k=5 shape=9 orbits=62 nodes=96 leaves=79 input=243 lrat=2118
+ARC k=5 shape=9 orbits=183 nodes=493 leaves=338 input=215 lrat=1765
+ARC k=5 shape=9 orbits=19 nodes=33 leaves=26 input=243 lrat=2191
+ARC k=5 shape=9 orbits=101 nodes=217 leaves=159 input=216 lrat=1781
+ARC k=5 shape=9 orbits=70 nodes=102 leaves=86 input=266 lrat=2457
+ARC k=5 shape=9 orbits=70 nodes=128 leaves=99 input=255 lrat=2116
+ARC k=5 shape=9 orbits=55 nodes=125 leaves=90 input=199 lrat=1621
+ARC k=5 shape=9 orbits=59 nodes=105 leaves=82 input=220 lrat=1791
+ARC k=5 shape=9 orbits=93 nodes=241 leaves=167 input=205 lrat=1575
+ARC k=5 shape=9 orbits=108 nodes=530 leaves=319 input=227 lrat=1826
+ARC k=5 shape=9 orbits=52 nodes=248 leaves=150 input=200 lrat=1636
+ARC k=5 shape=9 orbits=125 nodes=291 leaves=208 input=273 lrat=2493
+ARC k=5 shape=9 orbits=49 nodes=127 leaves=88 input=172 lrat=1274
+ARC k=5 shape=9 orbits=25 nodes=43 leaves=34 input=197 lrat=1394
+ARC k=5 shape=9 orbits=80 nodes=246 leaves=163 input=171 lrat=1237
+ARC k=5 shape=9 orbits=89 nodes=149 leaves=119 input=197 lrat=1476
+ARC k=5 shape=9 orbits=68 nodes=178 leaves=123 input=252 lrat=2200
+ARC k=5 shape=9 orbits=39 nodes=63 leaves=51 input=163 lrat=1152
+ARC k=5 shape=9 orbits=38 nodes=76 leaves=57 input=139 lrat=956
+ARC k=5 shape=9 orbits=97 nodes=171 leaves=134 input=208 lrat=1576
+ARC k=5 shape=9 orbits=91 nodes=261 leaves=176 input=187 lrat=1395
+ARC k=5 shape=9 orbits=77 nodes=353 leaves=215 input=175 lrat=1254
+ARC k=5 shape=9 orbits=101 nodes=221 leaves=161 input=216 lrat=1751
+ARC k=5 shape=9 orbits=192 nodes=446 leaves=319 input=223 lrat=1835
+ARC k=5 shape=9 orbits=28 nodes=36 leaves=32 input=232 lrat=1695
+ARC k=5 shape=9 orbits=86 nodes=244 leaves=165 input=183 lrat=1306
+ARC k=5 shape=9 orbits=78 nodes=162 leaves=120 input=168 lrat=1181
+ARC k=5 shape=9 orbits=114 nodes=394 leaves=254 input=137 lrat=888
+ARC k=5 shape=9 orbits=158 nodes=870 leaves=514 input=185 lrat=1405
+ARC k=5 shape=9 orbits=60 nodes=76 leaves=68 input=253 lrat=2181
+ARC k=5 shape=9 orbits=178 nodes=442 leaves=310 input=210 lrat=1717
+ARC k=5 shape=9 orbits=100 nodes=344 leaves=222 input=217 lrat=1770
+ARC k=5 shape=9 orbits=136 nodes=312 leaves=224 input=163 lrat=1145
+ARC k=5 shape=9 orbits=88 nodes=148 leaves=118 input=197 lrat=1434
+ARC k=5 shape=9 orbits=137 nodes=387 leaves=262 input=164 lrat=1176
+ARC k=5 shape=9 orbits=64 nodes=314 leaves=189 input=140 lrat=896
+ARC k=5 shape=9 orbits=103 nodes=283 leaves=193 input=224 lrat=1687
+ARC k=5 shape=9 orbits=53 nodes=241 leaves=147 input=182 lrat=1313
+ARC k=5 shape=9 orbits=44 nodes=46 leaves=45 input=191 lrat=1376
+ARC k=5 shape=9 orbits=13 nodes=13 leaves=13 input=346 lrat=2204
+ARC k=5 shape=9 orbits=19 nodes=23 leaves=21 input=207 lrat=1325
+ARC k=5 shape=9 orbits=73 nodes=125 leaves=99 input=156 lrat=1032
+ARC k=5 shape=9 orbits=20 nodes=20 leaves=20 input=154 lrat=746
+ARC k=5 shape=9 orbits=22 nodes=42 leaves=32 input=152 lrat=749
+ARC k=5 shape=9 orbits=35 nodes=143 leaves=89 input=129 lrat=797
+ARC k=5 shape=9 orbits=82 nodes=334 leaves=208 input=171 lrat=1223
+ARC k=5 shape=9 orbits=42 nodes=92 leaves=67 input=168 lrat=1036
+ARC k=5 shape=9 orbits=21 nodes=39 leaves=30 input=170 lrat=1132
+ARC k=5 shape=9 orbits=17 nodes=49 leaves=33 input=215 lrat=1576
+ARC k=5 shape=9 orbits=21 nodes=41 leaves=31 input=122 lrat=727
+ARC k=5 shape=9 orbits=55 nodes=123 leaves=89 input=127 lrat=769
+ARC k=5 shape=9 orbits=31 nodes=43 leaves=37 input=134 lrat=778
+ARC k=5 shape=9 orbits=75 nodes=183 leaves=129 input=162 lrat=1117
+ARC k=5 shape=9 orbits=56 nodes=134 leaves=95 input=202 lrat=1593
+ARC k=5 shape=9 orbits=83 nodes=185 leaves=134 input=186 lrat=1434
+ARC k=5 shape=9 orbits=27 nodes=31 leaves=29 input=209 lrat=1410
+ARC k=5 shape=9 orbits=80 nodes=146 leaves=113 input=180 lrat=1378
+ARC k=5 shape=9 orbits=67 nodes=241 leaves=154 input=151 lrat=1063
+ARC k=5 shape=9 orbits=41 nodes=103 leaves=72 input=272 lrat=2447
+ARC k=5 shape=9 orbits=49 nodes=67 leaves=58 input=194 lrat=1401
+ARC k=5 shape=9 orbits=87 nodes=987 leaves=537 input=182 lrat=1356
+ARC k=5 shape=9 orbits=47 nodes=203 leaves=125 input=187 lrat=1350
+ARC k=5 shape=9 orbits=162 nodes=1670 leaves=916 input=188 lrat=1422
+ARC k=5 shape=9 orbits=107 nodes=367 leaves=237 input=230 lrat=1963
+ARC k=5 shape=9 orbits=33 nodes=53 leaves=43 input=135 lrat=846
+ARC k=5 shape=9 orbits=124 nodes=270 leaves=197 input=151 lrat=1048
+ARC k=5 shape=9 orbits=72 nodes=866 leaves=469 input=146 lrat=973
+ARC k=5 shape=9 orbits=155 nodes=315 leaves=235 input=181 lrat=1345
+ARC k=5 shape=9 orbits=143 nodes=661 leaves=402 input=169 lrat=1212
+ARC k=5 shape=9 orbits=95 nodes=309 leaves=202 input=206 lrat=1653
+ARC k=5 shape=9 orbits=124 nodes=310 leaves=217 input=146 lrat=959
+ARC k=5 shape=9 orbits=36 nodes=70 leaves=53 input=188 lrat=1435
+ARC k=5 shape=9 orbits=77 nodes=205 leaves=141 input=148 lrat=992
+ARC k=5 shape=9 orbits=37 nodes=95 leaves=66 input=116 lrat=687
+ARC k=5 shape=9 orbits=43 nodes=153 leaves=98 input=154 lrat=976
+ARC k=5 shape=9 orbits=77 nodes=485 leaves=281 input=173 lrat=1245
+ARC k=5 shape=9 orbits=126 nodes=492 leaves=309 input=154 lrat=1060
+ARC k=5 shape=9 orbits=27 nodes=113 leaves=70 input=232 lrat=1880
+ARC k=5 shape=9 orbits=85 nodes=375 leaves=230 input=187 lrat=1423
+ARC k=5 shape=9 orbits=74 nodes=566 leaves=320 input=154 lrat=1052
+ARC k=5 shape=9 orbits=84 nodes=212 leaves=148 input=178 lrat=1284
+ARC k=5 shape=9 orbits=83 nodes=205 leaves=144 input=188 lrat=1392
+ARC k=5 shape=9 orbits=70 nodes=86 leaves=78 input=150 lrat=988
+ARC k=5 shape=9 orbits=74 nodes=162 leaves=118 input=166 lrat=1180
+ARC k=5 shape=9 orbits=121 nodes=2537 leaves=1329 input=143 lrat=944
+ARC k=5 shape=9 orbits=157 nodes=1151 leaves=654 input=183 lrat=1376
+ARC k=5 shape=9 orbits=95 nodes=307 leaves=201 input=211 lrat=1658
+ARC k=5 shape=9 orbits=135 nodes=463 leaves=299 input=162 lrat=1157
+ARC k=5 shape=9 orbits=143 nodes=619 leaves=381 input=170 lrat=1242
+ARC k=5 shape=9 orbits=133 nodes=613 leaves=373 input=160 lrat=1149
+ARC k=5 shape=9 orbits=83 nodes=107 leaves=95 input=190 lrat=1406
+ARC k=5 shape=9 orbits=67 nodes=189 leaves=128 input=142 lrat=938
+ARC k=5 shape=9 orbits=66 nodes=100 leaves=83 input=153 lrat=1035
+ARC k=5 shape=9 orbits=123 nodes=767 leaves=445 input=145 lrat=947
+ARC k=5 shape=9 orbits=101 nodes=219 leaves=160 input=124 lrat=752
+ARC k=5 shape=9 orbits=82 nodes=452 leaves=267 input=184 lrat=1332
+ARC k=5 shape=9 orbits=122 nodes=326 leaves=224 input=144 lrat=937
+ARC k=5 shape=9 orbits=60 nodes=148 leaves=104 input=142 lrat=930
+ARC k=5 shape=9 orbits=62 nodes=222 leaves=142 input=137 lrat=833
+ARC k=5 shape=9 orbits=108 nodes=480 leaves=294 input=131 lrat=827
+ARC k=5 shape=9 orbits=61 nodes=561 leaves=311 input=139 lrat=874
+ARC k=5 shape=9 orbits=116 nodes=432 leaves=274 input=138 lrat=861
+ARC k=5 shape=9 orbits=154 nodes=468 leaves=311 input=180 lrat=1346
+ARC k=5 shape=9 orbits=117 nodes=433 leaves=275 input=139 lrat=896
+ARC k=5 shape=9 orbits=96 nodes=706 leaves=401 input=114 lrat=662
+ARC k=5 shape=9 orbits=51 nodes=119 leaves=85 input=117 lrat=637
+ARC k=5 shape=9 orbits=100 nodes=168 leaves=134 input=122 lrat=713
+ARC k=5 shape=9 orbits=70 nodes=608 leaves=339 input=151 lrat=1009
+ARC k=5 shape=9 orbits=110 nodes=464 leaves=287 input=132 lrat=828
+ARC k=5 shape=9 orbits=123 nodes=585 leaves=354 input=145 lrat=942
+ARC k=5 shape=9 orbits=141 nodes=417 leaves=279 input=167 lrat=1185
+ARC k=5 shape=9 orbits=121 nodes=621 leaves=371 input=143 lrat=920
+ARC k=5 shape=9 orbits=104 nodes=1972 leaves=1038 input=121 lrat=702
+ARC k=5 shape=9 orbits=87 nodes=393 leaves=240 input=189 lrat=1444
+ARC k=5 shape=9 orbits=76 nodes=1058 leaves=567 input=159 lrat=1084
+ARC k=5 shape=9 orbits=133 nodes=833 leaves=483 input=154 lrat=1022
+ARC k=5 shape=9 orbits=53 nodes=143 leaves=98 input=197 lrat=1407
+ARC k=5 shape=9 orbits=33 nodes=79 leaves=56 input=236 lrat=1920
+ARC k=5 shape=9 orbits=45 nodes=245 leaves=145 input=188 lrat=1414
+ARC k=5 shape=9 orbits=133 nodes=1075 leaves=604 input=154 lrat=1058
+ARC k=5 shape=9 orbits=72 nodes=114 leaves=93 input=152 lrat=1019
+ARC k=5 shape=9 orbits=39 nodes=159 leaves=99 input=129 lrat=792
+ARC k=5 shape=9 orbits=69 nodes=143 leaves=106 input=147 lrat=951
+ARC k=5 shape=9 orbits=61 nodes=583 leaves=322 input=137 lrat=855
+ARC k=5 shape=9 orbits=54 nodes=420 leaves=237 input=195 lrat=1491
+ARC k=5 shape=9 orbits=111 nodes=3631 leaves=1871 input=128 lrat=785
+ARC k=5 shape=9 orbits=123 nodes=2937 leaves=1530 input=145 lrat=957
+ARC k=5 shape=9 orbits=54 nodes=1250 leaves=652 input=193 lrat=1472
+ARC k=5 shape=9 orbits=69 nodes=365 leaves=217 input=146 lrat=981
+ARC k=5 shape=9 orbits=26 nodes=164 leaves=95 input=163 lrat=1075
+ARC k=5 shape=9 orbits=74 nodes=2636 leaves=1355 input=159 lrat=1099
+ARC k=5 shape=9 orbits=124 nodes=526 leaves=325 input=145 lrat=949
+ARC k=5 shape=9 orbits=58 nodes=220 leaves=139 input=116 lrat=677
+ARC k=5 shape=9 orbits=97 nodes=633 leaves=365 input=115 lrat=668
+ARC k=5 shape=9 orbits=40 nodes=324 leaves=182 input=160 lrat=1075
+ARC k=5 shape=9 orbits=61 nodes=281 leaves=171 input=128 lrat=803
+ARC k=5 shape=9 orbits=95 nodes=2587 leaves=1341 input=112 lrat=636
+ARC k=5 shape=9 orbits=51 nodes=397 leaves=224 input=112 lrat=644
+ARC k=5 shape=9 orbits=60 nodes=386 leaves=223 input=120 lrat=713
+ARC k=5 shape=9 orbits=52 nodes=350 leaves=201 input=115 lrat=615
+ARC k=5 shape=9 orbits=82 nodes=268 leaves=175 input=100 lrat=528
+ARC k=5 shape=9 orbits=58 nodes=390 leaves=224 input=127 lrat=773
+ARC k=5 shape=9 orbits=33 nodes=465 leaves=249 input=114 lrat=590
+ARC k=5 shape=9 orbits=61 nodes=173 leaves=117 input=139 lrat=882
+ARC k=5 shape=9 orbits=67 nodes=1827 leaves=947 input=146 lrat=936
+ARC k=5 shape=9 orbits=56 nodes=138 leaves=97 input=121 lrat=686
+ARC k=5 shape=9 orbits=14 nodes=36 leaves=25 input=118 lrat=457
+ARC k=5 shape=9 orbits=48 nodes=110 leaves=79 input=108 lrat=595
+ARC k=5 shape=9 orbits=17 nodes=17 leaves=17 input=108 lrat=596
+ARC k=5 shape=9 orbits=49 nodes=123 leaves=86 input=102 lrat=537
+ARC k=5 shape=9 orbits=53 nodes=137 leaves=95 input=114 lrat=652
+ARC k=5 shape=9 orbits=14 nodes=22 leaves=18 input=132 lrat=714
+ARC k=5 shape=9 orbits=51 nodes=1139 leaves=595 input=102 lrat=548
+ARC k=5 shape=9 orbits=16 nodes=152 leaves=84 input=67 lrat=278
+INCIDENCE options=24 graphs=164 shorter=0 remaps=189 clauses_added=24560 input=24631 lrat=65139
+CUBES partial=1584
+VERIFIED clipped k=5 order=9 target=485000/100000 shapes=164 mask=2 words=9401192
+ARC degree=4 star=115500 nodes=13491
+ARC degree=5 star=131500 nodes=21001
+ARC budget=2118412 star2=101100 nodes=79 star3=102020 nodes=7231
+ARC k=7 shape=2 orbits=52 nodes=1352 leaves=702 input=105 lrat=566
+ARC k=7 shape=3 orbits=38 nodes=898 leaves=468 input=130 lrat=783
+ARC k=7 shape=4 orbits=30 nodes=56994 leaves=28512 input=101 lrat=517
+ARC k=7 shape=5 orbits=60 nodes=14964 leaves=7512 input=128 lrat=780
+ARC k=7 shape=7 orbits=29 nodes=1309 leaves=669 input=161 lrat=1099
+PARITY supports=20 partial=1
+VERIFIED clipped k=7 order=9 target=485000/100000 shapes=5 mask=1 words=5218557
+ARC degree=4 star=115500 nodes=13491
+ARC degree=5 star=131500 nodes=21001
+ARC budget=2118412 star2=101100 nodes=79 star3=102020 nodes=7231
+ARC k=9 shape=9 orbits=9 nodes=493 leaves=251 input=85 lrat=382
+PARITY supports=1 partial=0
+VERIFIED clipped k=9 order=9 target=485000/100000 shapes=1 mask=0 words=35526
+BLOCKS43 rate=48125 least=2121250 budget=2118412 gap=2838 triples=2024
+VERIFIED restricted_noncycle_max=9 n_minus_matching_max=21 through=43 unrestricted=OPEN

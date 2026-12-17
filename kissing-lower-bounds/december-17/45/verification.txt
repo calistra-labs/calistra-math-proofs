@@ -1,0 +1,6 @@
+[VERIFY-D45:MAIN] PASS 100% EXACT U256! families=56(7655895 pts) + pole=0 + tilted=110 = TOTAL 7656005 (declared=7656005, exactNbrChecks=1258916, tiltedPairs=5995, 42.95s)
+[VERIFY-D45:TAMPER-1-FAM] FAIL: complete family exact U256 inequality failed
+[VERIFY-D45:TAMPER-2-RAY-T] FAIL: ray 0 vs fam 6 exact neighbor violated!
+[VERIFY-D45:TAMPER-3-RAY-Z] FAIL: ray 0 vs fam 6 exact neighbor violated!
+[VERIFY-D45:TAMPER-4-DUP] FAIL: tilted pair (0,110) conflict!
+[VERIFY-D45] Tamper suite: 4/4 rejections

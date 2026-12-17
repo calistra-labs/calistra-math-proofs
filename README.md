@@ -1,5 +1,15 @@
 # Calistra Labs · Mathematical proofs
 
+## Kissing numbers · 17 December 2026
+
+[All 42 comparisons](kissing-upper-bounds/) · [13 constructions](kissing-lower-bounds/december-17/) · [5D–7D proof notes](kissing-upper-bounds/low-dimensions/) · [Research atlas](https://implicit.calistra.io/)
+
+Against [Henry Cohn’s table](https://cohn.mit.edu/kissing-numbers/) on 17 December, our **41 upper certificates** give **32 lower ceilings and nine ties**. Using the stronger of that table and [Qiyuan Gu’s comparison bounds](https://doi.org/10.5281/zenodo.25225801) gives 30 improvements. Gu’s bounds in dimensions 11 and 12 are stronger. The 13 constructions improve the table’s lower bounds, including **593,504 in 37D** and **7,656,005 in 45D**.
+
+**Dimensions 5, 6 and 7 remain open** at 40–43, 72–75 and 126–130. In dimension 5, all 23 profiles under the small-block hypothesis are excluded. With the earlier exclusions, the broader 43-point calculation still leaves 34 profiles. In dimensions 6 and 7, the new checks constrain exact antipodal pairs.
+
+The [December 17 spherical-code snapshot](spherical-codes/credits-2026-12-17.tsv) counts 9,448 entries crediting Chance Kremer. The [6,474 archived configurations](spherical-codes/) were checked on December 11. Credits can change as the table changes.
+
 ### I3322 · Quantum nonlocality to 1,000 decimal places
 
 **Chance Kremer** · The quantum limit of the I3322 Bell inequality and a strict separation between levels five and six of the NPA hierarchy.
@@ -33,6 +43,9 @@
 Run the following commands from the repository root. Some checks use certificates from the corresponding releases.
 
 ```sh
+sha256sum -c SHA256SUMS
+sh kissing-upper-bounds/verify-moments.sh
+sh kissing-upper-bounds/verify-low.sh
 sh verify_all.sh
 sh verify_wave2_and_sp3.sh
 sh verify_wave3.sh
@@ -41,7 +54,6 @@ sh verify_wave4b.sh
 sh verify_wave5.sh
 sh stealth-radii/verify_stealth.sh
 sh constant-weight-codes/verify_cw44.sh
-sha256sum -c SHA256SUMS
 ```
 
 *(See `harmonic-energy/README.md`, `spherical-codes/README.md`, `kissing-upper-bounds/wave4/README.md`, `kissing-upper-bounds/wave4b/README.md`, `kissing-upper-bounds/wave5/README.md`, `kissing-lower-bounds/README.md`, `grassmannian-codes/README.md`, and `ramsey-lower-bounds/` for their self-contained C11 verification scripts and per-directory `SHA256SUMS` manifests.)*
@@ -65,7 +77,7 @@ sha256sum -c SHA256SUMS
 
 [`spherical-codes.org`](https://spherical-codes.org/) · [`spherical-codes/`](spherical-codes/)
 
-**6,474** brand-new Wave-8 strict improvements over live `spherical-codes.org` (2026-12-11) across all 30 dims $n=3\text{--}32$, $N \le 1024$ (`154` $\ge 10^{-3}$, `1,437` $\ge 10^{-4}$, `4,135` $\ge 10^{-6}$)
+**6,474** Wave 8 configurations improved on the archived `spherical-codes.org` (2026-12-11) across all 30 dims $n=3\text{--}32$, $N \le 1024$ (`154` $\ge 10^{-3}$, `1,437` $\ge 10^{-4}$, `4,135` $\ge 10^{-6}$)
 
 [`Spherical-Codes-6474-preprint.pdf`](spherical-codes/Spherical-Codes-6474-preprint.pdf) · [`spherical-codes-6474-v3`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-6474-v3) · Zenodo [`10.5281/zenodo.25018944`](https://doi.org/10.5281/zenodo.25018944)
 
@@ -75,7 +87,7 @@ sha256sum -c SHA256SUMS
 
 [MIT Kissing Numbers](https://cohn.mit.edu/kissing-numbers/) (UB + LB) · [`kissing-upper-bounds/`](kissing-upper-bounds/) & [`kissing-lower-bounds/`](kissing-lower-bounds/)
 
-**41/42** open UB dims improved (**100% of $d=6\text{--}48$**): **Waves 1–4b** `35/35` in $d=13\text{--}48$ (**all 35 live on MIT**, incl. Wave 4b `d=39, 44..48`, `-57,001,950`; [`wave4b/`](kissing-upper-bounds/wave4b/)) + **Wave 5** `6/6` in $d=6, 7, 9, 10, 11, 12$ (**`-10`** vs. live Dec 12 MIT; [`wave5/`](kissing-upper-bounds/wave5/)) + **4** archival constructive LB witnesses (`d=29, 35, 43, 45`)
+The [17 December table](kissing-upper-bounds/) compares the 41 certificates with the same baseline and links the [13 improved lower bounds](kissing-lower-bounds/december-17/). The figures in Waves 1–5 refer to the comparisons at the time of release.
 
 [`Kissing-Numbers-Bounds-preprint.pdf`](paper/Kissing-Numbers-Bounds-preprint.pdf) · [`kissing-numbers-41ub-4lb-v2`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-numbers-41ub-4lb-v2) · [`kissing-wave5-l2sos-v1`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/kissing-wave5-l2sos-v1)
 
@@ -154,7 +166,9 @@ Inviscid 1D gCLM PDE · [`inviscid-gclm-blowup/`](inviscid-gclm-blowup/)
 </details>
 
 <details>
-<summary>Kissing numbers by dimension</summary>
+<summary>Earlier kissing-number releases · December 10–12</summary>
+
+These tables preserve the original release numbers, comparisons and credits. [Use the December 17 comparison for the updated bounds](kissing-upper-bounds/).
 
 #### Kissing-Number Upper Bounds — Wave 1
 Comparison against Henry Cohn's public table of kissing-number bounds (`https://cohn.mit.edu/kissing-numbers/`, live snapshot verified December 8, 2026). Lower bounds shown for context match the December 8, 2026 MIT table.
@@ -262,7 +276,7 @@ Four constructive kissing-number lower-bound witnesses independently verified fr
 </details>
 
 <details>
-<summary>Geometry and energy results</summary>
+<summary>Geometry and energy · original release comparisons</summary>
 
 #### Sphere Packing Density Upper Bounds
 

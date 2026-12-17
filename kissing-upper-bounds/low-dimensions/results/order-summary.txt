@@ -1,0 +1,10 @@
+SPLIT43 seen=208 signed=89 exterior=81 small=0
+EQUALITY43 n=38 pairs=16 orders=2 maximal_antipodes=0
+EQUALITY43 n=39 pairs=17 orders=5 maximal_antipodes=0
+EQUALITY43 n=40 pairs=18 orders=14 maximal_antipodes=0
+EQUALITY43 n=41 pairs=19 orders=23 maximal_antipodes=0
+EQUALITY43 n=42 pairs=20 orders=33 maximal_antipodes=28
+EQUALITY43 n=43 pairs=21 orders=34 maximal_antipodes=34
+GEOMETRY43 ring_cuts=4 nonsingletons_max=2
+RESTRICT43 d1=0 d3=0
+REFINE43 before=284 removed1=225 removed3=25 remain=34 full_replay=0

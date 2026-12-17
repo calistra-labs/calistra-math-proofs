@@ -1,10 +1,16 @@
-# Certified Constructive Kissing-Number Lower Bounds (`d = 29, 35, 43, 45`)
+# Constructive kissing-number lower bounds
+
+**[17 December 2026 · 13 larger configurations](december-17/)** · [Upper and lower bounds by dimension](../kissing-upper-bounds/)
+
+## CKLB1 archive · 10 December 2026
+
+The four original CKLB1 inputs below remain available for replay. Their comparison values belong to this historical release. For the newer constructions in dimensions 35, 43 and 45 see the December 17 directory.
 
 This directory contains self-contained, independently verified kissing-number lower-bound configurations in Euclidean dimensions **29, 35, 43, and 45**, strictly exceeding the live MIT kissing-numbers table (https://cohn.mit.edu/kissing-numbers/, re-fetched live on **2026-12-10 UTC**) by **+676 total new kissing points** (`+26` in `d=29`, `+1` in `d=35`, `+2` in `d=43`, and **`+647`** in `d=45`).
 
 These are constructive lower bounds (`tau(d) >= N`), not optimality claims.
 
-## Summary of Certified World Records
+## Original comparisons
 
 | Dimension | Previous Live MIT Lower Bound (2026-12-10 UTC) | Certified Calistra Lower Bound | Delta | CKLB1 Mode | C11 Verify Time | Vault Record ID | Witness |
 | ---: | ---: | ---: | ---: | --- | ---: | --- | --- |

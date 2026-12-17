@@ -1,0 +1,33 @@
+ENERGY matching=218705 nodes=11 ok=1
+SIX43 domain=energy-triples nodes=711 direct=284 outside=26 multiplier=46 depth=18 ok=1
+QUARTIC3 m=19 cost=2766134 margin=1196529408
+CORE21 other_signed_row_above=95/1000 max_depth_below=999/1000
+ENERGY matching=62774 nodes=17 ok=1
+SIX43 domain=energy-triples nodes=3667 direct=1126 outside=227 multiplier=481 depth=24 ok=1
+QUARTIC3 m=21 cost=2745039 margin=-492972480
+DEFECT21 upper_millionths=37639
+TERNARY d=6 paired=26 lower_frame=940/1000 weight_min=3 squared_distance_min=1
+TERNARY d=7 paired=53 lower_frame=3350/1000 weight_min=13 squared_distance_min=7
+ENERGY matching=17827 nodes=1024 ok=1
+SIX43 domain=energy-triples nodes=8025 direct=1177 outside=518 multiplier=2318 depth=27 ok=1
+FRAME21 d=7 cap=37639 cost=2709482 margin=940685760 defect=0
+ENERGY matching=1741 nodes=1024 ok=1
+SIX43 domain=energy-triples nodes=6679 direct=1699 outside=396 multiplier=1245 depth=26 ok=1
+FRAME21 d=6 cap=37639 cost=2599825 margin=441000 defect=0
+ENERGY matching=29927 nodes=15 ok=1
+SIX43 domain=energy-triples nodes=2413 direct=736 outside=86 multiplier=385 depth=23 ok=1
+FRAME23 d=7 cap=0 cost=2732909 margin=-2805979968 defect=215167
+ENERGY matching=8114 nodes=1024 ok=1
+SIX43 domain=energy-triples nodes=9955 direct=2145 outside=595 multiplier=2238 depth=27 ok=1
+FRAME23 d=7 cap=224000 cost=2676639 margin=-310292928 defect=23794
+ENERGY matching=11306 nodes=1024 ok=1
+SIX43 domain=energy-triples nodes=10949 direct=2175 outside=746 multiplier=2554 depth=27 ok=1
+FRAME23 d=7 cap=25000 cost=2662249 margin=327932352 defect=0
+VERIFIED residual6=21 residual7=23 max_pairs_6=25 max_pairs_7=51 controls=PASS unrestricted=OPEN
+SIGNED567 strict_through=17 first_undecided=19
+REMAINDER n=23 components_max=2 split_mask=384 cuts=2 profiles=2 matching=11
+REMAINDER n=25 components_max=2 split_mask=8064 cuts=3 profiles=4 matching=12
+STAR567 degree=2 goal=102090 cover=1 boxes=73
+STAR567 degree=3 goal=111130 cover=1 boxes=157
+CORE567 residual=21 conditional_on_19=1 connected=1 matching=10 subcubic_degree2=1 gap=33900
+VERIFIED endpoint_checks=PASS unrestricted=OPEN

@@ -1,0 +1,8 @@
+[VERIFY-M40] individual_heads=1319
+[VERIFY-M40:MAIN] PASS 100% EXACT U256! dim=43 rank=3 fams=119(2917905) + tiny=3470 + pure=8 + tilted=229 = TOTAL 2921612 (declared=2921612, famPairs=7140, tinyChecks=794630, exactNbrChecks=0, tiltedPairs=26106, 17.49s)
+[VERIFY-M40:TAMPER1-PERTURB-Z] FAIL: ray 0 vs tiny 854
+[VERIFY-M40:TAMPER2-DUPLICATE-RAY] FAIL: tilted pair (0,229)
+[VERIFY-M40:TAMPER3-CORRUPT-ANCHOR] FAIL: ray 0 anchor not in L_dual (uG[1]=2)
+[VERIFY-M40:TAMPER4-INFLATED-COUNT] FAIL: total=2921612 != declared=2921613
+[VERIFY-M40] Tamper suite: 4/4 rejections
+[VERIFY-M40] Parent cutoffs retained, corrupted individual-to-family cutoff rejected

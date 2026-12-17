@@ -1,4 +1,20 @@
-# Calistra Spherical Codes Proof Pack — Wave 8 (`6,474` Strict Improvements Over Live `spherical-codes.org`)
+# Spherical codes
+
+**17 December 2026 at 12:05 UTC** · [Counts by dimension](credits-2026-12-17.tsv) · [Public table](https://spherical-codes.org/)
+
+The table credited Chance Kremer on **9,448 of 16,634 rows** across dimensions 3–32. We counted each distinct dimension and cardinality pair once if the credit included his full name, including shared credits. This is a dated count of attributions. It is not a claim of optimality.
+
+Recheck the current table with the same method. Counts may change. The SHA-256 of the HTML at the time of the count was `0e225f4d7645a729acc6833473faa30020b89bd87aa84d8642fa268ed2067eda`.
+
+```sh
+curl -fsSL https://spherical-codes.org/ |
+  awk -F'"' '/<tr id="[0-9]+-[0-9]+"/{split($2, a, "-"); if (a[1]>=3 && a[1]<=32 && !seen[$2]++) {rows++; if (/Chance Kremer/) credit++}}
+             END {print credit, rows}'
+```
+
+## Wave 8 archive · 11 December 2026
+
+The **6,474** configurations below were compared with the December 11 table. All comparisons in the original archive refer to that snapshot.
 
 - **Preprint PDF:** [`Spherical-Codes-6474-preprint.pdf`](Spherical-Codes-6474-preprint.pdf) ([LaTeX source](Spherical-Codes-6474-preprint.tex))
 - **GitHub Release:** [`spherical-codes-6474-v3`](https://github.com/calistra-labs/calistra-math-proofs/releases/tag/spherical-codes-6474-v3) · **Zenodo Concept DOI:** [`10.5281/zenodo.25018944`](https://doi.org/10.5281/zenodo.25018944) *(v1.0.0: `10.5281/zenodo.25018945`, updated to v2.0.0 with Wave 8 and the preprint; note that some live rows on `spherical-codes.org` display a typographical DOI `10.5281/zenodo.19500559`)*

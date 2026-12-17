@@ -1,0 +1,4 @@
+[QUAD] regular=250150 extra=1792 grid=1
+[QUAD] regular=250218 extra=1792 mixed_and_extra=449995392 all=31754394045 verified
+[AUDIT] rows=250218 proposals=0 pairs=31304398653 verified
+[REPLAY] dim=31 old=251942 total=252010 delta=+68 verified

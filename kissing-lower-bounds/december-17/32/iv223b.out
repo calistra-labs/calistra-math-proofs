@@ -1,0 +1,8 @@
+DENSE 131072 rank 17 minimum_distance 8
+PASS a104 32 353024 gain 32 full 1705 covered5 95480 oriented 1728 X_supports 27 X_pairs 1492128 roots 1984
+DENSE 131072 rank 17 minimum_distance 8
+PASS a200 32 353024 gain 32 full 1705 covered5 95480 oriented 1728 X_supports 27 X_pairs 1492128 roots 1984
+DENSE 131072 rank 17 minimum_distance 8
+PASS a0 32 353024 gain 32 full 1705 covered5 95480 oriented 1728 X_supports 27 X_pairs 1492128 roots 1984
+DENSE 131072 rank 17 minimum_distance 8
+PASS old 32 352992 gain 0 full 1704 covered5 95424 oriented 1824 X_supports 29 X_pairs 1662576 roots 1984

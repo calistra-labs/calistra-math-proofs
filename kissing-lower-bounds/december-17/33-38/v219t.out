@@ -1,0 +1,12 @@
+DENSE 33 139264 family pairs 3 xor words 397312
+PASS 33 375484 gain 700 octads 1834 half 11 banks 21 roots 1836 covered5 102704 interfaces 3688
+DENSE 34 147456 family pairs 6 xor words 667648
+PASS 34 403960 gain 208 octads 1985 half 0 banks 39 roots 1800 covered5 111160 interfaces 6072
+DENSE 35 180224 family pairs 28 xor words 1765376
+PASS 35 456236 gain 76 octads 2136 half 0 banks 54 roots 1740 covered5 119616 interfaces 15330
+DENSE 36 229376 family pairs 91 xor words 3497984
+PASS 36 536664 gain 10240 octads 2381 half 0 banks 0 roots 2520 covered5 133336 interfaces 30953
+DENSE 37 262144 family pairs 153 xor words 4685824
+PASS 37 593504 gain 32188 octads 2567 half 0 banks 38 roots 2176 covered5 143752 interfaces 44285
+DENSE 38 327680 family pairs 325 xor words 7208960
+PASS 38 681864 gain 19308 octads 2744 half 0 banks 44 roots 2248 covered5 153664 interfaces 69700

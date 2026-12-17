@@ -2,7 +2,7 @@
 
 Six standalone, unrestricted whole-domain 4-point Lasserre Level-2 + exact 2-pole $O(d-2)$ sum-of-squares semidefinite programming certificates (`.cl2c`, CL2C v3) strictly lowering the upper bounds on Henry Cohn's live MIT Kissing Numbers table ([`https://cohn.mit.edu/kissing-numbers/`](https://cohn.mit.edu/kissing-numbers/), fetched live **2026-12-12 UTC**) across **all six open low dimensions $d \in \{6, 7, 9, 10, 11, 12\}$** for a combined reduction of **-10** over the live 2026-12-12 MIT table.
 
-Together with Waves 1–4 and Wave 4b ($35/35$ open dimensions in $d = 13\text{--}48$), Calistra now holds standalone, zero-dependency strict ISO C11 verified upper-bound improvements across **41 of the 42 open dimensions in $d = 5\text{--}48$** — **100% of all open dimensions $d = 6\text{--}48$** (excluding exact $d = 8$ and $d = 24$, with only $d = 5$ remaining open).
+Together with Waves 1–4b, these certificates cover 41 of the 42 open dimensions from 5 to 48. Dimension 5 has no certificate in that series. All 42 exact values remain open. See the [December 17 comparison](../) for later results and ties.
 
 ## Summary of Certified Wave-5 Improvements
 

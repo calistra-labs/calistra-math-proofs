@@ -1,0 +1,28 @@
+[
+  {
+    "dimension": 28,
+    "points": 224656,
+    "extra": 0,
+    "antipodal_pairs": 112328,
+    "squared_norm": 128,
+    "product_limit": 64,
+    "unordered_pairs_covered": 25235046840,
+    "mixed_line_pairs": 0,
+    "status": "PASS",
+    "design_sha256": "eb11265280e967085088f724ff83c04f2a6c7ead5f29e9e170663a23bcc6f075",
+    "coefficient_sha256": "f670bfdcbd66f50adf77732f1e99e8ad6ebb1be65454ccbb1f93eba066307513"
+  },
+  {
+    "dimension": 31,
+    "points": 251942,
+    "extra": 1792,
+    "antipodal_pairs": 125971,
+    "squared_norm": 128,
+    "product_limit": 64,
+    "unordered_pairs_covered": 31737259711,
+    "mixed_line_pairs": 112067200,
+    "status": "PASS",
+    "design_sha256": "8b0307c70f353f80c1750ec5103770e4b509e01a2333974657c514aeabf74170",
+    "coefficient_sha256": "8eeaa8f4f17056af46453f91a74a59d0e8c1b93c1a05858b12ea545e78d82db6"
+  }
+]

@@ -1,0 +1,7 @@
+EQUALITY d=5 impossible independent_max=20
+QUARTIC d=5 n=43 rate=498825 min_twice_removed_Q=449475/1000000
+EQUALITY d=6 lines=36 pairs=10 min_extra_deep=5
+QUARTIC d=6 n=73 rate=498825 min_twice_removed_Q=414225/1000000
+EQUALITY d=7 lines=63 pairs=16 min_extra_deep=6
+QUARTIC d=7 n=127 rate=498825 min_twice_removed_Q=350775/1000000
+VERIFIED bipartite_or_cycle_components excluded=43,73,127 unrestricted=OPEN

@@ -1,0 +1,6 @@
+[VERIFY-M40:MAIN] PASS U256 dim=41 rank=1 fams=151(1460064) + tiny=0 + pure=0 + tilted=6 = TOTAL 1460070 (declared=1460070, famPairs=0, tinyChecks=0, exactNbrChecks=15, tiltedPairs=15, 6.26s)
+[VERIFY-M40:TAMPER1-PERTURB-Z] FAIL: ray 0 vs fam 0 dN+18=48
+[VERIFY-M40:TAMPER2-DUPLICATE-RAY] FAIL: tilted pair (0,6)
+[VERIFY-M40:TAMPER3-CORRUPT-ANCHOR] FAIL: ray 0 anchor norm != 30
+[VERIFY-M40:TAMPER4-RANK-LEAK] FAIL: exact head rank=2 expected 1
+[VERIFY-M40] Tamper suite: 4/4 rejections
